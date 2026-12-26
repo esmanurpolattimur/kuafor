@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.translation
+
+# Blender yedekleri
+*.blend1
+*.blend2
+
+# Derleme çıktıları
+build/
+
+# İşletim sistemi
+Thumbs.db
+desktop.ini
