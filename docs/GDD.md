@@ -37,3 +37,93 @@ Etiketler:
 | 13,9–17,0 | İnceleme ekranı: arka plan kararıyor, maske metal tepside. Yuvarlak büyüteç kalemi izliyor. "106 pores clear". |
 | 17,1–19,1 | Damlalıkla yanağa ve ağız kenarına dört saydam damla bırakılıyor. Boyutları farklı. |
 | 19,2–21,8 | Açık yeşil taşlı yüz rulosu yanakta geziyor. Etrafında ciltte gölgeli bir çöküntü oluşuyor, temas ettiği damlalar kayboluyor. |
+
+## 3. Çekirdek döngü
+
+1. Araç seç, gerekirse kaba batır. **[V]**
+2. Maskeyi sür. **[V]**
+3. Yelpazeyle kurut. **[V]**
+4. Cımbızla soy. **[V]**
+5. Tepside büyüteçle incele. **[V]**
+6. Serum damlat, ruloyla yedir. **[V]**
+7. Başka bölge veya maskeyle tekrarla, ya da bakımı bitir. **[T]**
+
+Oyunun hissi, her hareketin anında ve dokunsal bir karşılık vermesine dayanıyor. Zorluk veya ceza yok.
+
+## 4. Mekanikler
+
+### 4.1 Kömür maskesi (charcoal)
+- Kaptan ürün alınır; spatula ucu saydamdır, altındaki maske görünür. **[V]**
+- Kalemin yolu boyunca kesintisiz darbe basılır. Islak yüzey neredeyse siyah, keskin beyaz yansımalı, kenarı hafif kabarıktır. **[V]**
+- Burun delikleri hiçbir zaman kaplanmaz. **[V]** Gözler ve dudak da korunur. **[T]**
+- Referansta maske kenarı piksel piksel görünüyor. Bunu teknik bir sınır sayıyorum; kenarlar yumuşak yapılacak. **[Ç]**
+
+### 4.2 Yelpaze (fan)
+- Referans açıklama: hava kenarlardan girer, parlama kaybolunca maske hazırdır. **[V]**
+- Kuruma kenardan merkeze ilerler. Hızı yelpazenin hareketine ve yakınlığına bağlıdır. **[Ç]**
+- Videodaki salınım yaklaşık 0,4 sn periyotlu ve hareket bulanıklığı var. **[V]**
+- Hedef: burun maskesi için 3–5 sn sallama. **[T]**
+- Islak → kuru: yansıma söner, yüzey matlaşır, ince fırça izleri belirir. **[V]**
+
+### 4.3 Soyma (peel)
+- Kuru maskenin kenarından cımbızla tutulup çekilir. **[V]**
+- Çekme yönüne dik bir katlanma çizgisi ilerler. Kalkan parça bu çizgide ters döner, kıvrımda ince parlak bir hat oluşur. **[V]**
+- Ön kenar düzensiz yırtılır. Arka yüz koyu gri, beyaz noktalıdır. **[V]**
+- Yaklaşık %85 ayrılınca maske bütünüyle kopar ve cımbıza asılı kalır. **[T]**
+- Bırakılınca aşağı iner ve inceleme ekranı açılır. **[Ç]**
+- Islakken soymaya çalışmak maskeyi biraz sündürür ama koparmaz; "henüz kurumadı" geri bildirimi verilir. **[T]**
+
+### 4.4 Tepsi ve büyüteç
+- Arka plan kararır, fırçalanmış metal tepsi gelir. Maskenin şekli oyuncunun sürdüğü şekildir. **[V]**
+- Beyaz çerçeveli mercek kalemi izler; içindeki tıkaçlar krem renkli, hacimli tanecikler olarak büyür. **[V]**
+- Alt metin: temizlenen gözenek sayısı ve çıkış yönergesi. Merceğin dışına dokununca ekran kapanır. **[V]**
+- Sayı sabit değildir: kaplanan alandaki gözeneklerden hesaplanır. **[Ç]**
+
+### 4.5 Serum damlalığı
+- Her dokunuş, altındaki cildi hafif büyüten, parlak noktalı ve gölgeli saydam bir damla bırakır. **[V]**
+- Damla boyutu basma süresine bağlıdır. **[T]**
+
+### 4.6 Yüz rulosu
+- Rulo yolu izler; taş kendi ekseninde döner. **[Ç]**
+- Cilt temas noktasında yumuşakça çöker, sonra geri gelir. **[V]**
+- Değdiği damlalar emilir **[V]** ve geride kısa süreli nemli parlaklık kalır **[T]**.
+
+### 4.7 Panelde görünen ama kullanılmayan araçlar
+Videoda yalnızca adları ve simgeleri var; davranışları öneridir. **[T]**
+
+| Araç | Davranış |
+|---|---|
+| jelly | Yarı saydam renkli maske. Aynı kuruma/soyma sistemi, daha esnek soyma. Renkler: rose petal, blue iris, honey…, matcha cream, pearl milk, strawberry…, taçlı bir renk |
+| clay | Fırçayla sürülen mat kil. Kuruyunca açılır ve çatlar, süngerle silinir |
+| sponge | Kil, kalıntı ve fazla ürünü siler |
+
+"1 2 3 4" seçicisinin işlevi videodan anlaşılmıyor. Fırça boyutu olarak uygulanacak. **[T]**
+
+### 4.8 Alt araç çubuğu
+Soldan sağa: geri al, yinele, güneş, çift ok, yüz; ayrı düğmede göz. **[V]** Videoda hiçbiri kullanılmıyor, yalnızca simgelerin durumu değişiyor.
+
+| Simge | Uygulanacak işlev |
+|---|---|
+| Geri al / yinele | Son 20 işlem **[Ç]** |
+| Güneş | Işık seçimi: gündüz, sıcak, stüdyo **[T]** |
+| Çift ok | Simetri; darbeyi yüzün diğer yarısına yansıtır **[T]** |
+| Yüz | Genel plana dön **[T]** |
+| Göz | Gözleri aç/kapat. Simge, basınca olacak durumu gösterir **[Ç]** |
+
+### 4.9 Karakterin canlılığı
+- Gözler açıkken düzensiz aralıklarla kırpar. **[V]**
+- Bakım sırasında gözler kapalı kalır. **[V]**
+- Çok hafif nefes hareketi. **[T]**
+
+## 5. Kamera ve kontroller
+
+- Kamera hep karşıdan bakar, dönmez; yüz bakımı sırasında yakınlaşır. **[V]**
+- Kalem, imlecin yaptığı işi yapıyor; oyunda el veya kalem gösterilmez, yalnızca alet görünür. **[Ç]**
+
+| Girdi | İşlev |
+|---|---|
+| Sol tuş / kalem / dokunma | Aleti kullan |
+| Tekerlek / iki parmak | Yakınlaş (1x–4x), imlece doğru |
+| Orta veya sağ tuş sürükleme | Kaydır |
+| Ctrl+Z / Ctrl+Y | Geri al / yinele |
+| Esc | Duraklat |
