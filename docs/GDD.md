@@ -127,3 +127,37 @@ Soldan sağa: geri al, yinele, güneş, çift ok, yüz; ayrı düğmede göz. **
 | Orta veya sağ tuş sürükleme | Kaydır |
 | Ctrl+Z / Ctrl+Y | Geri al / yinele |
 | Esc | Duraklat |
+
+## 6. Görsel tasarım
+
+**Yön:** Sessiz, temiz, pahalı duran bir stüdyo. Yarı gerçekçi, hafif boyama hissi veren bir yüz; kırık beyaz, yumuşak gölgeli arayüz.
+
+| Öğe | Örneklenen renk |
+|---|---|
+| Arka plan | `#CBC7C3` – `#D7D7D7` |
+| Panel yüzeyi | `#B7AFA7` (gerçekte daha açık; hedef `#E6E0DA`) |
+| Alın / yanak | `#DDB295` / `#F2B79D` |
+| Dudak | `#CE7775` |
+| Maske | `#1E1716` |
+| Tepsi | `#B3B6B4` |
+
+**Karakter [V]:** Yeşil gözler, kalın koyu kaşlar, kısa dalgalı kestane saç, iki gümüş saç tokası, burun ve yanakta küçük lekeler, koyu gri üst. Özgün bir yüz modellenecek: aynı sanat yönü ve ışık, farklı kişi.
+
+**Işık [V]:** Önden geniş yumuşak ışık; alın, burun sırtı ve burun ucunda parlama, yüz kenarlarında koyulaşma.
+
+## 7. Arayüz
+
+Yatay 16:9, 1920×1080 temel çözünürlük. Yüz ortada, panel sağda. **[Ç]**
+
+- **Sol üst:** karakter kartı: küçük portre, ad ve mod ("ella / freestyle"). **[V]** Bizde farklı bir ad kullanılacak.
+- **Sağ panel [V]:** logo, üç nokta menüsü; sekmeler: lashes, brows, skin, complexion, cheeks, eyes, lips; oklarla kayan, oyuk yuvalara yerleşmiş aletler; altında renkler ve 1–4 seçicisi ya da alet açıklaması; en altta yuvarlak ayna.
+- **Alt:** yarı saydam krem araç çubuğu ve göz düğmesi. **[V]**
+- **Yazı:** ince, geniş, geometrik, küçük harfli. **[V]** Açık lisanslı bir karşılığı seçilecek.
+- **Eklenecek ekranlar [T]:** ana menü, duraklatma, ayarlar, yeniden başlatma onayı, sonuç.
+- **Dil [T]:** Türkçe varsayılan, İngilizce seçenek.
+
+**Sonuç ekranı [T]:** Referansta kazanma/kaybetme olmadığı için ceza eklenmeyecek. "Bakımı bitir" önce/sonra karşılaştırması, temizlenen gözenek sayısı ve tamamlanan adımları gösterir.
+
+## 8. Ses (tamamı öneri)
+
+Özgün sentezlenecek: kaba batırma, ıslak sürme, yelpaze esintisi, hıza bağlı soyma çıtırtısı, kopma, tepsiye metal temas, damla, rulo yuvarlanması, düğme sesleri, sakin ortam müziği. Referans müzik kullanılmayacak.
