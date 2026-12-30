@@ -54,6 +54,11 @@ func blink() -> void:
 	_tween.tween_property(self, "lids", 0.0, OPEN_TIME).set_ease(Tween.EASE_OUT)
 
 
+## Kendiliğinden kırpmayı durdurur (ekran görüntüsü için).
+func hold_blink() -> void:
+	_next_blink = INF
+
+
 func set_eyes_closed(closed: bool) -> void:
 	if closed == eyes_closed:
 		return

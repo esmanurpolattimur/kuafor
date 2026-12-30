@@ -15,6 +15,7 @@ func _ready() -> void:
 func _run(path: String) -> void:
 	await get_tree().process_frame
 	var studio := get_tree().current_scene
+	studio.get_node("Character").hold_blink()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--eyes-closed":
 			studio.get_node("Character").set_eyes_closed(true)
