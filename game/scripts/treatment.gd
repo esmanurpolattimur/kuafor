@@ -6,7 +6,7 @@ signal tool_changed(tool: Tool)
 signal hint(text: String)
 signal history_changed(can_undo: bool, can_redo: bool)
 signal load_changed(amount: float)
-signal peeled(pore_ids: PackedInt32Array)
+signal peeled(piece: PeeledPiece)
 
 enum Tool { NONE, CHARCOAL, FAN, PEEL }
 
@@ -281,15 +281,16 @@ func _drop_piece() -> void:
 
 
 func _finish_peel() -> void:
-	var ids := _found
+	var piece := PeeledPiece.new(mask, _found)
 	mask.clear()
 	mask.upload()
 	_reset_fold()
 	busy = false
+	select(Tool.NONE)
 	_undo.clear()
 	_redo.clear()
 	history_changed.emit(false, false)
-	peeled.emit(ids)
+	peeled.emit(piece)
 
 
 func _reset_fold(drop_grab := true) -> void:

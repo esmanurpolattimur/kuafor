@@ -170,6 +170,24 @@ func center() -> Vector2:
 	return sum / n if n else Vector2.ZERO
 
 
+## Maskeyi çevreleyen dikdörtgen, yüz düzleminde.
+func bounds() -> Rect2:
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	for y in N:
+		for x in N:
+			if thick[y * N + x] >= EDGE:
+				var p := cell_to_plane(x, y)
+				low = low.min(p)
+				high = high.max(p)
+	return Rect2(low, high - low).grow(CELL) if low.x <= high.x else Rect2()
+
+
+## Maskenin o anki hâlinin bağımsız kopyası.
+func copy_texture() -> ImageTexture:
+	return ImageTexture.create_from_image(_image())
+
+
 func is_empty() -> bool:
 	return covered_cells() == 0
 

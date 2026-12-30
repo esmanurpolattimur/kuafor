@@ -17,6 +17,7 @@ const TOOLS := [
 @export var treatment: Treatment
 @export var camera: CameraRig
 @export var character: Character
+@export var inspection: Inspection
 
 var _slots: Dictionary[int, Button] = {}
 var _title: Label
@@ -24,6 +25,7 @@ var _body: Label
 var _hint: Label
 var _hint_tween: Tween
 var _pot: TextureButton
+var _root: Control
 var _undo_button: IconButton
 var _redo_button: IconButton
 var _eye_button: IconButton
@@ -35,6 +37,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = _theme()
 	add_child(root)
+	_root = root
 	_build_panel(root)
 	_build_toolbar(root)
 	_build_pot(root)
@@ -43,8 +46,9 @@ func _ready() -> void:
 	treatment.hint.connect(show_hint)
 	treatment.history_changed.connect(_on_history)
 	treatment.load_changed.connect(_on_load)
-	treatment.peeled.connect(func(ids: PackedInt32Array) -> void: show_hint("%d gözenek temizlendi" % ids.size(), 3.0))
 	character.eyes_changed.connect(func(closed: bool) -> void: _eye_button.icon_name = "eye" if closed else "eye_closed")
+	inspection.opened.connect(_fade.bind(0.0))
+	inspection.closed.connect(_fade.bind(1.0))
 	_on_tool(treatment.tool)
 	_on_history(false, false)
 
@@ -57,6 +61,11 @@ func show_hint(text: String, seconds := 1.6) -> void:
 	_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.12)
 	_hint_tween.tween_interval(seconds)
 	_hint_tween.tween_property(_hint, "modulate:a", 0.0, 0.4)
+
+
+## Tepsi ekranı açıkken arayüz geri çekilir.
+func _fade(alpha: float) -> void:
+	create_tween().tween_property(_root, "modulate:a", alpha, 0.25)
 
 
 func _on_tool(tool: Treatment.Tool) -> void:

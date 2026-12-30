@@ -51,3 +51,18 @@ func wave(seconds: float) -> void:
 		t.move(Vector2(0.05, 0.08) + Vector2(0.10, 0.16) * sin(a))
 		t.advance(delta)
 	t.release()
+
+
+## Burun maskesini sürüp kurutur; örtülen gözenek sayısını döndürür.
+func make_dry_mask() -> int:
+	nose_mask()
+	t.select(Treatment.Tool.FAN)
+	wave(5.5)
+	return t.pores.under(t.mask).size()
+
+
+## Kuru maskeyi kenarından tutup kopana kadar çeker; bırakmaz.
+func peel_off() -> void:
+	t.select(Treatment.Tool.PEEL)
+	var rim := t.mask.nearest_edge(Vector2(0.25, 0.25), 0.4)
+	drag(PackedVector2Array([rim, rim + Vector2(-0.85, -1.0)]))

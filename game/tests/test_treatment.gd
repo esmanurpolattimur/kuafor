@@ -80,7 +80,7 @@ func _initialize() -> void:
 
 	# --- soyma
 	var pore_ids := [PackedInt32Array()]
-	t.peeled.connect(func(ids: PackedInt32Array) -> void: pore_ids[0] = ids)
+	t.peeled.connect(func(piece: PeeledPiece) -> void: pore_ids[0] = piece.pore_ids)
 	var expected := t.pores.under(t.mask).size()
 	t.select(Treatment.Tool.PEEL)
 	rim = t.mask.nearest_edge(Vector2(0.25, 0.25), 0.4)

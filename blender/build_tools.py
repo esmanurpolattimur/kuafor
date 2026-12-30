@@ -1,6 +1,6 @@
 """Bakım aletlerini modeller; GLB ve panel simgelerini üretir.
 
-Kullanım: blender -b --factory-startup -P build_tools.py -- <game/assets klasörü> [kaydedilecek .blend]
+Kullanım: blender -b --factory-startup -P build_tools.py -- <game/assets klasörü> [kaydedilecek .blend] [yalnızca çizilecek aletler...]
 Birim 10 cm. Aletler dik durur: iş gören uç orijinde, sap -Z yönünde, ön yüz -Y'de.
 """
 import math
@@ -198,8 +198,60 @@ for a, b in zip(rows, rows[1:]):
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
 add("Maske", bm, GOO, pot)
 
+# ---------------------------------------------------------------- tepsi (üstten)
+def brushed():
+    """Yatay fırçalanmış çelik: uzun ince çizgiler hem rengi hem yüzeyi bozar."""
+    m = mat("FircaliCelik", (0.45, 0.46, 0.455), metal=1.0, rough=0.34)
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = n["Principled BSDF"]
+    co, mp, no = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeMapping"), n.new("ShaderNodeTexNoise")
+    mp.inputs["Scale"].default_value = (2.2, 1, 170)
+    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value = 1.0, 6
+    ra, bu = n.new("ShaderNodeMapRange"), n.new("ShaderNodeBump")
+    ra.inputs["To Min"].default_value, ra.inputs["To Max"].default_value = 0.24, 0.50
+    bu.inputs["Strength"].default_value, bu.inputs["Distance"].default_value = 0.22, 0.002
+    l.new(co.outputs["Object"], mp.inputs["Vector"])
+    l.new(mp.outputs["Vector"], no.inputs["Vector"])
+    l.new(no.outputs["Fac"], ra.inputs["Value"])
+    l.new(ra.outputs["Result"], b.inputs["Roughness"])
+    l.new(no.outputs["Fac"], bu.inputs["Height"])
+    l.new(bu.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+TRAY_W, TRAY_H = 1.50, 1.00
+tray = tool("tepsi")
+bm = bmesh.new()
+rings = []
+#                 içeri    yükseklik (kameraya doğru)
+for inset, h in [(0.0, 0.0), (0.0, 0.030), (0.004, 0.038), (0.012, 0.041), (0.022, 0.038), (0.030, 0.030),
+                 (0.044, 0.008), (0.052, 0.002), (0.064, 0.0)]:
+    hw, hh, rad = TRAY_W / 2 - inset, TRAY_H / 2 - inset, 0.13 - inset * 0.8
+    ring_ = []
+    for cx, cz, start in ((hw - rad, hh - rad, 0), (-hw + rad, hh - rad, 90), (-hw + rad, -hh + rad, 180), (hw - rad, -hh + rad, 270)):
+        for i in range(17):
+            a = math.radians(start + 90 * i / 16)
+            ring_.append(bm.verts.new((cx + rad * math.cos(a), -h, cz + rad * math.sin(a))))
+    rings.append(ring_)
+for a, b in zip(rings, rings[1:]):
+    for i in range(len(a)):
+        j = (i + 1) % len(a)
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+bm.faces.new(rings[-1])
+o = add("Tabla", bm, brushed(), tray)
+
+# ---------------------------------------------------------------- büyüteç çerçevesi
+lens = tool("buyutec")
+for name, major, minor, material in (("Cerceve", 0.300, 0.021, WHITE), ("IcHalka", 0.279, 0.005, STEEL)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=96, minor_segments=20,
+                                     rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object
+    o.name, o.parent = name, lens
+    o.data.materials.append(material)
+    o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens}
 
 
 def tree(o):
@@ -236,21 +288,25 @@ r.film_transparent = True
 r.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Standard"
 
+# Elde tutulmayan parçalar yalnızca görüntü olarak kullanılır: çözünürlük ve kadraj genişliği
+FLAT = {"kap": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70)}
 for sub in ("models", "icons"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 for name, root in tools.items():
+    if args[2:] and name not in args[2:]:
+        continue
     for o in scene.objects:
         o.select_set(False)
     for o in tree(root):
         o.select_set(True)
-    if name != "kap":
+    if name not in FLAT:
         bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "models", name + ".glb"), use_selection=True, export_apply=True)
     for other in tools.values():
         for o in tree(other):
             o.hide_render = other is not root
-    if name == "kap":
-        r.resolution_x = r.resolution_y = 360
-        cam.location, cam.data.ortho_scale = (0, -5, 0), 0.64
+    if name in FLAT:
+        r.resolution_x, r.resolution_y, cam.data.ortho_scale = FLAT[name]
+        cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
         top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03}[name]
@@ -262,8 +318,9 @@ for name, root in tools.items():
 for o in scene.objects:
     o.hide_render = False
 if len(args) > 1:
+    name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] == "buyutec" else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()
