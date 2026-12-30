@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Sürüm 1 oynanabiliyor; kaş, kirpik ve İngilizce de eklendi. Kapsamdan yalnızca yuvarlak ayna eksik. Ayrıntı: [test raporu](TEST_RAPORU.md)
+- **Durum:** Sürüm 1 oynanabiliyor; kaş, kirpik ve İngilizce de eklendi. Ayrıntı: [test raporu](TEST_RAPORU.md)
 
 Etiketler:
 
@@ -216,7 +216,7 @@ C: sürücüsünde yaklaşık 23 GB, D: sürücüsünde 527 GB boş yer var. Ara
 
 **Sürüm 1**
 - "Skin" sekmesinin 8 aleti: charcoal, jelly, clay, fan, peel, sponge, damlalık, rulo
-- Tepsi incelemesi, alt araç çubuğu, ayna (ayna henüz yok)
+- Tepsi incelemesi, alt araç çubuğu, ayna
 - Tüm menüler, sesler, tek karakter
 
 - Kaş ve kirpik sekmeleri (aşağıda)
@@ -233,6 +233,10 @@ Videoda bu iki sekmenin yalnızca adı var; oynanışları bu projenin kendi tas
 **Kaş:** 34 taşan tüy, kaşın korunan çizgisinin dışında durur ve ancak sekme açılınca görünür. Fırça tüyleri kaldırır; taranmamış tüy çekilemez. Cımbızla tutulan tüy gerilir, çıkma yönünde daha kısa çekişte kopar, yerinde 9 saniyede sönen bir pembelik kalır. Çizginin içindeki kıllar çekilemez.
 
 **Kirpik:** Göz pedi → boy seçimi (8, 10, 12, 14 mm) → tutkal (bir batırma 8 demet) → her gözde 15 yer → yelpazeyle kurutma → tarama → pedleri çıkarma → gözleri açma. Tutkal yaşken ya da ped takılıyken gözler açılmaz. Kirpikler göz kapağını izler: kapalıyken aşağı, açıkken yukarı kıvrılır.
+
+### Ayna
+
+Videoda panelin altında yuvarlak bir ayna görünüyor **[V]**; ne yaptığı görünmüyor. Bizde yüzün tamamını sağı solu ters, canlı gösterir; yakın planda da genel görünümü verir. Tıklayınca büyür, yeniden tıklayınca ya da alet değişince küçülür. **[T]**
 
 ## 12. Kabul ölçütleri
 

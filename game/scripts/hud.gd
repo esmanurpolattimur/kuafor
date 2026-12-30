@@ -12,6 +12,7 @@ const SLOT := Color("ddd6d0")
 const PANEL_WIDTH := 452.0
 const SLOT_STEP := 100.0          ## Yuva eni ve aralığı; panelde dört yuva görünür
 
+const SLOT_HEIGHT := 292.0
 const PAGE := 4
 const CLAY := Color("a9b096")
 
@@ -53,6 +54,8 @@ const LASH_TEXT := {
 @export var character: Character
 @export var inspection: Inspection
 
+var mirror: Mirror
+
 var _slots: Dictionary[int, Button] = {}
 var _shelf: ScrollContainer
 var _previous: IconButton
@@ -91,6 +94,7 @@ func _ready() -> void:
 	_build_pot(root)
 	_build_hint(root)
 	treatment.tool_changed.connect(_on_tool)
+	treatment.tool_changed.connect(func(_tool: Treatment.Tool) -> void: mirror.large = false)   # Alet kartı görünsün
 	treatment.options_changed.connect(_on_options)
 	treatment.hint.connect(show_hint)
 	treatment.section_changed.connect(_on_section)
@@ -179,11 +183,11 @@ func _build_panel(root: Control) -> void:
 	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -PANEL_WIDTH - 36
 	panel.offset_right = -36
-	panel.offset_top = 44
-	panel.offset_bottom = -44
+	panel.offset_top = 32
+	panel.offset_bottom = -32
 	root.add_child(panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 22)
+	column.add_theme_constant_override("separation", 18)
 	panel.add_child(column)
 	var top := HBoxContainer.new()
 	column.add_child(top)
@@ -215,7 +219,7 @@ func _build_panel(root: Control) -> void:
 	_shelf = ScrollContainer.new()
 	_shelf.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_shelf.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_shelf.custom_minimum_size.y = 372
+	_shelf.custom_minimum_size.y = SLOT_HEIGHT
 	column.add_child(_shelf)
 	_shelf.add_child(row)
 	_shelf.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _update_arrows())
@@ -224,7 +228,7 @@ func _build_panel(root: Control) -> void:
 		row.add_child(_slot(entry))
 
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _box(SLOT.lightened(0.25), 22, SLOT.darkened(0.06), 2, 0, 24))
+	card.add_theme_stylebox_override("panel", _box(SLOT.lightened(0.25), 22, SLOT.darkened(0.06), 2, 0, 20))
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(card)
 	var text := VBoxContainer.new()
@@ -236,6 +240,13 @@ func _build_panel(root: Control) -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(_body)
 	_build_options(text)
+
+	var spot := _gap(Mirror.SMALL)
+	column.add_child(spot)
+	mirror = Mirror.new()
+	mirror.spot = spot
+	mirror.tooltip_text = "aynayı büyüt / küçült"
+	root.add_child(mirror)
 
 
 ## Renk yuvarlakları ve 1-4 boyut seçicisi; yalnızca ürün süren aletlerde görünür.
@@ -351,7 +362,7 @@ func _slot(entry: Array) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(SLOT_STEP - 10.0, 372)
+	b.custom_minimum_size = Vector2(SLOT_STEP - 10.0, SLOT_HEIGHT)
 	b.tooltip_text = entry[3]
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		var on: bool = state.contains("pressed")

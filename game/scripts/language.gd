@@ -89,6 +89,7 @@ const ENGLISH := {
 	"genel plana dön": "reset view",
 	"gözleri aç / kapat": "open / close eyes",
 	"bakımı bitir": "finish",
+	"aynayı büyüt / küçült": "enlarge / shrink the mirror",
 	# İpuçları
 	"önce tutkalı kurut": "dry the glue first",
 	"önce göz pedlerini çıkar": "remove the eye pads first",

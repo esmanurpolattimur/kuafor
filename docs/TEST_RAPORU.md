@@ -4,11 +4,11 @@
 
 ## Sonuç
 
-- 13 otomatik testteki 305 denetimin hepsi geçti.
+- 14 otomatik testteki 320 denetimin hepsi geçti.
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
-- Tasarımda sürüm 1'e yazılan yuvarlak ayna oyunda yok.
+- Denetimde eksik çıkan yuvarlak ayna sonradan eklendi (aşağıda "Ayna").
 
 ## Kabul ölçütleri
 
@@ -21,7 +21,7 @@
 | 1080p'de en yoğun sahnede 60 FPS | Geçti | aşağıdaki tablo |
 | `.exe` düzenleyicisiz baştan sona oynanıyor | Geçti | görünür ekranda iki tur |
 | Referans kareyle yan yana karşılaştırma | Bu denetimde yapılmadı | – |
-| Yuvarlak ayna (kapsam) | Eksik | – |
+| Yuvarlak ayna (kapsam) | Geçti | test_mirror, `.exe` turu |
 
 ## Kare hızı
 
@@ -59,6 +59,12 @@ Dikey eşitleme ve kare sınırı kapalıyken, gerçek fare olaylarıyla oynanan
 **Tam ekranda geniş maske:** Sürme 47, kurutma 52 FPS ortalamada kaldı. Aynı iş görünmeyen masaüstünde 266 FPS verdi ve hemen sonraki aşamalar yeniden hızlandı. Nedeni belirlenmedi; pil gücü sınırı ya da o sırada çalışan başka bir program olabilir. Fişe takılıyken yeniden ölçülmeli. Yavaşlık hissedilirse ayarlardan görüntü kalitesi "orta" seçilebilir.
 
 **Bellek:** En yüksek RAM kullanımı 1,6 GB (2880×1920 tam ekran, test aracı dahil), ekran belleği 1080p'de 326 MB, tam ekranda 499 MB. Art arda 11 bakım açılıp kapatıldığında nesne sayısı ve bellek artmadı.
+
+## Ayna
+
+Yukarıdaki tablo ayna eklenmeden önce ölçüldü. Aynalı sürüm yalnızca görünmeyen masaüstünde, 2880×1920'de ölçüldü: 24 aşamanın hiçbirinde 33 ms'yi aşan kare yok. Görünür ekranda yeniden ölçülmedi.
+
+İlk denemede ayna, ana görüntüden farklı kenar yumuşatma kullandığı için boş önbellekle açılan oyun ilk maskede 3,6 saniye donuyordu. Ayar ortak yapıldıktan sonra aynı denemede donma olmadı.
 
 ## Diğer denetimler
 

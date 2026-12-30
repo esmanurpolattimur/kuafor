@@ -62,6 +62,7 @@ func run() -> void:
 	await _care("burun", NOSE, 1)
 	await _care("geniş", WIDE, 2)
 	await _care("jöle", NOSE, 1, Treatment.Tool.JELLY)
+	await _mirror()
 	await _clay()
 	await _serum()
 	await _brows()
@@ -82,6 +83,17 @@ func _tab(index: int) -> void:
 	await _click(_hud._tabs[index].get_global_rect().get_center())
 	await _wait(1.0)
 	_check(_t.section == index, "sekme: " + Hud.SECTIONS[index])
+
+
+## Ayna: büyüt, küçült.
+func _mirror() -> void:
+	var m := _hud.mirror
+	for big: bool in [true, false]:
+		await _click(m.get_global_rect().get_center())
+		await _wait(0.5)
+		_check(m.large == big and is_equal_approx(m.size.x, Mirror.LARGE if big else Mirror.SMALL), "ayna büyüdü" if big else "ayna küçüldü")
+		if big:
+			await _shot("5_ayna")
 
 
 ## Kaş: tara, bütün taşan tüyleri çek.

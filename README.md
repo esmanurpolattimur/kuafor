@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Tasarımdaki yuvarlak ayna henüz eklenmedi. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: taşan tüyler fırçayla taranıp cımbızla tek tek alınıyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
+**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: taşan tüyler fırçayla taranıp cımbızla tek tek alınıyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -24,9 +24,9 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 |---|---|---|
 | ![Ana menü](docs/gorseller/18_menu.png) | ![Ayarlar](docs/gorseller/19_ayarlar.png) | ![Sonuç ekranı](docs/gorseller/20_sonuc.png) |
 
-| İngilizce arayüz |
-|---|
-| ![İngilizce arayüz](docs/gorseller/24_ingilizce.png) |
+| İngilizce arayüz | Ayna, büyütülmüş |
+|---|---|
+| ![İngilizce arayüz](docs/gorseller/24_ingilizce.png) | ![Büyütülmüş ayna](docs/gorseller/25_ayna.png) |
 
 ## Çalıştırma
 
@@ -38,6 +38,7 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 | Sol tuşla sürükle | Seçili aleti kullan |
 | Maske kabına / tutkala tıkla | Spatulayı doldur / kirpik demetini batır |
 | cilt · kaş · kirpik | Aşama değiştir |
+| Aynaya tıkla | Büyüt / küçült |
 | Merceğin dışına tıkla / Esc | Tepsi ekranını kapat |
 | Esc / üç nokta | Duraklat, devam et |
 | bakımı bitir | Sonuç ekranı |
@@ -61,6 +62,7 @@ godot --headless --path game --script res://tests/test_menu.gd
 godot --headless --path game --script res://tests/test_sound.gd
 godot --headless --path game --script res://tests/test_brow_lash.gd
 godot --headless --path game --script res://tests/test_language.gd
+godot --headless --path game --script res://tests/test_mirror.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):
