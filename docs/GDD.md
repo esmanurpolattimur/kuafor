@@ -161,3 +161,81 @@ Yatay 16:9, 1920×1080 temel çözünürlük. Yüz ortada, panel sağda. **[Ç]*
 ## 8. Ses (tamamı öneri)
 
 Özgün sentezlenecek: kaba batırma, ıslak sürme, yelpaze esintisi, hıza bağlı soyma çıtırtısı, kopma, tepsiye metal temas, damla, rulo yuvarlanması, düğme sesleri, sakin ortam müziği. Referans müzik kullanılmayacak.
+
+## 9. Teknik tasarım
+
+**Donanım:** Intel Core Ultra 7 155H, tümleşik Intel Arc, 16 GB RAM. **Hedef:** 1080p'de 60 FPS, 1 GB altında bellek.
+
+**Motor:** Godot 4.8 (standart, .NET'siz). Yerleşik Blender 5.3.1: `D:\tools\blender`.
+
+### Yüzün yapımı
+Referansta yüz hep karşıdan görünüyor ve ışığı değişmiyor. Bu yüzden:
+
+1. Özgün baş Blender'da modellenir; saç, kirpik ve cilt ayrıntısı burada yüksek kalitede hazırlanır.
+2. Işıklı görünüm, açık ve kapalı göz halleriyle Cycles'ta dokulara işlenir.
+3. Oyuna bu dokuları taşıyan hafif bir GLB yüz kabartması gider. Normal ve bölge haritaları maske, damla ve rulonun ışığa doğru tepki vermesini sağlar.
+
+Böylece tümleşik grafikte gerçek zamanlı saç ve cilt hesaplamadan referans kalitesine yaklaşılır. Bedeli: kamera yüzün çevresinde dönemez; referansta da dönmüyor.
+
+### Sistemler
+| Sistem | Yöntem |
+|---|---|
+| Maske | 1024² harita: kalınlık, ıslaklık, ürün türü. Geri alma için sıkıştırılmış kopyalar |
+| Islak/kuru görünüm | Yüz gölgelendiricisi; kalınlıktan normal, ıslaklıktan parlaklık |
+| Soyma | Maske şeklinden üretilen ağ, ilerleyen katlanma çizgisi, ayrı arka yüz dokusu |
+| Gözenekler | Yüz üzerinde sabit tohumlu noktalar; kaplama ve soymaya göre sayılır |
+| Damla / rulo | Ekran dokusunu kıran damlalar; rulo çevresinde yerel doku kaydırma |
+
+### Blender modelleri
+Baş ve saç, tokalar, maske kabı, spatula, jöle spatulası, kil fırçası, yelpaze, cımbız, sünger, damlalık, rulo, tepsi, büyüteç çerçevesi, ayna.
+
+### Klasörler
+```
+D:\kuafor
+├─ docs/      GDD, test raporu, lisanslar
+├─ blender/   .blend kaynakları ve dışa aktarma betikleri
+├─ game/      Godot projesi (assets, scenes, scripts, shaders, audio)
+├─ build/     Windows .exe
+└─ README.md
+```
+
+## 10. Gerekli indirmeler
+
+| Dosya | Kaynak | Boyut | Lisans |
+|---|---|---|---|
+| Godot 4.8 Windows | github.com/godotengine/godot | 70 MB | MIT |
+| Godot 4.8 dışa aktarma şablonları (.exe için) | aynı | 1,35 GB | MIT |
+| Human Base Meshes v1.4.1 (baş için başlangıç ağı) | mirror.blender.org | yaklaşık 50 MB | CC0 |
+
+C: sürücüsünde yaklaşık 23 GB, D: sürücüsünde 527 GB boş yer var. Araçlar D:'ye kurulacak.
+
+## 11. Kapsam
+
+**Sürüm 1**
+- "Skin" sekmesinin 8 aleti: charcoal, jelly, clay, fan, peel, sponge, damlalık, rulo
+- Tepsi incelemesi, alt araç çubuğu, ayna
+- Tüm menüler, sesler, tek karakter
+
+**Sürüm 2**
+- Lashes, brows, complexion, cheeks, eyes, lips
+
+Makyaj sekmelerinin içi videoda hiç görünmüyor. Sürüm 1'de çalışmayan sekme gösterilmeyecek; her sekme, işlevi tamamlandığında eklenecek.
+
+## 12. Kabul ölçütleri
+
+- Bölüm 2'deki tüm akış (sürme → kurutma → soyma → tepsi → serum → rulo) kesintisiz oynanıyor.
+- Aynı kadrajdaki oyun görüntüsü, her sahne için referans kareyle yan yana karşılaştırılmış.
+- Hızlı fare hareketinde maske darbesinde boşluk oluşmuyor.
+- Islak maske kopmuyor; soyulan şekil tepsidekiyle aynı.
+- Geri al/yinele her alette doğru çalışıyor.
+- 1080p'de en yoğun sahnede 60 FPS ölçülmüş.
+- Dışa aktarılan .exe, Godot düzenleyicisi olmadan açılıp baştan sona oynanmış.
+
+## 13. Riskler
+
+| Risk | Önlem |
+|---|---|
+| **Yüzün kalitesi.** Referanstaki portre seviyesini modellemek projenin en zor kısmı | İlk iş olarak yüz yapılır ve oyuna geçmeden onaya sunulur |
+| Soymanın inandırıcılığı | Yüzden bağımsız küçük bir deneme sahnesinde önce çözülür |
+| Tümleşik grafikte performans | Dokuya işlenmiş ışık, tek ana gölgelendirici, her aşamada ölçüm |
+| Benzerlik ve telif | Özgün yüz, ad, logo, metin, simge ve ses |
