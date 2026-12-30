@@ -15,6 +15,9 @@ var seconds := 0.0                ## Bu bakımda geçen süre; duraklatınca dur
 
 var _moving := false              ## Ekran geçişi sürerken yeni istek alınmaz
 
+var _closing := false
+
+@onready var sound: Sound = $Sound
 @onready var menus: Menus = $Menus
 @onready var _before: SubViewport = _photo_booth()
 @onready var _after: SubViewport = _photo_booth()
@@ -22,6 +25,7 @@ var _moving := false              ## Ekran geçişi sürerken yeni istek alınma
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false      # Pencere kapatılınca da quit_game çalışır
 	settings.load_file()
 	settings.apply(get_viewport())
 	menus.settings = settings
@@ -29,8 +33,9 @@ func _ready() -> void:
 	menus.resume_pressed.connect(resume)
 	menus.restart_pressed.connect(restart)
 	menus.home_pressed.connect(home)
-	menus.quit_pressed.connect(get_tree().quit)
+	menus.quit_pressed.connect(quit_game)
 	menus.back_to_care_pressed.connect(resume)
+	menus.sample_requested.connect(sound.play.bind("damla"))
 	menus.settings_changed.connect(func() -> void:
 		settings.apply(get_viewport())
 		settings.save_file())
@@ -52,6 +57,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif state == State.PAUSED:
 		resume()
 	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+
+
+func quit_game() -> void:
+	if _closing:
+		return
+	_closing = true
+	await sound.hush()
+	get_tree().quit()
 
 
 func home() -> void:
@@ -109,6 +127,7 @@ func finish() -> void:
 	state = State.RESULT
 	hud.visible = false
 	await _photo(_after)
+	sound.play("bitis")
 	menus.show_result(_before.get_texture(), _after.get_texture(), treatment, seconds)
 
 
@@ -122,6 +141,7 @@ func _fresh_studio() -> void:
 	move_child(studio, 0)
 	treatment = studio.get_node("Treatment")
 	hud = studio.get_node("Hud")
+	sound.follow(treatment, studio.get_node("Inspection"))
 	hud.pause_requested.connect(pause)
 	hud.finish_requested.connect(finish)
 

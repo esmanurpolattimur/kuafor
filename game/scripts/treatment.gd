@@ -7,6 +7,7 @@ signal hint(text: String)
 signal history_changed(can_undo: bool, can_redo: bool)
 signal load_changed(amount: float)
 signal options_changed
+signal sounded(name: String)      ## Tek seferlik ses istendi
 signal peeled(piece: PeeledPiece)
 
 enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY, CLAY, SPONGE }
@@ -198,6 +199,30 @@ func paints() -> bool:
 func dip() -> void:
 	if paints():
 		_set_load(FULL_LOAD)
+		sounded.emit("batir")
+
+
+func pointer() -> Vector2:
+	return _pointer
+
+
+## O an yapılan hareketin sürekli sesi; ses gerektirmiyorsa boş.
+func motion_sound() -> String:
+	if not _pressed or detached:
+		return ""
+	match tool:
+		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY:
+			if load_left > 0.0 and mask.allows(_pointer):
+				return "firca" if tool == Tool.CLAY else "surme"
+		Tool.FAN:
+			return "yelpaze"
+		Tool.PEEL:
+			return "soyma"
+		Tool.SPONGE:
+			return "sunger" if mask.allows(_pointer) else ""
+		Tool.ROLLER:
+			return "rulo" if mask.allows(_pointer) else ""
+	return ""
 
 
 func press(p: Vector2) -> void:
@@ -233,6 +258,7 @@ func press(p: Vector2) -> void:
 				return
 			_remember()
 			drops.add(p)
+			sounded.emit("damla")
 		Tool.ROLLER:
 			if mask.thickness_at(p) >= MaskLayer.EDGE:
 				hint.emit(_clear_first())
@@ -326,6 +352,7 @@ func release() -> void:
 		if mask.is_empty():
 			if _had_mask and mask.kind == MaskLayer.Kind.CLAY:
 				done.clay += 1
+				sounded.emit("temiz")
 			mask.clear()          # Kalan ince film de gider
 
 
@@ -375,6 +402,7 @@ func _grab_mask(p: Vector2) -> bool:
 			hint.emit("kalkan ucundan tut")
 			return false
 		_pull_offset = _pull - p
+		sounded.emit("tut")
 		return true
 	var edge := mask.nearest_edge(p, GRAB_REACH)
 	if edge == Vector2.INF:
@@ -388,6 +416,7 @@ func _grab_mask(p: Vector2) -> bool:
 	_grab = edge
 	_pull = edge
 	_pull_offset = edge - p
+	sounded.emit("tut")
 	return true
 
 
@@ -432,6 +461,7 @@ func _bounce(delta: float) -> void:
 
 func _detach() -> void:
 	detached = true
+	sounded.emit("kopma_jole" if mask.kind == MaskLayer.Kind.JELLY else "kopma")
 	_found = pores.under(mask)
 	var middle := mask.center()
 	_wobble = (_stretch - 1.0) * 0.7
@@ -585,6 +615,7 @@ func _roll(from: Vector2, delta: float) -> void:
 					_remember(_before)
 					_before = {}
 				done.serum = 1
+				sounded.emit("emilme")
 				_serum_left = minf(_serum_left + taken * SERUM_REACH, 3.0)
 			if _serum_left > 0.0:
 				moisture.spread(at, axis, STONE, clampf(_serum_left / 0.4, 0.35, 1.0))

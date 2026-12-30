@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Ses, İngilizce ve yüz bakımı dışındaki sekmeler henüz yok.
+**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. İngilizce ve yüz bakımı dışındaki sekmeler henüz yok.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -49,6 +49,7 @@ godot --headless --path game --script res://tests/test_roller.gd
 godot --headless --path game --script res://tests/test_jelly.gd
 godot --headless --path game --script res://tests/test_clay.gd
 godot --headless --path game --script res://tests/test_menu.gd
+godot --headless --path game --script res://tests/test_sound.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):

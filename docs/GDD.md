@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske, kil maskesi, sünger, menüler ve sonuç ekranı çalışıyor.
+- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske, kil maskesi, sünger, menüler, sonuç ekranı ve sesler çalışıyor.
 
 Etiketler:
 
@@ -162,6 +162,8 @@ Yatay 16:9, 1920×1080 temel çözünürlük. Yüz ortada, panel sağda. **[Ç]*
 ## 8. Ses (tamamı öneri)
 
 Özgün sentezlenecek: kaba batırma, ıslak sürme, yelpaze esintisi, hıza bağlı soyma çıtırtısı, kopma, tepsiye metal temas, damla, rulo yuvarlanması, düğme sesleri, sakin ortam müziği. Referans müzik kullanılmayacak.
+
+**Uygulanan:** 6 harekete bağlı döngü (sürme, kıl fırça, yelpaze, soyma, sünger, rulo), 10 tek seferlik ses ve 40 saniyelik ortam döngüsü. Döngülerin düzeyi ve perdesi hareket hızını izler. Hepsi `audio/build_sounds.py` ile üretilir. Efekt ve ortam düzeyi ayarlardan ayrı ayrı değişir.
 
 ## 9. Teknik tasarım
 

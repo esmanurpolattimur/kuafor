@@ -21,7 +21,7 @@ func _initialize() -> void:
 	check(game.state == Game.State.MENU and menus.screen == Menus.Screen.MAIN and not game.hud.visible, "oyun ana menüyle açılıyor")
 	await wheel(Vector2(700, 500))
 	check(game.studio.get_node("Camera").zoom == 1.0, "menüdeyken yüz yakınlaşmıyor")
-	check(menus.quit_pressed.is_connected(game.get_tree().quit), "çıkış düğmesi bağlı")
+	check(menus.quit_pressed.is_connected(game.quit_game), "çıkış düğmesi bağlı")
 
 	# --- ayarlar
 	await press("ayarlar")
@@ -138,6 +138,7 @@ func _initialize() -> void:
 
 	DirAccess.remove_absolute(Settings.path)
 	print("SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
+	await game.sound.hush()
 	quit(1 if _failed else 0)
 
 

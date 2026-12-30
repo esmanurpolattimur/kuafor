@@ -9,6 +9,7 @@ signal home_pressed
 signal quit_pressed
 signal back_to_care_pressed
 signal settings_changed
+signal sample_requested           ## Efekt düzeyi değişince örnek ses
 
 enum Screen { NONE, MAIN, PAUSE, SETTINGS, CONFIRM, RESULT }
 
@@ -27,6 +28,7 @@ var _confirm_text: Label
 var _confirm_yes: Button
 var _on_yes: Callable
 var _options: Dictionary[String, Array] = {}
+var _sliders: Dictionary[String, HSlider] = {}
 var _score: Label
 var _score_note: Label
 var _steps: VBoxContainer
@@ -94,6 +96,8 @@ func ask(question: String, yes: String, action: Callable) -> void:
 func go_back() -> bool:
 	if screen not in [Screen.SETTINGS, Screen.CONFIRM]:
 		return false
+	if screen == Screen.SETTINGS:
+		settings_changed.emit()       # Klavyeyle değişen düzeyler de kaydedilsin
 	show_screen(_behind)
 	return true
 
@@ -148,6 +152,8 @@ func _build_pause() -> void:
 
 func _build_settings() -> void:
 	var column := _card(Screen.SETTINGS, "ayarlar", 720)
+	_slider(column, "effects", "efekt sesi")
+	_slider(column, "ambience", "ortam sesi")
 	_option(column, "fullscreen", "görünüm", ["pencere", "tam ekran"])
 	_option(column, "quality", "görüntü kalitesi", ["düşük", "orta", "yüksek"])
 	_option(column, "vsync", "dikey eşitleme", ["kapalı", "açık"])
@@ -283,7 +289,57 @@ func _option(parent: Control, key: String, title: String, names: Array) -> void:
 	_options[key] = buttons
 
 
+func _slider(parent: Control, key: String, title: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	row.custom_minimum_size.y = 44
+	parent.add_child(row)
+	var label := Hud._label(title, 22, Hud.INK)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var s := HSlider.new()
+	s.max_value = 100
+	s.step = 5
+	s.custom_minimum_size = Vector2(290, 44)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var track := Hud._box(Hud.SLOT.darkened(0.04), 5, Color.WHITE, 0, 0, 0)
+	track.content_margin_top = 5
+	track.content_margin_bottom = 5
+	s.add_theme_stylebox_override("slider", track)
+	for part in ["grabber_area", "grabber_area_highlight"]:
+		s.add_theme_stylebox_override(part, Hud._box(Hud.INK, 5, Color.WHITE, 0, 0, 0))
+	for part in ["grabber", "grabber_highlight"]:
+		s.add_theme_icon_override(part, _knob())
+	row.add_child(s)
+	var number := Hud._label("", 20, Hud.INK_SOFT.darkened(0.25))
+	number.custom_minimum_size.x = 48
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(number)
+	s.value_changed.connect(func(value: float) -> void:
+		number.text = str(int(value))
+		settings.set(key, value / 100.0)
+		settings.apply_sound())
+	s.drag_ended.connect(func(_changed: bool) -> void:
+		settings_changed.emit()
+		if key == "effects":
+			sample_requested.emit())
+	_sliders[key] = s
+
+
+static func _knob() -> Texture2D:
+	var image := Image.create_empty(30, 30, false, Image.FORMAT_RGBA8)
+	for y in 30:
+		for x in 30:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(15, 15))
+			var c := Hud.INK.lerp(Color.WHITE, clampf(11.5 - d, 0.0, 1.0))
+			image.set_pixel(x, y, Color(c, clampf(14.5 - d, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
+
+
 func _mark_options() -> void:
+	for key: String in _sliders:
+		_sliders[key].value = roundf(settings.get(key) * 100.0)
+		_sliders[key].value_changed.emit(_sliders[key].value)
 	for key: String in _options:
 		for i in _options[key].size():
 			_options[key][i].set_pressed_no_signal(i == int(settings.get(key)))

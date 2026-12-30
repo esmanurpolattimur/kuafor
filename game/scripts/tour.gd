@@ -21,6 +21,7 @@ var _view: Inspection
 var _times := PackedFloat32Array()
 var _last := 0
 var _failed := 0
+var _loudest := -200.0
 
 
 func run() -> void:
@@ -57,6 +58,7 @@ func run() -> void:
 	await _serum()
 	await _screens()
 	DirAccess.remove_absolute(Settings.path)
+	_check(_loudest > -40.0 and _loudest < -0.5, "ses çıkıyor, patlamıyor (en yüksek %.1f dB)" % _loudest)
 	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
 	await _press_button("çıkış")
 	await _wait(2.0)
@@ -219,6 +221,7 @@ func _serum() -> void:
 # ------------------------------------------------------------ ölçüm
 
 func _process(_delta: float) -> void:
+	_loudest = maxf(_loudest, AudioServer.get_bus_peak_volume_left_db(0, 0))
 	var now := Time.get_ticks_usec()
 	_times.append((now - _last) / 1000.0)
 	_last = now

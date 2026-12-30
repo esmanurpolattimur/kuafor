@@ -1,6 +1,6 @@
 class_name Settings
 extends RefCounted
-## Oyuncunun görüntü seçenekleri. user:// altında saklanır, açılışta uygulanır.
+## Oyuncunun görüntü ve ses seçenekleri. user:// altında saklanır, açılışta uygulanır.
 
 const LIMITS: PackedInt32Array = [30, 60, 0]          ## 0: sınırsız
 ## Çizim ölçeği ve kenar yumuşatma
@@ -10,12 +10,16 @@ const QUALITY := [
 	[1.0, Viewport.MSAA_4X],
 ]
 
+const BUS_GAIN := 6.0             ## Dizüstü hoparlöründe de duyulsun diye genel yükseltme (dB)
+
 static var path := "user://ayarlar.cfg"
 
 var fullscreen := false
 var vsync := true
 var limit := 2                    ## LIMITS sırası
 var quality := 2                  ## QUALITY sırası
+var effects := 0.8                ## Efekt sesi, 0..1
+var ambience := 0.5               ## Ortam sesi, 0..1
 
 
 func load_file() -> void:
@@ -26,6 +30,8 @@ func load_file() -> void:
 	vsync = bool(file.get_value("goruntu", "dikey_esitleme", vsync))
 	limit = clampi(int(file.get_value("goruntu", "kare_siniri", limit)), 0, LIMITS.size() - 1)
 	quality = clampi(int(file.get_value("goruntu", "kalite", quality)), 0, QUALITY.size() - 1)
+	effects = clampf(float(file.get_value("ses", "efekt", effects)), 0.0, 1.0)
+	ambience = clampf(float(file.get_value("ses", "ortam", ambience)), 0.0, 1.0)
 
 
 func save_file() -> void:
@@ -34,6 +40,8 @@ func save_file() -> void:
 	file.set_value("goruntu", "dikey_esitleme", vsync)
 	file.set_value("goruntu", "kare_siniri", limit)
 	file.set_value("goruntu", "kalite", quality)
+	file.set_value("ses", "efekt", effects)
+	file.set_value("ses", "ortam", ambience)
 	var error := file.save(path)
 	if error != OK:
 		push_warning("Ayarlar kaydedilemedi: " + error_string(error))
@@ -47,3 +55,18 @@ func apply(view: Viewport) -> void:
 	Engine.max_fps = LIMITS[limit]
 	view.scaling_3d_scale = QUALITY[quality][0]
 	view.msaa_3d = QUALITY[quality][1]
+	apply_sound()
+
+
+func apply_sound() -> void:
+	_set_bus("Efekt", effects)
+	_set_bus("Ortam", ambience)
+
+
+## Kaydırıcı kulağa eşit adımlarla değişir; sıfırda tamamen susar.
+func _set_bus(bus: String, amount: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i < 0:
+		return
+	AudioServer.set_bus_mute(i, amount <= 0.0)
+	AudioServer.set_bus_volume_db(i, BUS_GAIN + linear_to_db(maxf(amount * amount, 0.0001)))
