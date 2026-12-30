@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: taşan tüyler fırçayla taranıp cımbızla tek tek alınıyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
+**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Tasarımdaki yuvarlak ayna henüz eklenmedi. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: taşan tüyler fırçayla taranıp cımbızla tek tek alınıyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -90,4 +90,5 @@ blender -b --factory-startup -P blender/build_head.py -- --bundle human_base_mes
 ## Belgeler
 
 - [Oyun tasarım dokümanı](docs/GDD.md)
+- [Test raporu](docs/TEST_RAPORU.md)
 - [Üçüncü taraf lisansları](docs/LISANSLAR.md)

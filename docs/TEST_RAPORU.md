@@ -1,0 +1,88 @@
+# Test raporu
+
+**Tarih:** 30 Aralık 2026 · **Sürüm:** 0.1.0 · **Bilgisayar:** Core Ultra 7 155H, tümleşik Intel Arc, 16 GB RAM, 2880×1920 ekran (120 Hz), pille çalışırken ve "Dengeli" güç planında
+
+## Sonuç
+
+- 13 otomatik testteki 305 denetimin hepsi geçti.
+- `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
+- 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
+- 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
+- Tasarımda sürüm 1'e yazılan yuvarlak ayna oyunda yok.
+
+## Kabul ölçütleri
+
+| Ölçüt | Durum | Dayanak |
+|---|---|---|
+| Sürme → kurutma → soyma → tepsi → serum → rulo kesintisiz | Geçti | `.exe` turu |
+| Hızlı fare hareketinde darbede boşluk yok | Geçti | test_treatment |
+| Islak maske kopmuyor, tepsideki şekil aynı | Geçti | test_treatment, test_inspection |
+| Geri al / yinele | Geçti | aletlerin kendi testleri |
+| 1080p'de en yoğun sahnede 60 FPS | Geçti | aşağıdaki tablo |
+| `.exe` düzenleyicisiz baştan sona oynanıyor | Geçti | görünür ekranda iki tur |
+| Referans kareyle yan yana karşılaştırma | Bu denetimde yapılmadı | – |
+| Yuvarlak ayna (kapsam) | Eksik | – |
+
+## Kare hızı
+
+Dikey eşitleme ve kare sınırı kapalıyken, gerçek fare olaylarıyla oynanan turda ölçüldü. İlk dört sütun görünür ekrandan, son ikisi düzeltilmiş ölçüm aracıyla ekranda görünmeyen bir masaüstünden. Görünmeyen masaüstü daha hızlı sonuç verir; oyuncunun göreceği hız ilk dört sütundur.
+
+| Aşama | 1080p ort. FPS | 1080p en yavaş %1 (ms) | Tam ekran ort. FPS | Tam ekran en yavaş %1 (ms) | Görünmeyen, tam ekran ort. FPS | Görünmeyen, en uzun kare (ms) |
+|---|---|---|---|---|---|---|
+| bekleme | 266 | 5,2 | 129 | 10,3 | 302 | 4,2 |
+| burun sürme | 241 | 5,2 | 124 | 9,9 | 272 | 5,5 |
+| burun kurutma | 250 | 5,4 | 122 | 10,1 | 271 | 11,0 |
+| burun soyma | – | 7,1 | – | 13,6 | 163 | 8,6 |
+| burun tepsi | 243 | 5,1 | 92 | 13,2 | 167 | 7,2 |
+| geniş sürme | 331 | 4,4 | 47 | 20,5 | 266 | 5,7 |
+| geniş kurutma | 330 | 4,5 | 52 | 15,3 | 266 | 15,9 |
+| geniş soyma | – | 5,9 | – | 14,6 | 159 | 11,8 |
+| geniş tepsi | 241 | 5,2 | 93 | 12,8 | 169 | 6,7 |
+| jöle sürme | 323 | 5,2 | 119 | 11,4 | 259 | 7,5 |
+| jöle kurutma | 332 | 4,5 | 124 | 10,0 | 257 | 15,4 |
+| jöle soyma | – | 5,9 | – | 18,8 | 152 | 9,6 |
+| jöle tepsi | 231 | 5,3 | 88 | 13,6 | 159 | 7,0 |
+| kil sürme | 303 | 4,8 | 119 | 10,6 | 245 | 7,3 |
+| kil kurutma | 306 | 4,9 | 119 | 10,8 | 236 | 17,7 |
+| kil silme | – | 5,0 | – | 11,1 | 243 | 7,4 |
+| serum (yakın) | – | 5,4 | – | 12,2 | 203 | 11,9 |
+| rulo (yakın) | – | 6,7 | – | 13,7 | 177 | 9,0 |
+| 32 damla | 176 | 6,9 | 102 | 12,4 | 188 | 6,7 |
+| kaş tarama | 204 | 7,0 | 96 | 12,3 | 156 | 9,6 |
+| kaş alma | – | 5,6 | – | 15,2 | 137 | 11,1 |
+| kirpik takma | 243 | 5,5 | 91 | 13,1 | 145 | 9,7 |
+| kirpik kurutma | 241 | 5,9 | 91 | 13,2 | 147 | 10,4 |
+| sonuç ekranı | 299 | 4,5 | 120 | 9,5 | 219 | 7,5 |
+
+**"–" neden var:** Ölçüm aracı bu aşamalarda ekran görüntüsünü kaydetme süresini de ortalamaya katıyordu. Bu ortalamalar geçersiz sayıldı. Araç düzeltildi ama görünür ekrandaki ölçüm yinelenmedi. "En yavaş %1" değerleri birkaç uzun kareden etkilenmez.
+
+**Tam ekranda geniş maske:** Sürme 47, kurutma 52 FPS ortalamada kaldı. Aynı iş görünmeyen masaüstünde 266 FPS verdi ve hemen sonraki aşamalar yeniden hızlandı. Nedeni belirlenmedi; pil gücü sınırı ya da o sırada çalışan başka bir program olabilir. Fişe takılıyken yeniden ölçülmeli. Yavaşlık hissedilirse ayarlardan görüntü kalitesi "orta" seçilebilir.
+
+**Bellek:** En yüksek RAM kullanımı 1,6 GB (2880×1920 tam ekran, test aracı dahil), ekran belleği 1080p'de 326 MB, tam ekranda 499 MB. Art arda 11 bakım açılıp kapatıldığında nesne sayısı ve bellek artmadı.
+
+## Diğer denetimler
+
+| Denetim | Sonuç |
+|---|---|
+| GitHub'dan temiz klasöre kurulum | Hatasız açıldı; 13 testin 12'si geçti, kalanı aşağıda düzeltildi |
+| Yarım iş işareti, işlevsiz düğme, boş nesne | Yok |
+| Lisanslar | Dış bileşen yalnızca CC0 baş ağı ve MIT lisanslı Godot; ücretli eklenti yok |
+
+## Denetimde düzeltilenler
+
+- Tek ipek kirpik takılınca 30 demetin hepsi yeniden kuruluyordu. Artık yalnız değişen demet kuruluyor: 6,9 ms → 0,4 ms. Temiz kopyada düşen denetim buydu.
+- Ölçüm turu ekran görüntüsü süresini kare süresine katmıyor, gerçek fareyi yok sayıyor.
+- Oyunun kullanmadığı 0,6 MB'lık derinlik dokusu `.exe` dışında bırakıldı.
+- Godot'nun lisans metni [LISANSLAR.md](LISANSLAR.md) dosyasına eklendi.
+
+## Otomatik testlerin göremedikleri
+
+- Seslerin kulağa nasıl geldiği dinlenmedi; yalnızca çaldıkları ve patlamadıkları ölçüldü.
+- Başka bir bilgisayarda, kalem ya da dokunmatikle denenmedi.
+
+## Yineleme
+
+```
+Atelier.exe --audio-driver Dummy -- --tour=<klasör>
+Atelier.exe --audio-driver Dummy -- --tour=<klasör> --tour-fullscreen
+```

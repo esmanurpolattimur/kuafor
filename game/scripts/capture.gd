@@ -16,6 +16,7 @@ func _ready() -> void:
 			var tour := Tour.new()
 			tour.process_mode = Node.PROCESS_MODE_ALWAYS
 			tour.folder = arg.trim_prefix("--tour=")
+			tour.fullscreen = "--tour-fullscreen" in OS.get_cmdline_user_args()
 			add_child(tour)
 			tour.run()
 

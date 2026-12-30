@@ -1,7 +1,7 @@
 class_name Tour
 extends Node
 ## Test aracı: bakımı gerçek fare olaylarıyla baştan sona oynar, her adımın kare süresini ölçer.
-## Hem projede hem dışa aktarılan .exe'de çalışır: -- --tour=<çıktı klasörü>
+## Hem projede hem dışa aktarılan .exe'de çalışır: -- --tour=<çıktı klasörü> [--tour-fullscreen]
 
 const NOSE: Array[Vector2] = [Vector2(0, 0.40), Vector2(0, 0.28), Vector2(-0.10, 0.22), Vector2(0.10, 0.22),
 	Vector2(0.17, 0.155), Vector2(-0.17, 0.155), Vector2(-0.22, 0.09), Vector2(0.22, 0.09), Vector2(0.23, 0.025),
@@ -11,7 +11,10 @@ const WIDE: Array[Vector2] = [Vector2(-0.42, 0.72), Vector2(0.42, 0.72), Vector2
 	Vector2(0.0, 0.60), Vector2(0.0, 0.15), Vector2(-0.48, 0.15), Vector2(0.48, 0.15), Vector2(0.48, 0.03),
 	Vector2(-0.48, 0.03), Vector2(-0.46, -0.09), Vector2(0.46, -0.09)]
 
+const DEVICE := 7                 ## Turun kendi fare olayları; gerçek fare ölçümü bozmasın diye yok sayılır
+
 var folder := ""
+var fullscreen := false           ## Ölçümü pencere yerine tam ekranda yapar
 
 var _game: Game
 var _t: Treatment
@@ -22,6 +25,8 @@ var _times := PackedFloat32Array()
 var _last := 0
 var _failed := 0
 var _loudest := -200.0
+var _frames := 0
+var _unfocused := 0
 
 
 func run() -> void:
@@ -40,8 +45,11 @@ func run() -> void:
 	await _press_button("bakıma başla")
 	await _wait(0.6)
 	_check(_game.state == Game.State.CARE, "menüden bakım başladı")
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
+	_game.settings.vsync = false
+	_game.settings.fullscreen = fullscreen
+	_game.settings.apply(get_viewport())
+	await _wait(0.8)
+	print("TUR ortam %s, çizim %s, ekran %.0f Hz" % [RenderingServer.get_video_adapter_name(), get_window().size, DisplayServer.screen_get_refresh_rate()])
 	var studio := _game.studio
 	_t = studio.get_node("Treatment")
 	_cam = studio.get_node("Camera")
@@ -59,6 +67,8 @@ func run() -> void:
 	await _brows()
 	await _lashes()
 	await _screens()
+	print("TUR ekran belleği %.0f MB, pencere öndeyken geçen kare %%%.0f" % [
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 100.0 - 100.0 * _unfocused / maxi(_frames, 1)])
 	DirAccess.remove_absolute(Settings.path)
 	_check(_loudest > -40.0 and _loudest < -0.5, "ses çıkıyor, patlamıyor (en yüksek %.1f dB)" % _loudest)
 	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
@@ -332,6 +342,11 @@ func _process(_delta: float) -> void:
 	_last = now
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse and event.device != DEVICE:
+		get_viewport().set_input_as_handled()
+
+
 func _start() -> void:
 	_times.clear()
 	_last = Time.get_ticks_usec()
@@ -344,7 +359,11 @@ func _report(label: String) -> void:
 	for v in sorted:
 		sum += v
 	var slow := sorted[int((sorted.size() - 1) * 0.99)]
-	print("TUR ölçüm %-15s ort %4.0f FPS   en yavaş %%1 %5.1f ms (%.0f FPS)" % [label, sorted.size() * 1000.0 / sum, slow, 1000.0 / slow])
+	var longest := sorted[-1]
+	var stalls := 0
+	for v in sorted:
+		stalls += int(v > 33.4)
+	print("TUR ölçüm %-15s ort %4.0f FPS   en yavaş %%1 %5.1f ms (%.0f FPS)   en uzun %5.1f ms   33 ms üstü %d / %d kare" % [label, sorted.size() * 1000.0 / sum, slow, 1000.0 / slow, longest, stalls, sorted.size()])
 
 
 func _check(ok: bool, what: String) -> void:
@@ -355,7 +374,12 @@ func _check(ok: bool, what: String) -> void:
 
 func _shot(name_: String) -> void:
 	await RenderingServer.frame_post_draw
+	var kept := _times.duplicate()
 	get_viewport().get_texture().get_image().save_png(folder.path_join(name_ + ".png"))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_times = kept                     # Görüntüyü kaydetme süresi oyunun kare süresi değil
+	_last = Time.get_ticks_usec()
 
 
 # ------------------------------------------------------------ fare
@@ -411,6 +435,7 @@ func _click(at: Vector2) -> void:
 
 func _move_px(at: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
+	e.device = DEVICE
 	e.position = at
 	e.global_position = at
 	get_viewport().push_input(e, true)
@@ -419,6 +444,7 @@ func _move_px(at: Vector2) -> void:
 
 func _button(at: Vector2, down: bool) -> void:
 	var e := InputEventMouseButton.new()
+	e.device = DEVICE
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = down
 	e.position = at

@@ -173,18 +173,18 @@ func _initialize() -> void:
 	await click(hud._eye_button)
 	check(not l.has_pads() and not who.eyes_closed, "pedler çıkınca gözler açılıyor")
 	await create_timer(0.7).timeout
-	check(is_equal_approx(l._set.material.get_shader_parameter("lids"), who.lids), "ipek kirpikler göz kapağını izliyor")
+	check(is_equal_approx(l._set[0].material.get_shader_parameter("lids"), who.lids), "ipek kirpikler göz kapağını izliyor")
 	var rise := Lashes.root_at(7, 0.0).y - Lashes.root_at(7, 1.0).y
 	check(rise > 0.05, "açık gözde kirpik dibi kapakla yükseliyor")
 
-	# --- hız: bütün demetlerin yeniden kurulması
+	# --- hız: bir demet takınca yalnız o yeniden kurulur
 	var clock := Time.get_ticks_usec()
 	for i in 20:
-		l._dirty = true
+		l._changed[i] = true
 		l.advance(0.016, face, 0.0, 0.0, Vector2.ZERO, false, 0)
 	var ms := (Time.get_ticks_usec() - clock) / 20000.0
-	print("       bütün kirpikleri yeniden kurma %.2f ms" % ms)
-	check(ms < 12.0, "takma anı akıcı kalıyor")
+	print("       bir demeti yeniden kurma %.2f ms" % ms)
+	check(ms < 4.0, "takma anı akıcı kalıyor")
 
 	# --- cilde dönüş
 	await click(hud._tabs[0])

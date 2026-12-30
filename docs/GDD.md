@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske, kil maskesi, sünger, menüler, sonuç ekranı ve sesler çalışıyor.
+- **Durum:** Sürüm 1 oynanabiliyor; kaş, kirpik ve İngilizce de eklendi. Kapsamdan yalnızca yuvarlak ayna eksik. Ayrıntı: [test raporu](TEST_RAPORU.md)
 
 Etiketler:
 
@@ -216,7 +216,7 @@ C: sürücüsünde yaklaşık 23 GB, D: sürücüsünde 527 GB boş yer var. Ara
 
 **Sürüm 1**
 - "Skin" sekmesinin 8 aleti: charcoal, jelly, clay, fan, peel, sponge, damlalık, rulo
-- Tepsi incelemesi, alt araç çubuğu, ayna
+- Tepsi incelemesi, alt araç çubuğu, ayna (ayna henüz yok)
 - Tüm menüler, sesler, tek karakter
 
 - Kaş ve kirpik sekmeleri (aşağıda)

@@ -23,15 +23,23 @@ var _size := PackedInt32Array()             ## LENGTHS sırası, -1 boş
 var _wet := PackedFloat32Array()
 var _messy := PackedFloat32Array()          ## Taranmamış demetin eğikliği
 var _pad_shown := Vector2.ZERO
-var _set := Strands.new()
+var _set: Array[Strands] = []               ## Her demet ayrı ağ: takınca yalnız o yenilenir
 var _hand := Strands.new()
-var _dirty := true
+var _dirty := true                          ## Hepsi yeniden kurulsun
+var _changed: Dictionary[int, bool] = {}    ## Yeniden kurulacak demetler
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	position.z = Z
-	add_child(_set)
+	for slot in PER_EYE * 2:
+		var one := Strands.new()
+		one.sorting_offset = slot * 0.0001         # Üst üste binen demetlerin sırası sabit kalsın
+		if slot > 0:
+			one.material = _set[0].material
+			one.material_override = one.material
+		_set.append(one)
+		add_child(one)
 	add_child(_hand)
 	_hand.position.z = 0.02
 	_rng.seed = 7
@@ -100,7 +108,7 @@ func place(slot: int, size: int) -> void:
 	_wet[slot] = 1.0
 	_messy[slot] = _rng.randf_range(0.14, 0.30) * (1.0 if _rng.randf() < 0.5 else -1.0)
 	glue -= 1
-	_dirty = true
+	_changed[slot] = true
 
 
 func blow(p: Vector2, radius: float, amount: float) -> void:
@@ -110,7 +118,8 @@ func blow(p: Vector2, radius: float, amount: float) -> void:
 			if near > 0.0:
 				var before := ceili(_wet[slot] * 8.0)
 				_wet[slot] = maxf(_wet[slot] - amount * near / DRY_TIME, 0.0)
-				_dirty = _dirty or ceili(_wet[slot] * 8.0) != before     # Parlaklık basamak basamak söner
+				if ceili(_wet[slot] * 8.0) != before:
+					_changed[slot] = true     # Parlaklık basamak basamak söner
 
 
 func comb(a: Vector2, b: Vector2) -> bool:
@@ -122,8 +131,8 @@ func comb(a: Vector2, b: Vector2) -> bool:
 		var at := root_at(slot, 1.0) - Vector2(0, 0.02)
 		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) < COMB_REACH:
 			_messy[slot] = move_toward(_messy[slot], 0.0, way * 2.2)
+			_changed[slot] = true
 			changed = true
-	_dirty = _dirty or changed
 	return changed
 
 
@@ -140,15 +149,18 @@ func advance(delta: float, face: ShaderMaterial, lids: float, breath: float, han
 	if _pad_shown != goal:
 		_pad_shown = _pad_shown.move_toward(goal, delta * 5.0)
 		face.set_shader_parameter("pads", _pad_shown)
-	_set.material.set_shader_parameter("lids", lids)
+	_set[0].material.set_shader_parameter("lids", lids)
 	if _dirty:
 		_dirty = false
 		for slot in _size.size():
-			if _size[slot] >= 0:
-				_fan(_set, slot, _size[slot], _messy[slot], 1.0)
-				if _wet[slot] > 0.0:
-					_glint(slot)
-		_set.commit()
+			_changed[slot] = true
+	for slot in _changed:
+		if _size[slot] >= 0:
+			_fan(_set[slot], slot, _size[slot], _messy[slot], 1.0)
+			if _wet[slot] > 0.0:
+				_glint(slot)
+		_set[slot].commit()
+	_changed.clear()
 	_hand.visible = holding
 	if holding:
 		# Cımbızın ucundaki demet ve yapışacağı yerin gölgesi
@@ -201,9 +213,9 @@ func _glint(slot: int) -> void:
 	var up := root_at(slot, 0.0)
 	var down := root_at(slot, 1.0)
 	var half := Vector2(0.0045, 0.0)
-	_dab(up, down, half, Color(0.10, 0.09, 0.10, 0.9 * _wet[slot]), 0.0022)
-	_dab(up + Vector2(0, 0.001), down + Vector2(0, 0.001), half * 0.5, Color(0.92, 0.95, 1.0, 0.85 * _wet[slot]), 0.0007)
+	_dab(_set[slot], up, down, half, Color(0.10, 0.09, 0.10, 0.9 * _wet[slot]), 0.0022)
+	_dab(_set[slot], up + Vector2(0, 0.001), down + Vector2(0, 0.001), half * 0.5, Color(0.92, 0.95, 1.0, 0.85 * _wet[slot]), 0.0007)
 
 
-func _dab(up: Vector2, down: Vector2, half: Vector2, color: Color, width: float) -> void:
-	_set.add(PackedVector2Array([up - half, up, up + half]), width, color, PackedVector2Array([down - half, down, down + half]), 0.0)
+func _dab(target: Strands, up: Vector2, down: Vector2, half: Vector2, color: Color, width: float) -> void:
+	target.add(PackedVector2Array([up - half, up, up + half]), width, color, PackedVector2Array([down - half, down, down + half]), 0.0)
