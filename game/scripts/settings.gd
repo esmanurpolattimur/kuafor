@@ -1,6 +1,6 @@
 class_name Settings
 extends RefCounted
-## Oyuncunun görüntü ve ses seçenekleri. user:// altında saklanır, açılışta uygulanır.
+## Oyuncunun dil, görüntü ve ses seçenekleri. user:// altında saklanır, açılışta uygulanır.
 
 const LIMITS: PackedInt32Array = [30, 60, 0]          ## 0: sınırsız
 ## Çizim ölçeği ve kenar yumuşatma
@@ -14,6 +14,7 @@ const BUS_GAIN := 6.0             ## Dizüstü hoparlöründe de duyulsun diye g
 
 static var path := "user://ayarlar.cfg"
 
+var language := 0                 ## Language.CODES sırası
 var fullscreen := false
 var vsync := true
 var limit := 2                    ## LIMITS sırası
@@ -26,6 +27,7 @@ func load_file() -> void:
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		return
+	language = clampi(int(file.get_value("genel", "dil", language)), 0, Language.CODES.size() - 1)
 	fullscreen = bool(file.get_value("goruntu", "tam_ekran", fullscreen))
 	vsync = bool(file.get_value("goruntu", "dikey_esitleme", vsync))
 	limit = clampi(int(file.get_value("goruntu", "kare_siniri", limit)), 0, LIMITS.size() - 1)
@@ -36,6 +38,7 @@ func load_file() -> void:
 
 func save_file() -> void:
 	var file := ConfigFile.new()
+	file.set_value("genel", "dil", language)
 	file.set_value("goruntu", "tam_ekran", fullscreen)
 	file.set_value("goruntu", "dikey_esitleme", vsync)
 	file.set_value("goruntu", "kare_siniri", limit)
@@ -48,6 +51,7 @@ func save_file() -> void:
 
 
 func apply(view: Viewport) -> void:
+	Language.use(language)
 	var is_full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	if is_full != fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)

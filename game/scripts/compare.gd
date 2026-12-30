@@ -61,6 +61,11 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()                # Etiketler elle çiziliyor
+
+
 func _draw() -> void:
 	if _before == null:
 		return
@@ -82,8 +87,8 @@ func _draw() -> void:
 	draw_circle(c, 23.0, Color.WHITE, true, -1.0, true)
 	for side: float in [-1.0, 1.0]:
 		draw_polyline(PackedVector2Array([c + Vector2(6 * side, -7), c + Vector2(13 * side, 0), c + Vector2(6 * side, 7)]), Hud.INK, 2.4, true)
-	_tag("önce", 18.0, x > 110.0)
-	_tag("sonra", size.x - 106.0, x < size.x - 124.0)
+	_tag(tr("önce"), 18.0, x > 110.0)
+	_tag(tr("sonra"), size.x - 106.0, x < size.x - 124.0)
 
 
 func _tag(text: String, x: float, on: bool) -> void:

@@ -157,6 +157,19 @@ func _lashes() -> void:
 	await _tab(0)
 
 
+## Ayarlardan İngilizceye geçip geri döner.
+func _switch_language() -> void:
+	await _press_button("ayarlar")
+	for i: int in [1, 0]:
+		await _click(_game.menus._options["language"][i].get_global_rect().get_center())
+		await _wait(0.3)
+		_check(TranslationServer.get_locale() == Language.CODES[i] and _hud._title.atr("bakıma başla") == ["bakıma başla", "start"][i],
+				"dil: " + Language.NAMES[i])
+		if i == 1:
+			await _shot("8_ingilizce")
+	await _press_button("tamam")
+
+
 ## Duraklat, sonuç, ana menü.
 func _screens() -> void:
 	_t.drops.restore({"at": PackedVector2Array(), "size": PackedFloat32Array()})   # Ölçüm için konan 32 damla
@@ -164,6 +177,7 @@ func _screens() -> void:
 	await _wait(0.5)
 	_check(get_tree().paused and _game.state == Game.State.PAUSED, "üç nokta duraklattı")
 	await _shot("6_duraklat")
+	await _switch_language()
 	await _press_button("devam et")
 	await _wait(0.4)
 	_check(not get_tree().paused, "bakım sürüyor")

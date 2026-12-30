@@ -151,7 +151,10 @@ func _place_lens() -> void:
 
 func _set_count(n: int) -> void:
 	shown_count = n
-	_count.text = "%d gözenek temizlendi" % n if piece.pore_ids.size() > 0 else "bu bölge zaten temiz"
+	if piece.pore_ids.is_empty():
+		_count.text = "bu bölge zaten temiz"
+	else:
+		_count.text = "1 gözenek temizlendi" if n == 1 else tr("%d gözenek temizlendi") % n
 
 
 func _restart_tween() -> void:

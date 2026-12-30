@@ -106,21 +106,21 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	compare.show_photos(before, after, care)
 	var cleaned := care.pores.cleaned.size()
 	_score.text = str(cleaned)
-	_score_note.text = "gözenek temizlendi  ·  toplam %d" % compare.total()
+	_score_note.text = tr("gözenek temizlendi  ·  toplam %d") % compare.total()
 	for row in _steps.get_children():
 		_steps.remove_child(row)
 		row.queue_free()
 	var done := care.done
-	_step("maske soyuldu", done.peel, "%d kez" % done.peel)
-	_step("kil maskesi sürülüp silindi", done.clay, "%d kez" % done.clay)
+	_step("maske soyuldu", done.peel, tr("%d kez") % done.peel)
+	_step("kil maskesi sürülüp silindi", done.clay, tr("%d kez") % done.clay)
 	_step("serum ciltte yedirildi", done.serum, "")
 	var hairs := care.brows.plucked()
 	_step("taşan kaş tüyleri alındı", hairs, "%d / %d" % [hairs, care.brows.total()])
 	var lashes := care.lashes.count()
-	_step("ipek kirpik takıldı", lashes, "%d demet" % lashes)
-	_time.text = "süre  %d dk %02d sn" % [int(seconds) / 60, int(seconds) % 60]
+	_step("ipek kirpik takıldı", lashes, tr("%d demet") % lashes)
+	_time.text = tr("süre  %d dk %02d sn") % [int(seconds) / 60, int(seconds) % 60]
 	if not care.mask.is_empty():
-		_time.text += "\nyüzde hâlâ maske var; bakıma dönüp temizleyebilirsin"
+		_time.text += "\n" + tr("yüzde hâlâ maske var; bakıma dönüp temizleyebilirsin")
 	show_screen(Screen.RESULT)
 	compare.split = 1.0
 	_tween.tween_property(compare, "split", 0.5, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -156,6 +156,7 @@ func _build_pause() -> void:
 
 func _build_settings() -> void:
 	var column := _card(Screen.SETTINGS, "ayarlar", 720)
+	_option(column, "language", "dil  ·  language", Language.NAMES)     # İki dilde de aynı: yanlış dilde kalan bulabilsin
 	_slider(column, "effects", "efekt sesi")
 	_slider(column, "ambience", "ortam sesi")
 	_option(column, "fullscreen", "görünüm", ["pencere", "tam ekran"])
@@ -285,7 +286,7 @@ func _option(parent: Control, key: String, title: String, names: Array) -> void:
 		var b := Hud._choice(Vector2(118, 50), Color("fbf9f7"), 18)
 		b.text = names[i]
 		b.pressed.connect(func() -> void:
-			settings.set(key, (i == 1) if names.size() == 2 else i)
+			settings.set(key, (i == 1) if settings.get(key) is bool else i)
 			_mark_options()
 			settings_changed.emit())
 		row.add_child(b)

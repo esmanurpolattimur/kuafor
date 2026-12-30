@@ -155,7 +155,7 @@ Yatay 16:9, 1920×1080 temel çözünürlük. Yüz ortada, panel sağda. **[Ç]*
 - **Alt:** yarı saydam krem araç çubuğu ve göz düğmesi. **[V]**
 - **Yazı:** ince, geniş, geometrik, küçük harfli. **[V]** Açık lisanslı bir karşılığı seçilecek.
 - **Eklenecek ekranlar [T]:** ana menü, duraklatma, ayarlar, yeniden başlatma onayı, sonuç.
-- **Dil [T]:** Türkçe varsayılan, İngilizce seçenek.
+- **Dil [T]:** Türkçe varsayılan, İngilizce seçenek. Ayarlardan değişir, bakım sürerken de anında uygulanır ve kaydedilir.
 
 **Sonuç ekranı [T]:** Referansta kazanma/kaybetme olmadığı için ceza eklenmeyecek. "Bakımı bitir" önce/sonra karşılaştırması, temizlenen gözenek sayısı ve tamamlanan adımları gösterir.
 
