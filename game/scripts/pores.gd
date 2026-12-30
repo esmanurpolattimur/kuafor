@@ -14,30 +14,45 @@ const ZONES := [
 
 var points := PackedVector2Array()
 var sizes := PackedFloat32Array()
+## Henüz temizlenmemiş gözeneklerin haritası; temizlik yeni bir doku üretir, eskisi değişmez.
 var texture: ImageTexture
+var cleaned: Dictionary[int, bool] = {}
 
 
 func _init() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261230
-	var image := Image.create_empty(MAP, MAP, false, Image.FORMAT_L8)
 	for zone: Array in ZONES:
 		for i in zone[0]:
 			var p: Vector2 = zone[1] + Vector2(rng.randfn(), rng.randfn()) * zone[2]
 			points.append(p)
 			sizes.append(rng.randf_range(0.0016, 0.0036))
-			_dot(image, p, sizes[-1])
-	image.generate_mipmaps()
-	texture = ImageTexture.create_from_image(image)
+	_draw_map()
 
 
-## Maskenin örttüğü gözenekler.
+## Soyulan maskeyle çıkanlar; bir daha görünmez ve sayılmaz.
+func clean(ids: PackedInt32Array) -> void:
+	for id in ids:
+		cleaned[id] = true
+	_draw_map()
+
+
+## Maskenin örttüğü, henüz temizlenmemiş gözenekler.
 func under(mask: MaskLayer) -> PackedInt32Array:
 	var found := PackedInt32Array()
 	for i in points.size():
-		if mask.thickness_at(points[i]) >= MaskLayer.EDGE:
+		if not cleaned.has(i) and mask.thickness_at(points[i]) >= MaskLayer.EDGE:
 			found.append(i)
 	return found
+
+
+func _draw_map() -> void:
+	var image := Image.create_empty(MAP, MAP, false, Image.FORMAT_L8)
+	for i in points.size():
+		if not cleaned.has(i):
+			_dot(image, points[i], sizes[i])
+	image.generate_mipmaps()
+	texture = ImageTexture.create_from_image(image)
 
 
 func _dot(image: Image, p: Vector2, radius: float) -> void:

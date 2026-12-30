@@ -1,0 +1,182 @@
+class_name Tour
+extends Node
+## Test aracı: bakımı gerçek fare olaylarıyla baştan sona oynar, her adımın kare süresini ölçer.
+## Hem projede hem dışa aktarılan .exe'de çalışır: -- --tour=<çıktı klasörü>
+
+const NOSE: Array[Vector2] = [Vector2(0, 0.40), Vector2(0, 0.28), Vector2(-0.10, 0.22), Vector2(0.10, 0.22),
+	Vector2(0.17, 0.155), Vector2(-0.17, 0.155), Vector2(-0.22, 0.09), Vector2(0.22, 0.09), Vector2(0.23, 0.025),
+	Vector2(-0.23, 0.025), Vector2(-0.21, -0.04), Vector2(0.21, -0.04), Vector2(0.13, -0.105), Vector2(-0.13, -0.105)]
+## Alın, yanaklar ve burun: en ağır maske
+const WIDE: Array[Vector2] = [Vector2(-0.42, 0.72), Vector2(0.42, 0.72), Vector2(0.42, 0.60), Vector2(-0.42, 0.60),
+	Vector2(0.0, 0.60), Vector2(0.0, 0.15), Vector2(-0.48, 0.15), Vector2(0.48, 0.15), Vector2(0.48, 0.03),
+	Vector2(-0.48, 0.03), Vector2(-0.46, -0.09), Vector2(0.46, -0.09)]
+
+var folder := ""
+
+var _t: Treatment
+var _cam: CameraRig
+var _hud: Hud
+var _view: Inspection
+var _times := PackedFloat32Array()
+var _last := 0
+var _failed := 0
+
+
+func run() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var studio := get_tree().current_scene
+	_t = studio.get_node("Treatment")
+	_cam = studio.get_node("Camera")
+	_hud = studio.get_node("Hud")
+	_view = studio.get_node("Inspection")
+	await _wait(1.0)
+	_start()
+	await _wait(1.5)
+	_report("bekleme")
+	await _care("burun", NOSE, 1)
+	await _care("geniş", WIDE, 2)
+	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
+	get_tree().quit(1 if _failed else 0)
+
+
+func _care(label: String, path: Array[Vector2], round_no: int) -> void:
+	await _click(_hud._slots[Treatment.Tool.CHARCOAL].get_global_rect().get_center())
+	await _click(_hud._pot.get_global_rect().get_center())
+	_start()
+	await _press(path[0])
+	for i in path.size() - 1:
+		await _glide(path[i], path[i + 1], path[i].distance_to(path[i + 1]) / 2.2)
+	await _release(path[-1])
+	_report(label + " sürme")
+	_check(_t.mask.covered_cells() > 500, "maske sürüldü")
+
+	await _click(_hud._slots[Treatment.Tool.FAN].get_global_rect().get_center())
+	_start()
+	var from := Vector2(0, 0.2)
+	await _press(from)
+	var began := Time.get_ticks_msec()
+	var next_look := 0
+	while Time.get_ticks_msec() - began < 30000:
+		var s := (Time.get_ticks_msec() - began) / 1000.0
+		var reach := 0.10 if round_no == 1 else 0.34
+		await _move(Vector2(0.05 + reach * sin(s * 2.1), 0.10 if round_no == 1 else 0.28 + 0.34 * sin(s * 1.3)) + Vector2(0.10, 0.16) * sin(s * TAU / 0.4))
+		if Time.get_ticks_msec() > next_look:
+			next_look = Time.get_ticks_msec() + 250
+			if _t.mask.dry_fraction() >= Treatment.READY:
+				break
+	await _release(from)
+	_report(label + " kurutma")
+	_check(_t.mask.dry_fraction() >= Treatment.READY, "maske kurudu (%.1f sn)" % ((Time.get_ticks_msec() - began) / 1000.0))
+
+	var expected := _t.pores.under(_t.mask).size()
+	await _click(_hud._slots[Treatment.Tool.PEEL].get_global_rect().get_center())
+	var rim := _t.mask.nearest_edge(Vector2(0.25, 0.25) if round_no == 1 else Vector2(0.5, 0.75), 0.5)
+	var end := rim + (Vector2(-0.85, -1.0) if round_no == 1 else Vector2(-1.5, -2.0))
+	_start()
+	await _press(rim)
+	await _glide(rim, rim.lerp(end, 0.4), 0.9)
+	await _shot("%d_soyma" % round_no)
+	await _glide(rim.lerp(end, 0.4), end, 1.2)
+	_check(_t.detached, "maske koptu")
+	await _release(end)
+	_report(label + " soyma")
+	await _wait(3.2)
+	_check(_view.is_open() and _view.shown_count == expected, "tepsi açıldı, %d gözenek" % expected)
+	_start()
+	var tray := _view._tray.global_position
+	for i in 90:
+		await _move_px(tray + Inspection.TRAY * 0.5 + Vector2(220 * sin(i * 0.07), 120 * cos(i * 0.05)))
+	_report(label + " tepsi")
+	await _shot("%d_tepsi" % round_no)
+	await _click(Vector2(16, 540))
+	await _wait(0.5)
+	_check(not _view.visible and _t.mask.is_empty(), "tepsi kapandı, yüz temiz")
+
+
+# ------------------------------------------------------------ ölçüm
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	_times.append((now - _last) / 1000.0)
+	_last = now
+
+
+func _start() -> void:
+	_times.clear()
+	_last = Time.get_ticks_usec()
+
+
+func _report(label: String) -> void:
+	var sorted := _times.duplicate()
+	sorted.sort()
+	var sum := 0.0
+	for v in sorted:
+		sum += v
+	var slow := sorted[int((sorted.size() - 1) * 0.99)]
+	print("TUR ölçüm %-15s ort %4.0f FPS   en yavaş %%1 %5.1f ms (%.0f FPS)" % [label, sorted.size() * 1000.0 / sum, slow, 1000.0 / slow])
+
+
+func _check(ok: bool, what: String) -> void:
+	print("TUR [tamam] " if ok else "TUR [HATA] ", what)
+	if not ok:
+		_failed += 1
+
+
+func _shot(name_: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(folder.path_join(name_ + ".png"))
+
+
+# ------------------------------------------------------------ fare
+
+func _px(p: Vector2) -> Vector2:
+	return _cam.unproject_position(Vector3(p.x, p.y, 0.0))
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _glide(a: Vector2, b: Vector2, seconds: float) -> void:
+	var began := Time.get_ticks_msec()
+	var k := 0.0
+	while k < 1.0:
+		k = minf((Time.get_ticks_msec() - began) / (seconds * 1000.0), 1.0)
+		await _move(a.lerp(b, k))
+
+
+func _move(p: Vector2) -> void:
+	await _move_px(_px(p))
+
+
+func _press(p: Vector2) -> void:
+	await _move(p)
+	await _button(_px(p), true)
+
+
+func _release(p: Vector2) -> void:
+	await _button(_px(p), false)
+
+
+func _click(at: Vector2) -> void:
+	await _move_px(at)
+	await _button(at, true)
+	await _button(at, false)
+
+
+func _move_px(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	get_viewport().push_input(e, true)
+	await get_tree().process_frame
+
+
+func _button(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = at
+	e.global_position = at
+	get_viewport().push_input(e, true)
+	await get_tree().process_frame

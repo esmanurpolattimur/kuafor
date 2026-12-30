@@ -31,6 +31,7 @@ ap.add_argument("--cache", help="hazırlanmış ağın önbelleği (.npz)")
 ap.add_argument("--maps", help="oyun için geometri haritaları ve GLB klasörü")
 ap.add_argument("--save")
 ap.add_argument("--no-hair", action="store_true")
+ap.add_argument("--no-render", action="store_true", help="görüntü almadan yalnızca --save / --maps")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 FRAME = 0.35            # kadrajın kenar uzunluğu
@@ -832,6 +833,7 @@ if A.save:
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=A.save, compress=True)
     r.filepath = A.out
-bpy.ops.render.render(write_still=True)
+if not A.no_render:
+    bpy.ops.render.render(write_still=True)
 lap("render")
 print("TAMAM", A.out)

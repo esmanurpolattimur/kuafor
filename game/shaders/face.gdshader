@@ -21,6 +21,21 @@ const vec2 EYE = vec2(0.329, 0.38);
 const float LID_OPEN[13] = float[](-0.65, -0.65, -0.65, 1.33, 2.61, 3.22, 3.53, 3.44, 2.92, 2.12, 0.74, -0.35, -0.35);
 const float LID_SHUT[13] = float[](-2.15, -2.15, -2.15, -3.3, -3.7, -4.11, -4.36, -4.44, -4.36, -3.86, -2.92, -1.45, -1.45);
 
+// Seyrek, yuvarlak hatlı küçük parçalar: her hücrede en çok bir tane.
+float crumbs(vec2 p) {
+	vec2 g = p * 15.0 + 3.0;
+	vec2 cell = floor(g);
+	if (hash21(cell + 11.0) > 0.20) {
+		return 0.0;
+	}
+	vec2 d = fract(g) - vec2(0.30 + 0.40 * hash21(cell + 23.0), 0.30 + 0.40 * hash21(cell + 37.0));
+	float a = 6.283 * hash21(cell + 51.0);
+	d = vec2(cos(a) * d.x + sin(a) * d.y, (cos(a) * d.y - sin(a) * d.x) * 1.5);
+	float r = mix(0.05, 0.17, pow(hash21(cell + 67.0), 2.0));
+	float edge = length(d) + 0.07 * (vnoise(p * 130.0) - 0.5);
+	return smoothstep(r + 0.018, r - 0.018, edge);
+}
+
 vec3 eye_frame(vec2 uv) {
 	return texture(eyes_closed, clamp((uv - eye_rect.xy) / eye_rect.zw, 0.0, 1.0)).rgb;
 }
@@ -75,7 +90,7 @@ void fragment() {
 			float s = dot(p - fold.xy, fold.zw) + (vnoise(p * 38.0) - 0.5) * 0.018;
 			lifted = smoothstep(0.004, -0.004, s);
 		}
-		float crumb = smoothstep(0.935, 0.945, vnoise(p * 36.0 + 7.0) + 0.05 * vnoise(p * 140.0)) * residue;
+		float crumb = crumbs(p) * residue;
 		float keep = max(1.0 - lifted, crumb);
 
 		float w = max(fwidth(t), 0.012);

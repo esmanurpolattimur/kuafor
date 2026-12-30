@@ -10,6 +10,12 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture="):
 			_run(arg.trim_prefix("--capture="))
+		elif arg.begins_with("--tour="):
+			await get_tree().process_frame
+			var tour := Tour.new()
+			tour.folder = arg.trim_prefix("--tour=")
+			add_child(tour)
+			tour.run()
 
 
 func _run(path: String) -> void:

@@ -65,6 +65,17 @@ func _initialize() -> void:
 	play = TestPlayer.new(t)
 	play.nose_mask()
 	check(not t.mask.is_empty(), "kapandıktan sonra yeni maske sürülebiliyor")
+	check(t.pores.under(t.mask).is_empty(), "temizlenen gözenekler yeniden sayılmıyor")
+	t.dip()
+	play.drag(PackedVector2Array([Vector2(-0.3, 0.74), Vector2(0.3, 0.74)]))
+	t.release()
+	var fresh := t.pores.under(t.mask).size()
+	check(fresh > 0 and fresh < t.pores.points.size() - expected, "yeni bölgenin gözenekleri sayılıyor (%d)" % fresh)
+	view.open(PeeledPiece.new(t.mask, PackedInt32Array(), t.pores.texture))
+	check(view._count.text == "bu bölge zaten temiz", "temiz bölgede sıfır yerine açıklama yazıyor")
+	await create_timer(0.8).timeout
+	view.close()
+	await create_timer(0.4).timeout
 
 	# --- küçük ve büyük parça tepsiye sığıyor; Esc kapatıyor
 	for wide in [false, true]:
@@ -72,7 +83,7 @@ func _initialize() -> void:
 		var r := 0.8 if wide else 0.02
 		for i in 9 if wide else 1:
 			t.mask.stroke(Vector2(-r, 0.8 - i * 0.18), Vector2(r, 0.8 - i * 0.18), 0.12)
-		view.open(PeeledPiece.new(t.mask, t.pores.under(t.mask)))
+		view.open(PeeledPiece.new(t.mask, t.pores.under(t.mask), t.pores.texture))
 		var box := view.piece.bounds
 		var fits := Rect2(Vector2(60, 60), Inspection.TRAY - Vector2(120, 120))
 		check(fits.has_point(view.tray_point(box.position)) and fits.has_point(view.tray_point(box.end)), "%s parça tepsiye sığıyor" % ["küçük", "büyük"][int(wide)])

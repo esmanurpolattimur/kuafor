@@ -52,6 +52,7 @@ func open(what: PeeledPiece) -> void:
 		material.set_shader_parameter("mask_map", piece.texture)
 		material.set_shader_parameter("piece_from", piece.bounds.get_center())
 		material.set_shader_parameter("ppu", _ppu)
+	_tray.material.set_shader_parameter("pore_map", piece.pore_map)
 	_glass.material.set_shader_parameter("magnify", _magnify)
 	lens_at = TRAY * 0.5
 	_shown_at = lens_at
@@ -148,7 +149,7 @@ func _place_lens() -> void:
 
 func _set_count(n: int) -> void:
 	shown_count = n
-	_count.text = "%d gözenek temizlendi" % n
+	_count.text = "%d gözenek temizlendi" % n if piece.pore_ids.size() > 0 else "bu bölge zaten temiz"
 
 
 func _restart_tween() -> void:
@@ -184,7 +185,6 @@ func _build() -> void:
 	var tray_texture: Texture2D = load("res://assets/icons/tepsi.png")
 	_tray = _rect("res://shaders/tray.gdshader", TRAY, tray_texture)
 	_tray.position = TRAY_CENTER - TRAY * 0.5
-	_tray.material.set_shader_parameter("pore_map", treatment.pores.texture)
 	middle.add_child(_tray)
 
 	_lens = Control.new()

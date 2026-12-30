@@ -77,7 +77,7 @@ Oyunun hissi, her hareketin anında ve dokunsal bir karşılık vermesine dayan�
 - Arka plan kararır, fırçalanmış metal tepsi gelir. Maskenin şekli oyuncunun sürdüğü şekildir. **[V]**
 - Beyaz çerçeveli mercek kalemi izler; içindeki tıkaçlar krem renkli, hacimli tanecikler olarak büyür. **[V]**
 - Alt metin: temizlenen gözenek sayısı ve çıkış yönergesi. Merceğin dışına dokununca ekran kapanır. **[V]**
-- Sayı sabit değildir: kaplanan alandaki gözeneklerden hesaplanır. **[Ç]**
+- Sayı sabit değildir: kaplanan alandaki gözeneklerden hesaplanır. Temizlenen gözenek yeniden sayılmaz. **[Ç]**
 
 ### 4.5 Serum damlalığı
 - Her dokunuş, altındaki cildi hafif büyüten, parlak noktalı ve gölgeli saydam bir damla bırakır. **[V]**

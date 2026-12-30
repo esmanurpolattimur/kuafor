@@ -32,6 +32,12 @@ godot --headless --path game --script res://tests/test_input.gd
 godot --headless --path game --script res://tests/test_inspection.gd
 ```
 
+Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):
+
+```
+Atelier.exe -- --tour=<klasör>
+```
+
 ## Modelleri yeniden üretme
 
 Aletler:

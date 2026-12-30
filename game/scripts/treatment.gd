@@ -281,7 +281,9 @@ func _drop_piece() -> void:
 
 
 func _finish_peel() -> void:
-	var piece := PeeledPiece.new(mask, _found)
+	var piece := PeeledPiece.new(mask, _found, pores.texture)
+	pores.clean(_found)
+	_peel_material.set_shader_parameter("pore_map", pores.texture)
 	mask.clear()
 	mask.upload()
 	_reset_fold()
