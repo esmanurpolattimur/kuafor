@@ -56,6 +56,7 @@ var drops := SerumDrops.new()
 var moisture := Moisture.new()
 var tool := Tool.NONE
 var load_left := 0.0
+var done := {"peel": 0, "clay": 0, "serum": 0}   ## Sonuç ekranı için tamamlanan adımlar
 var brush_size := 2               ## BRUSH_SIZES sırası
 var jelly_color := 0              ## Jelly.COLORS sırası
 var fold_point := Vector2.ZERO
@@ -94,6 +95,7 @@ var _dent := 0.0
 var _serum_left := 0.0            ## Taşın üstünde kalan serumun yeteceği yol
 var _before := {}            ## Rulo ya da sünger bir şey değiştirene kadar bekleyen geri alma kaydı
 var _foam: BaseMaterial3D
+var _had_mask := false            ## Sünger darbesi başlarken yüzde ürün var mıydı
 var _soil := Color.WHITE          ## Süngere bulaşan ürünün rengi
 var _squash := 0.0
 
@@ -113,6 +115,8 @@ func _ready() -> void:
 	_stone = roller.find_child("Tas*", true, false)
 	_foam = (sponge.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_active_material(0)
 	_bulb = dropper.find_child("Balon*", true, false)
+	character.face_material.set_shader_parameter("roller", Vector4.ZERO)
+	character.face_material.set_shader_parameter("drop_count", 0)
 	_reset_fold()
 	select(Tool.NONE)
 
@@ -248,6 +252,7 @@ func press(p: Vector2) -> void:
 			if mask.is_empty() and drops.count() == 0:
 				hint.emit("silinecek bir şey yok")
 			_before = _state()
+			_had_mask = not mask.is_empty()
 			_wipe(p, p)
 	_pressed = true
 
@@ -319,6 +324,8 @@ func release() -> void:
 	elif tool == Tool.SPONGE:
 		_before = {}
 		if mask.is_empty():
+			if _had_mask and mask.kind == MaskLayer.Kind.CLAY:
+				done.clay += 1
 			mask.clear()          # Kalan ince film de gider
 
 
@@ -465,6 +472,7 @@ func _drop_piece() -> void:
 func _finish_peel() -> void:
 	var piece := PeeledPiece.new(mask, _found, pores.texture)
 	pores.clean(_found)
+	done.peel += 1
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
 	mask.clear()
 	mask.upload()
@@ -576,6 +584,7 @@ func _roll(from: Vector2, delta: float) -> void:
 				if not _before.is_empty():
 					_remember(_before)
 					_before = {}
+				done.serum = 1
 				_serum_left = minf(_serum_left + taken * SERUM_REACH, 3.0)
 			if _serum_left > 0.0:
 				moisture.spread(at, axis, STONE, clampf(_serum_left / 0.4, 0.35, 1.0))
@@ -600,7 +609,7 @@ func _remember(state := {}) -> void:
 
 
 func _state() -> Dictionary:
-	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot()}
+	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot(), "done": done.duplicate()}
 
 
 func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
@@ -611,6 +620,7 @@ func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
 	mask.restore(state.mask)
 	drops.restore(state.drops)
 	moisture.restore(state.moisture)
+	done = state.done.duplicate()
 	_reset_fold()
 	history_changed.emit(not _undo.is_empty(), not _redo.is_empty())
 

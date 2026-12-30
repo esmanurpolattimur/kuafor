@@ -2,6 +2,9 @@ class_name Hud
 extends CanvasLayer
 ## Sağdaki alet paneli, alt araç çubuğu, maske kabı ve kısa yönergeler.
 
+signal pause_requested
+signal finish_requested
+
 const INK := Color("3a3532")
 const INK_SOFT := Color("8d857e")
 const PANEL := Color("ece7e2")
@@ -47,6 +50,8 @@ var _root: Control
 var _undo_button: IconButton
 var _redo_button: IconButton
 var _eye_button: IconButton
+var _menu_button: IconButton
+var _finish_button: Button
 
 
 func _ready() -> void:
@@ -135,7 +140,12 @@ func _build_panel(root: Control) -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 22)
 	panel.add_child(column)
-	column.add_child(_label("atelier", 34, INK))
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	var logo := _label("atelier", 34, INK)
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(logo)
+	_menu_button = _icon(top, "dots", "duraklat (Esc)", pause_requested.emit)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	column.add_child(head)
@@ -213,7 +223,7 @@ func _build_options(parent: Control) -> void:
 		_sizes.append(b)
 
 
-func _choice(size: Vector2, color: Color, radius: int) -> Button:
+static func _choice(size: Vector2, color: Color, radius: int) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.focus_mode = Control.FOCUS_NONE
@@ -228,7 +238,7 @@ func _choice(size: Vector2, color: Color, radius: int) -> Button:
 	return b
 
 
-func _gap(height: float) -> Control:
+static func _gap(height: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size.y = height
 	return c
@@ -306,6 +316,17 @@ func _build_toolbar(root: Control) -> void:
 	bar.add_child(single)
 	_eye_button = _icon(single, "eye_closed", "gözleri aç / kapat",
 			func() -> void: character.set_eyes_closed(not character.eyes_closed))
+	var last := PanelContainer.new()
+	last.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
+	bar.add_child(last)
+	_finish_button = IconButton.new()
+	_finish_button.text = "bakımı bitir"
+	_finish_button.custom_minimum_size.x = 156
+	_finish_button.add_theme_font_size_override("font_size", 20)
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_finish_button.add_theme_color_override(state, INK)
+	_finish_button.pressed.connect(finish_requested.emit)
+	last.add_child(_finish_button)
 
 
 func _icon(parent: Control, icon_name: String, tip: String, action: Callable) -> IconButton:
@@ -358,7 +379,7 @@ func _build_hint(root: Control) -> void:
 	root.add_child(_hint)
 
 
-func _label(text: String, size: int, color: Color) -> Label:
+static func _label(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)

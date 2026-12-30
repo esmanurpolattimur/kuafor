@@ -162,6 +162,12 @@ func thickness_at(p: Vector2) -> float:
 	return thick[int(c.y) * N + int(c.x)]
 
 
+## Bu noktaya maske kalınlığı kenar eşiğini aşacak kadar sürülebilir mi?
+func reachable(p: Vector2) -> bool:
+	var c := plane_to_cell(p).round()
+	return c.x >= 0 and c.y >= 0 and c.x < N and c.y < N and allow[int(c.y) * N + int(c.x)] >= EDGE
+
+
 ## p'ye en yakın kenar noktası; reach içinde yoksa INF vektörü.
 func nearest_edge(p: Vector2, reach: float) -> Vector2:
 	var best := Vector2.INF

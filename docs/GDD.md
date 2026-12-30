@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske, kil maskesi ve sünger çalışıyor.
+- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske, kil maskesi, sünger, menüler ve sonuç ekranı çalışıyor.
 
 Etiketler:
 

@@ -32,6 +32,14 @@ func _draw() -> void:
 		"left", "right":
 			var side := -1.0 if icon_name == "left" else 1.0
 			draw_polyline(PackedVector2Array([c + Vector2(-4 * side, -9), c + Vector2(5 * side, 0), c + Vector2(-4 * side, 9)]), ink, LINE, true)
+		"dots":
+			for x in [-9.0, 0.0, 9.0]:
+				draw_circle(c + Vector2(x, 0), 2.6, ink, true, -1.0, true)
+		"check":
+			draw_circle(c, 14.0, ink, true, -1.0, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1.5, 5), c + Vector2(6.5, -5)]), Color.WHITE, LINE, true)
+		"dash":
+			draw_arc(c, 13.0, 0, TAU, 40, Color(ink, 0.35), 2.0, true)
 		"face":
 			draw_polyline(_ellipse(c, Vector2(10, 13), 0, TAU), ink, LINE, true)
 			for x in [-4.0, 4.0]:

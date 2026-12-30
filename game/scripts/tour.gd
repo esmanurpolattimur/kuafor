@@ -13,6 +13,7 @@ const WIDE: Array[Vector2] = [Vector2(-0.42, 0.72), Vector2(0.42, 0.72), Vector2
 
 var folder := ""
 
+var _game: Game
 var _t: Treatment
 var _cam: CameraRig
 var _hud: Hud
@@ -23,8 +24,24 @@ var _failed := 0
 
 
 func run() -> void:
+	_game = get_tree().current_scene
+	await _wait(1.2)
+	await _shot("6_menu")
+	await _press_button("ayarlar")
+	await _click(_game.menus._options["fullscreen"][1].get_global_rect().get_center())
+	await _wait(0.8)
+	_check(DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, "tam ekran açıldı")
+	await _shot("6_ayarlar")
+	await _click(_game.menus._options["fullscreen"][0].get_global_rect().get_center())
+	await _wait(0.8)
+	_check(DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED, "pencereye dönüldü")
+	await _press_button("tamam")
+	await _press_button("bakıma başla")
+	await _wait(0.6)
+	_check(_game.state == Game.State.CARE, "menüden bakım başladı")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	var studio := get_tree().current_scene
+	Engine.max_fps = 0
+	var studio := _game.studio
 	_t = studio.get_node("Treatment")
 	_cam = studio.get_node("Camera")
 	_hud = studio.get_node("Hud")
@@ -38,8 +55,44 @@ func run() -> void:
 	await _care("jöle", NOSE, 1, Treatment.Tool.JELLY)
 	await _clay()
 	await _serum()
+	await _screens()
+	DirAccess.remove_absolute(Settings.path)
 	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
-	get_tree().quit(1 if _failed else 0)
+	await _press_button("çıkış")
+	await _wait(2.0)
+	print("TUR [HATA] çıkış düğmesi oyunu kapatmadı")
+	get_tree().quit(1)
+
+
+## Duraklat, sonuç, ana menü.
+func _screens() -> void:
+	_t.drops.restore({"at": PackedVector2Array(), "size": PackedFloat32Array()})   # Ölçüm için konan 32 damla
+	await _click(_hud._menu_button.get_global_rect().get_center())
+	await _wait(0.5)
+	_check(get_tree().paused and _game.state == Game.State.PAUSED, "üç nokta duraklattı")
+	await _shot("6_duraklat")
+	await _press_button("devam et")
+	await _wait(0.4)
+	_check(not get_tree().paused, "bakım sürüyor")
+	await _click(_hud._finish_button.get_global_rect().get_center())
+	await _wait(1.8)
+	_check(_game.state == Game.State.RESULT and int(_game.menus._score.text) == _t.pores.cleaned.size(), "sonuç ekranı açıldı")
+	_start()
+	await _wait(0.5)
+	_report("sonuç ekranı")
+	await _shot("6_sonuc")
+	await _press_button("ana menü")
+	await _wait(0.5)
+	_check(_game.state == Game.State.MENU, "ana menüye dönüldü")
+
+
+func _press_button(text: String) -> void:
+	for b: Button in _game.menus._pages[_game.menus.screen].find_children("*", "Button", true, false):
+		if b.text == text:
+			await _click(b.get_global_rect().get_center())
+			await _wait(0.3)
+			return
+	_check(false, "düğme bulunamadı: " + text)
 
 
 func _cover(label: String, path: Array[Vector2], round_no: int, product: Treatment.Tool) -> void:

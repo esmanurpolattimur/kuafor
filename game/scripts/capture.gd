@@ -11,8 +11,10 @@ func _ready() -> void:
 		if arg.begins_with("--capture="):
 			_run(arg.trim_prefix("--capture="))
 		elif arg.begins_with("--tour="):
+			Settings.path = "user://tur_ayarlar.cfg"      # Oyuncunun ayarlarına dokunmaz
 			await get_tree().process_frame
 			var tour := Tour.new()
+			tour.process_mode = Node.PROCESS_MODE_ALWAYS
 			tour.folder = arg.trim_prefix("--tour=")
 			add_child(tour)
 			tour.run()
@@ -20,7 +22,9 @@ func _ready() -> void:
 
 func _run(path: String) -> void:
 	await get_tree().process_frame
-	var studio := get_tree().current_scene
+	var game: Game = get_tree().current_scene
+	await game.start()
+	var studio := game.studio
 	studio.get_node("Character").hold_blink()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--eyes-closed":

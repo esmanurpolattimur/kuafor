@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Diğer ürünler, ses, menüler ve sonuç ekranı henüz yok.
+**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Ses, İngilizce ve yüz bakımı dışındaki sekmeler henüz yok.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -16,6 +16,10 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 |---|---|---|
 | ![Islak kil](docs/gorseller/15_kil.png) | ![Kuruyup çatlayan kil](docs/gorseller/16_kil_kuru.png) | ![Süngerle silme](docs/gorseller/17_sunger.png) |
 
+| Ana menü | Ayarlar | Sonuç |
+|---|---|---|
+| ![Ana menü](docs/gorseller/18_menu.png) | ![Ayarlar](docs/gorseller/19_ayarlar.png) | ![Sonuç ekranı](docs/gorseller/20_sonuc.png) |
+
 ## Çalıştırma
 
 1. [Godot 4.8](https://godotengine.org/download) standart sürümünü indir.
@@ -26,6 +30,8 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 | Sol tuşla sürükle | Seçili aleti kullan |
 | Maske kabına tıkla | Spatulayı doldur |
 | Merceğin dışına tıkla / Esc | Tepsi ekranını kapat |
+| Esc / üç nokta | Duraklat, devam et |
+| bakımı bitir | Sonuç ekranı |
 | Ctrl+Z / Ctrl+Y | Geri al / yinele |
 | Tekerlek / iki parmak | Yakınlaş |
 | Orta veya sağ tuşla sürükle | Kaydır |
@@ -42,6 +48,7 @@ godot --headless --path game --script res://tests/test_serum.gd
 godot --headless --path game --script res://tests/test_roller.gd
 godot --headless --path game --script res://tests/test_jelly.gd
 godot --headless --path game --script res://tests/test_clay.gd
+godot --headless --path game --script res://tests/test_menu.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):
