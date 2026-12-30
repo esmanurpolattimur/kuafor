@@ -54,6 +54,14 @@ const ENGLISH := {
 	"kaş cımbızı": "brow tweezers",
 	"Beyaz çizginin dışındaki tüyü tut ve çıktığı yöne doğru çek. Kaşın kendi şekli korunur.":
 		"Grip a hair outside the white line and pull the way it grows. The brow shape itself stays protected.",
+	"ağda": "wax",
+	"ağda çubuğu": "wax stick",
+	"Çubuğu ılık ağdaya batır, çizginin dışındaki tüylerin üstüne sür. Kaşın kendisine bulaşmaz.":
+		"Dip the stick in warm wax and spread it over the hairs outside the line. It will not touch the brow itself.",
+	"bant": "strip",
+	"ağda bandı": "wax strip",
+	"Bandı ağdanın üstüne koy ve gezdirerek bastır. Yapışınca tek hamlede hızla çek.":
+		"Lay the strip on the wax and rub it down. Once it sticks, pull it off in one quick move.",
 	"rulo": "roller",
 	"yüz rulosu": "face roller",
 	"Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır.":
@@ -64,8 +72,8 @@ const ENGLISH := {
 	"bir alet seç": "choose a tool",
 	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.":
 		"Spread the mask, dry it and peel it. Then add serum drops and roll them in.",
-	"Önce fırçayla tara, sonra çizginin dışında kalan tüyleri cımbızla tek tek al.":
-		"Brush first, then tweeze the hairs outside the line one by one.",
+	"Tüyleri fırçayla kaldır. Çoğunu ağdayla bir seferde, kalanları cımbızla tek tek al.":
+		"Lift the hairs with the brush. Wax most of them off at once, then tweeze the rest one by one.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.":
 		"Place the pads, apply the silk lashes, dry them with the fan and brush. Then open the eyes.",
 	# Seçenekler ve düğmeler
@@ -118,6 +126,13 @@ const ENGLISH := {
 	"kaşın kendi şekli bozulmasın": "that hair belongs to the brow shape",
 	"çizginin dışındaki bir tüyü tut": "grip a hair outside the line",
 	"önce kaşı fırçayla tara": "brush the brow first",
+	"çubuğu ağdaya batır": "dip the stick in the wax",
+	"önce ağdayı sür": "spread the wax first",
+	"önce ağdayı bantla al": "lift the wax with a strip first",
+	"önce bandı çek": "pull off the strip first",
+	"bandın üstüne dokun": "touch the strip",
+	"bant yapıştı, ucundan hızla çek": "the strip is stuck, grip an end and pull fast",
+	"daha hızlı çekersen tüy kalmaz": "pull faster and no hairs will stay",
 	# Tepsi
 	"%d gözenek temizlendi": "%d pores cleared",
 	"1 gözenek temizlendi": "1 pore cleared",

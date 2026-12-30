@@ -27,6 +27,8 @@ uniform sampler2D moist_map : filter_linear, repeat_disable, hint_default_black;
 uniform vec2 pads = vec2(0.0);                        // göz pedleri: sol ve sağ, 0..1
 uniform vec4 spots[12];                              // alınan tüylerin yerindeki pembelik: xy yer, z tazelik
 uniform int spot_count = 0;
+uniform vec4 flushes[4];                             // ağda bandının yeri: xy orta, z açı, w tazelik
+uniform int flush_count = 0;
 
 const float FRAME = 3.5;
 const vec2 EYE = vec2(0.329, 0.38);
@@ -239,6 +241,16 @@ void fragment() {
 			col = mix(col, col * vec3(1.02, 0.66, 0.62), 0.60 * spots[i].z * exp(-r));
 			col *= 1.0 - 0.45 * spots[i].z * smoothstep(0.0025, 0.0012, length(v));
 		}
+	}
+
+	for (int i = 0; i < flush_count; i++) {
+		vec2 v = p - flushes[i].xy;
+		float c = cos(flushes[i].z), s = sin(flushes[i].z);
+		vec2 q = abs(vec2(v.x * c + v.y * s, v.y * c - v.x * s)) - vec2(0.17, 0.035);
+		float near = smoothstep(0.055, 0.0, length(max(q, vec2(0.0))));
+		// Kaş kılları kızarmaz, yalnız cilt
+		near *= smoothstep(0.16, 0.34, dot(col, vec3(0.333)));
+		col = mix(col, col * vec3(1.03, 0.80, 0.77), 0.75 * near * smoothstep(0.0, 0.6, flushes[i].w));
 	}
 
 	// Göz pedi: kapalı kirpiklerin altında duran hilal jel; doğal kirpikler üstünde kalır

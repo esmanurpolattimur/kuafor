@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 14 otomatik testteki 320 denetimin hepsi geçti.
+- 15 otomatik testteki 352 denetimin hepsi geçti.
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
@@ -65,6 +65,10 @@ Dikey eşitleme ve kare sınırı kapalıyken, gerçek fare olaylarıyla oynanan
 Yukarıdaki tablo ayna eklenmeden önce ölçüldü. Aynalı sürüm yalnızca görünmeyen masaüstünde, 2880×1920'de ölçüldü: 24 aşamanın hiçbirinde 33 ms'yi aşan kare yok. Görünür ekranda yeniden ölçülmedi.
 
 İlk denemede ayna, ana görüntüden farklı kenar yumuşatma kullandığı için boş önbellekle açılan oyun ilk maskede 3,6 saniye donuyordu. Ayar ortak yapıldıktan sonra aynı denemede donma olmadı.
+
+## Ağda
+
+Son eklenen aşama. test_wax 32 denetimle sürmeyi, bandı, hızlı ve yavaş çekişi, geri almayı ve kaşın korunmasını sınıyor; bütün taşan tüyler beş bantla alınabiliyor. `.exe` görünmeyen masaüstünde 2880×1920'de baştan sona oynandı: ölçülen 26 aşamanın hiçbirinde 33 ms'yi aşan kare yok; ağda sürme ortalama 118, bant 109 FPS. Görünür ekranda ölçülmedi.
 
 ## Diğer denetimler
 

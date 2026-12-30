@@ -109,6 +109,7 @@ func _brows() -> void:
 			await _glide(Vector2((x + 0.03) * side, 0.69), Vector2((x + 0.055) * side, 0.56), 0.06)
 		await _release(Vector2(0.57 * side, 0.56))
 	_report("kaş tarama")
+	await _wax()
 	await _pick(Treatment.Tool.PLUCK)
 	_start()
 	for i in _t.brows.total():
@@ -118,11 +119,42 @@ func _brows() -> void:
 		var way := (c[6] - c[0]).normalized()
 		await _press(c[4])
 		await _glide(c[4], c[4] + way * 0.09, 0.08)
-		if i == 24:
+		if i == 2:
 			await _shot("7_kas")
 		await _release(c[4] + way * 0.09)
 	_report("kaş alma")
 	_check(_t.brows.plucked() == _t.brows.total(), "bütün taşan tüyler alındı (%d / %d)" % [_t.brows.plucked(), _t.brows.total()])
+
+
+## Ağda: sağ kaşın altına sür, bandı bastır, hızla çek.
+func _wax() -> void:
+	await _pick(Treatment.Tool.WAX)
+	await _click(_hud._pot.get_global_rect().get_center())
+	_start()
+	var under := func(x: float) -> Vector2: return Vector2(x, Brows.edges(x).y - 0.032)
+	await _press(under.call(0.17))
+	for i in 12:
+		await _glide(under.call(0.17 + 0.03 * i), under.call(0.20 + 0.03 * i), 0.08)
+	await _release(under.call(0.53))
+	_report("ağda sürme")
+	await _pick(Treatment.Tool.STRIP)
+	_start()
+	var at := Vector2(0.345, 0.59)
+	await _press(at)
+	for i in 5:
+		await _glide(at, at + Vector2(0.13, 0.0), 0.10)
+		await _glide(at + Vector2(0.13, 0.0), at, 0.10)
+	await _release(at)
+	_check(_t.wax.pressed >= 1.0, "bant yapıştı")
+	await _press(at - Vector2(0.17, 0.0))
+	await _glide(at - Vector2(0.17, 0.0), at + Vector2(0.30, 0.03), 0.30)
+	await _shot("7_agda")
+	await _glide(at + Vector2(0.30, 0.03), at + Vector2(0.62, 0.05), 0.25)
+	await _wait(0.2)
+	_check(_t.wax.detached and _t.brows.plucked() >= 8, "bant %d tüyü aldı" % _t.brows.plucked())
+	await _release(at + Vector2(0.62, 0.05))
+	_report("ağda bandı")
+	_check(_t.wax.is_clean(), "ciltte ağda kalmadı")
 
 
 ## Kirpik: ped, demetler, kurutma, tarama, pedleri çıkarma, gözleri açma.

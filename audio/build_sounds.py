@@ -156,3 +156,9 @@ save("ortam", np.stack(sides, 1), sr=ASR, rms=-27)
 save("cek", mix(0.10, (0, 1.0, chirp(1700, 700, 0.03, 0.006)), (0, 0.45, puff(0.03, 1800, 6500, 0.003)), (0.004, 0.5, chirp(300, 180, 0.05, 0.012))), peak=-15)
 save("yapis", mix(0.12, (0, 1.0, chirp(520, 760, 0.05, 0.014)), (0, 0.12, puff(0.04, 1500, 5000, 0.006))), peak=-19)
 save("ped", mix(0.22, (0, 1.0, chirp(210, 130, 0.12, 0.035)), (0, 0.25, puff(0.12, 300, 2200, 0.025))), peak=-15)
+# Ağda bandı: hızlanan yırtılma ve sonda tok bir kopuş
+rip = np.random.default_rng(77)
+rn = int(0.24 * SR)
+rt = np.arange(rn) / SR
+tear = np.diff(rip.standard_normal(rn + 1)) * (0.35 + 0.65 * (rip.random(rn // 60 + 1).repeat(60)[:rn] > 0.45)) * np.minimum(rt / 0.02, 1) * np.exp(-np.maximum(rt - 0.15, 0) / 0.022)
+save("bant", mix(0.34, (0, 0.5, tear), (0.15, 1.0, chirp(230, 90, 0.14, 0.035))), peak=-12)

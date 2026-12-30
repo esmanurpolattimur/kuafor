@@ -124,6 +124,7 @@ func finish() -> void:
 	if treatment.busy:            # Elde kopmuş parça vardı; önce tepsiye gitsin
 		return
 	treatment.lashes.wrap_up()
+	treatment.wax.clear()
 	treatment.advance(1.0)                    # Pedler ve kapanan çizgiler yerine otursun
 	state = State.RESULT
 	hud.visible = false

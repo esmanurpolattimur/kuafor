@@ -523,8 +523,73 @@ for name, major, minor, material in (("Cerceve", 0.322, 0.020, STEEL), ("IcHalka
     o.data.materials.append(material)
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 
+# ---------------------------------------------------------------- ağda: tahta çubuk, bez bant ve sıcak ağda kabı
+AMBER = mat("Agda", (0.72, 0.30, 0.045), rough=0.12, coat=1.0)
+WOOD = mat("Tahta", (0.74, 0.56, 0.36), rough=0.62)
+stick = tool("agda")
+
+
+def slab(name, wide, top, low, thick, material, parent, bevel):
+    """Uçları yuvarlak, ince uzun parça."""
+    bm = bmesh.new()
+    rim = [(wide * math.cos(a), top - wide + wide * math.sin(a)) for a in np.linspace(0, math.pi, 17)]
+    rim += [(-wide * math.cos(a), low + wide - wide * math.sin(a)) for a in np.linspace(0, math.pi, 17)]
+    front = [bm.verts.new((x, -thick, z)) for x, z in rim]
+    back = [bm.verts.new((x, thick, z)) for x, z in rim]
+    bm.faces.new(front)
+    bm.faces.new(back[::-1])
+    for i in range(len(rim)):
+        k = (i + 1) % len(rim)
+        bm.faces.new((front[k], front[i], back[i], back[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = add(name, bm, material, parent, smooth=False)
+    b = o.modifiers.new("Pah", "BEVEL")
+    b.width, b.segments, b.limit_method = bevel, 3, "ANGLE"
+    return o
+
+
+slab("Cubuk", 0.036, 0.020, -1.30, 0.009, WOOD, stick, 0.004)
+bm = bmesh.new()
+bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
+for v in bm.verts:
+    z = v.co.z
+    v.co = (v.co.x * (0.043 + 0.004 * math.sin(5 * z)), v.co.y * 0.020, -0.075 + 0.105 * z)
+add("Ucu", bm, AMBER, stick)
+
+strip = tool("bant")
+bm = bmesh.new()
+grid = [[bm.verts.new((0.15 * u, -0.012 * math.sin(3.2 * w + 0.6) - 0.004 * math.cos(9 * u), 0.52 * w))
+         for u in np.linspace(-1, 1, 25)] for w in np.linspace(-1, 1, 61)]
+for a, b in zip(grid, grid[1:]):
+    for i in range(24):
+        bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+weave = np.full((512, 256, 3), (0.93, 0.90, 0.84), float)
+yy, xx = np.mgrid[0:512, 0:256]
+weave *= (0.93 + 0.07 * np.sin(xx * math.pi / 3) * np.sin(yy * math.pi / 3))[..., None]
+cloth = add("Bez", bm, painted("Bez", weave, 0.85), strip)
+uv = cloth.data.uv_layers.new(name="UV")
+for loop in cloth.data.loops:
+    c = cloth.data.vertices[loop.vertex_index].co
+    uv.data[loop.index].uv = (c.x / 0.30 + 0.5, c.z / 1.04 + 0.5)
+
+wax_pot = tool("agda_kabi")
+lathe("Kap", [(0.02, -0.02), (0.262, -0.02), (0.292, 0.0), (0.292, 0.050), (0.276, 0.060), (0.258, 0.050), (0.252, 0.0), (0.02, 0.0)], STEEL, wax_pot, seg=96)
+bm = bmesh.new()
+rings = []
+for k in range(41):
+    q = k / 40 * 0.256
+    rings.append([bm.verts.new((q * math.cos(a), q * math.sin(a), 0.026 + 0.010 * math.cos(24 * q + a) * (q / 0.256) * (1 - (q / 0.256) ** 4)
+                                + 0.012 * max(0, (q / 0.256 - 0.9) / 0.1) ** 2)) for a in np.linspace(0, 2 * math.pi, 96, endpoint=False)])
+for a, b in zip(rings, rings[1:]):
+    for i in range(96):
+        bm.faces.new((a[i], b[i], b[(i + 1) % 96], a[(i + 1) % 96]))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+add("Agda", bm, AMBER, wax_pot)
+for o in wax_pot.children:
+    o.rotation_euler = (math.pi / 2, 0, 0)
+
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror, "agda": stick, "bant": strip, "agda_kabi": wax_pot}
 
 
 def tree(o):
@@ -562,7 +627,7 @@ r.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Standard"
 
 # Elde tutulmayan parçalar yalnızca görüntü olarak kullanılır: çözünürlük ve kadraj genişliği
-FLAT = {"kap": (360, 360, 0.64), "kap_jole": (360, 360, 0.64), "tutkal": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70), "ayna": (760, 760, 0.70)}
+FLAT = {"kap": (360, 360, 0.64), "kap_jole": (360, 360, 0.64), "tutkal": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70), "ayna": (760, 760, 0.70), "agda_kabi": (360, 360, 0.64), "bant": (200, 480, 1.68)}
 for sub in ("models", "icons"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 for name, root in tools.items():
@@ -582,8 +647,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45, "agda": 0.10}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45, "agda": -1.36}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -593,7 +658,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

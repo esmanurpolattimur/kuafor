@@ -108,6 +108,17 @@ func plucked() -> int:
 	return _gone.count(1)
 
 
+func is_gone(i: int) -> bool:
+	return _gone[i] == 1
+
+
+## Tüy ağda bandıyla çıktı.
+func wax_off(i: int) -> void:
+	_gone[i] = 1
+	_mark(roots[i])
+	_dirty = true
+
+
 func open() -> void:
 	opened = true
 	_dirty = true
@@ -164,9 +175,7 @@ func pull(p: Vector2) -> bool:
 	if away.length() < need:
 		return false
 	_gone[held] = 1
-	_spots.append(Vector4(roots[held].x, roots[held].y, 1.0, 0.0))
-	if _spots.size() > SPOTS:
-		_spots.pop_front()
+	_mark(roots[held])
 	var shape := PackedVector2Array()
 	for q in c:
 		shape.append((q - c[6]).rotated(0.4))
@@ -244,6 +253,12 @@ func curve(i: int, first := false) -> PackedVector2Array:
 
 func _middle(i: int) -> Vector2:
 	return curve(i)[3]
+
+
+func _mark(at: Vector2) -> void:
+	_spots.append(Vector4(at.x, at.y, 1.0, 0.0))
+	if _spots.size() > SPOTS:
+		_spots.pop_front()
 
 
 func _send_spots(material: ShaderMaterial) -> void:

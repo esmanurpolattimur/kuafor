@@ -11,7 +11,7 @@ signal section_changed(section: Section)
 signal sounded(name: String)      ## Tek seferlik ses istendi
 signal peeled(piece: PeeledPiece)
 
-enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY, CLAY, SPONGE, BRUSH, PLUCK, PAD, LASH }
+enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY, CLAY, SPONGE, BRUSH, PLUCK, PAD, LASH, WAX, STRIP }
 enum Section { SKIN, BROWS, LASHES }
 
 ## Hangi alet hangi ürünü sürer
@@ -30,6 +30,7 @@ const SPONGE_RADIUS := 0.135
 const SPONGE_RATE := 3.2          ## Süngerin 1 birim yolda aldığı kalınlık
 const SOIL := {MaskLayer.Kind.CHARCOAL: Color("4a4543"), MaskLayer.Kind.CLAY: Color("a9b096")}
 const FULL_LOAD := 9.0            ## Bir daldırmayla sürülebilen yol (birim)
+const WAX_LOAD := 2.6             ## Bir daldırmayla sürülen ağda yolu
 const FAN_RADIUS := 0.40
 const FAN_TICK := 1.0 / 30.0
 const FAN_RATE := 1.5            ## Tam hızda sallarken kenarın saniyelik kuruması
@@ -52,6 +53,8 @@ const SERUM_REACH := 16.0         ## Emilen 1 birim yarıçap kaç birim yolu ne
 @export var comb_brush: Node3D
 @export var picker: Node3D
 @export var eye_pad: Node3D
+@export var wax_stick: Node3D
+@export var wax: Wax
 @export var brows: Brows
 @export var lashes: Lashes
 @export var fan: Node3D
@@ -109,9 +112,11 @@ var _foam: BaseMaterial3D
 var _had_mask := false            ## Sünger darbesi başlarken yüzde ürün var mıydı
 var _soil := Color.WHITE          ## Süngere bulaşan ürünün rengi
 var _squash := 0.0
+var _pulling := false             ## Bant çekiliyor (bastırılmıyor)
 
 
 func _ready() -> void:
+	wax.brows = brows
 	_peel_material = peel_quad.material_override
 	character.face_material.set_shader_parameter("mask_map", mask.texture)
 	_peel_material.set_shader_parameter("mask_map", mask.texture)
@@ -119,7 +124,7 @@ func _ready() -> void:
 		material.set_shader_parameter("tint_map", mask.tint_texture)
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
 	character.face_material.set_shader_parameter("moist_map", moisture.texture)
-	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, fan, tweezers, dropper, roller]:
+	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, wax_stick, fan, tweezers, dropper, roller]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			var material: BaseMaterial3D = mesh.get_active_material(0)
 			material.roughness = maxf(material.roughness, MIN_ROUGHNESS)
@@ -178,7 +183,9 @@ func select(next: Tool) -> void:
 	comb_brush.visible = tool == Tool.BRUSH
 	picker.visible = tool == Tool.LASH
 	eye_pad.visible = tool == Tool.PAD
-	brows.guide = section == Section.BROWS and tool in [Tool.BRUSH, Tool.PLUCK]
+	brows.guide = section == Section.BROWS and tool in [Tool.BRUSH, Tool.PLUCK, Tool.WAX, Tool.STRIP]
+	wax_stick.visible = tool == Tool.WAX
+	wax.ghost = tool == Tool.STRIP and not wax.laid
 	fan.visible = tool == Tool.FAN
 	tweezers.visible = tool in [Tool.PEEL, Tool.PLUCK]
 	dropper.visible = tool == Tool.SERUM
@@ -195,6 +202,9 @@ func open_section(next: Section) -> void:
 		return
 	select(Tool.NONE)
 	if busy:                  # Elde kopmuş parça vardı
+		return
+	if not wax.is_clean():
+		hint.emit("önce ağdayı bantla al" if not wax.laid else "önce bandı çek")
 		return
 	section = next
 	match section:
@@ -252,6 +262,10 @@ func dip() -> void:
 		load_changed.emit(1.0)
 		sounded.emit("batir")
 		return
+	if tool == Tool.WAX:
+		_set_load(WAX_LOAD)
+		sounded.emit("batir")
+		return
 	if paints():
 		_set_load(FULL_LOAD)
 		sounded.emit("batir")
@@ -275,6 +289,10 @@ func motion_sound() -> String:
 			return "soyma"
 		Tool.BRUSH:
 			return "firca"
+		Tool.WAX:
+			return "surme" if load_left > 0.0 and wax.allows(_pointer) else ""
+		Tool.STRIP:
+			return "soyma" if _pulling else "sunger"
 		Tool.SPONGE:
 			return "sunger" if mask.allows(_pointer) else ""
 		Tool.ROLLER:
@@ -349,9 +367,25 @@ func press(p: Vector2) -> void:
 			if section == Section.LASHES and lashes.count() == 0:
 				hint.emit("taranacak ipek kirpik yok")
 				return
+			if section == Section.BROWS and _wax_in_way(p):
+				return
 			_before = _state()
 			_comb(p, p)
+		Tool.WAX:
+			if wax.laid:
+				hint.emit("önce bandı çek")
+				return
+			if load_left <= 0.0:
+				hint.emit("çubuğu ağdaya batır")
+				return
+			_before = _state()
+			_spread(p, p)
+		Tool.STRIP:
+			if not _press_strip(p):
+				return
 		Tool.PLUCK:
+			if _wax_in_way(p):
+				return
 			var why := brows.grab(p)
 			if why != "":
 				hint.emit(why)
@@ -392,6 +426,16 @@ func move(p: Vector2) -> void:
 		Tool.BRUSH:
 			_comb(_last, p)
 			_last = p
+		Tool.WAX:
+			_spread(_last, p)
+			_last = p
+		Tool.STRIP:
+			if _pulling:
+				wax.pull(p)
+			elif wax.rub(_last, p):
+				sounded.emit("yapis")
+				hint.emit("bant yapıştı, ucundan hızla çek")
+			_last = p
 		Tool.PLUCK:
 			if brows.pull(p):
 				_remember_once()
@@ -423,6 +467,51 @@ func _remember_once() -> void:
 func _comb(a: Vector2, b: Vector2) -> void:
 	if (brows if section == Section.BROWS else lashes).comb(a, b):
 		_remember_once()
+
+
+## Ağda ya da bant dururken tüye dokunulmaz.
+func _wax_in_way(p: Vector2) -> bool:
+	if wax.laid:
+		hint.emit("önce bandı çek")
+	elif wax.coat_at(p) >= Wax.COATED:
+		hint.emit("önce ağdayı bantla al")
+	else:
+		return false
+	return true
+
+
+func _spread(a: Vector2, b: Vector2) -> void:
+	if load_left <= 0.0:
+		return
+	if wax.stroke(a, b):
+		_remember_once()
+	_set_load(load_left - a.distance_to(b))
+	if load_left <= 0.0:
+		hint.emit("çubuğu ağdaya batır")
+
+
+## Bandı koyar, bastırır ya da yapıştıysa tutar.
+func _press_strip(p: Vector2) -> bool:
+	_pulling = false
+	if wax.laid:
+		if not wax.on_strip(p) and not wax.on_flap(p):
+			hint.emit("bandın üstüne dokun")
+			return false
+		if wax.pressed >= 1.0:
+			_before = _state()
+			_pulling = true
+			wax.grab(p)
+			sounded.emit("tut")
+		return true
+	_before = _state()
+	if not wax.lay(p):
+		_before = {}
+		hint.emit("önce ağdayı sür")
+		return false
+	_remember_once()
+	wax.ghost = false
+	sounded.emit("ped")
+	return true
 
 
 func _put_pad(p: Vector2) -> void:
@@ -500,7 +589,15 @@ func release() -> void:
 	elif tool == Tool.PLUCK:
 		brows.let_go()
 		_before = {}
-	elif tool in [Tool.LASH, Tool.BRUSH]:
+	elif tool == Tool.STRIP:
+		if _pulling:
+			if wax.lift > 0.0:
+				_remember_once()
+			wax.let_go()
+		_pulling = false
+		_before = {}
+		wax.ghost = not wax.laid
+	elif tool in [Tool.LASH, Tool.BRUSH, Tool.WAX]:
 		_before = {}
 	elif tool == Tool.SPONGE:
 		_before = {}
@@ -534,11 +631,26 @@ func advance(delta: float) -> void:
 	_move_tool(delta)
 	var breath := character.face.position.y
 	brows.advance(delta, character.face_material, _shown, breath)
+	var had := wax.detached
+	wax.advance(delta, character.face_material, _shown, breath)
+	if wax.detached and not had:
+		_strip_off()
 	lashes.advance(delta, character.face_material, character.lids, breath, _shown, tool == Tool.LASH, lash_size)
 	_bounce(delta)
 	if detached:
 		_swing_piece(delta)
 	_send_fold()
+
+
+## Bant koptu: tüyler arkasında.
+func _strip_off() -> void:
+	_remember_once()
+	sounded.emit("bant")
+	if brows.plucked() == brows.total():
+		sounded.emit("temiz")
+		hint.emit("kaşlar tertemiz")
+	elif wax.missed > 0:
+		hint.emit("daha hızlı çekersen tüy kalmaz")
 
 
 func undo() -> void:
@@ -742,7 +854,7 @@ func _move_tool(delta: float) -> void:
 	var at := Vector3(_shown.x, _shown.y, TOOL_Z)
 	if _tug > 0.0:
 		at += Vector3(sin(_tug * 160.0), 0.0, 0.0) * _tug * 0.06
-	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, fan, tweezers, dropper]:
+	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, wax_stick, fan, tweezers, dropper]:
 		if node.visible:
 			node.position = at
 			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)
@@ -805,7 +917,7 @@ func _remember(state := {}) -> void:
 
 func _state() -> Dictionary:
 	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot(), "done": done.duplicate(),
-			"brows": brows.snapshot(), "lashes": lashes.snapshot()}
+			"brows": brows.snapshot(), "lashes": lashes.snapshot(), "wax": wax.snapshot()}
 
 
 func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
@@ -819,6 +931,8 @@ func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
 	done = state.done.duplicate()
 	brows.restore(state.brows)
 	lashes.restore(state.lashes)
+	wax.restore(state.wax)
+	wax.ghost = tool == Tool.STRIP and not wax.laid
 	if tool == Tool.LASH:
 		load_changed.emit(float(lashes.glue) / Lashes.GLUE_DIP)
 	_reset_fold()

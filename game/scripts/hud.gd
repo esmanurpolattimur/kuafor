@@ -27,6 +27,8 @@ const TOOLS := [
 	[Treatment.Tool.SPONGE, "sünger", "sunger", "nemli sünger", "Kili birkaç geçişte siler. Islak maskeyi ve fazla serumu da alır; kuruyan kömür ve jöle soyulur."],
 	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
 	[Treatment.Tool.BRUSH, "fırça", "tarak", "kaş fırçası", "Kaşları yukarı doğru tara; çizgiden taşan tüyler ayağa kalkar."],
+	[Treatment.Tool.WAX, "ağda", "agda", "ağda çubuğu", "Çubuğu ılık ağdaya batır, çizginin dışındaki tüylerin üstüne sür. Kaşın kendisine bulaşmaz."],
+	[Treatment.Tool.STRIP, "bant", "bant", "ağda bandı", "Bandı ağdanın üstüne koy ve gezdirerek bastır. Yapışınca tek hamlede hızla çek."],
 	[Treatment.Tool.PLUCK, "cımbız", "cimbiz", "kaş cımbızı", "Beyaz çizginin dışındaki tüyü tut ve çıktığı yöne doğru çek. Kaşın kendi şekli korunur."],
 	[Treatment.Tool.ROLLER, "rulo", "rulo", "yüz rulosu", "Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır."],
 ]
@@ -35,12 +37,12 @@ const SECTIONS := ["cilt", "kaş", "kirpik"]
 const ON_SHELF := [
 	[Treatment.Tool.CHARCOAL, Treatment.Tool.JELLY, Treatment.Tool.CLAY, Treatment.Tool.FAN, Treatment.Tool.PEEL,
 		Treatment.Tool.SPONGE, Treatment.Tool.SERUM, Treatment.Tool.ROLLER],
-	[Treatment.Tool.BRUSH, Treatment.Tool.PLUCK],
+	[Treatment.Tool.BRUSH, Treatment.Tool.WAX, Treatment.Tool.STRIP, Treatment.Tool.PLUCK],
 	[Treatment.Tool.PAD, Treatment.Tool.LASH, Treatment.Tool.FAN, Treatment.Tool.BRUSH],
 ]
 const WELCOME := [
 	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.",
-	"Önce fırçayla tara, sonra çizginin dışında kalan tüyleri cımbızla tek tek al.",
+	"Tüyleri fırçayla kaldır. Çoğunu ağdayla bir seferde, kalanları cımbızla tek tek al.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.",
 ]
 ## Kirpik sekmesinde farklı iş gören ortak aletlerin açıklaması
@@ -147,13 +149,14 @@ func _on_tool(tool: Treatment.Tool) -> void:
 		if tool == Treatment.Tool.BRUSH:
 			_title.text = "kirpik fırçası"
 	var lash := tool == Treatment.Tool.LASH
-	_pot.visible = treatment.paints() or lash
-	_pot.texture_normal = load("res://assets/icons/%s.png" % ("tutkal" if lash else "kap"))
+	var waxing := tool == Treatment.Tool.WAX
+	_pot.visible = treatment.paints() or lash or waxing
+	_pot.texture_normal = load("res://assets/icons/%s.png" % ("tutkal" if lash else "agda_kabi" if waxing else "kap"))
 	_length_box.visible = lash
 	_size_box.visible = treatment.paints()
 	_color_box.visible = tool == Treatment.Tool.JELLY
 	_gel.visible = tool in [Treatment.Tool.JELLY, Treatment.Tool.CLAY]
-	_pot.tooltip_text = "demeti tutkala batır" if lash else "fırçayı batır" if tool == Treatment.Tool.CLAY else "spatulayı batır"
+	_pot.tooltip_text = "demeti tutkala batır" if lash else "çubuğu ağdaya batır" if waxing else "fırçayı batır" if tool == Treatment.Tool.CLAY else "spatulayı batır"
 	_on_options()
 
 
