@@ -1,0 +1,270 @@
+"""Bakım aletlerini modeller; GLB ve panel simgelerini üretir.
+
+Kullanım: blender -b --factory-startup -P build_tools.py -- <game/assets klasörü> [kaydedilecek .blend]
+Birim 10 cm. Aletler dik durur: iş gören uç orijinde, sap -Z yönünde, ön yüz -Y'de.
+"""
+import math
+import os
+import sys
+
+import bpy
+import bmesh
+from mathutils import Vector
+
+args = sys.argv[sys.argv.index("--") + 1:]
+OUT = args[0]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+
+def scrub_paths():
+    """Dosya tarayıcısında kalan kişisel klasör yolunu (tampon artığı dahil) siler."""
+    for screen in bpy.data.screens:
+        for area_ in screen.areas:
+            for space in area_.spaces:
+                if space.type == "FILE_BROWSER" and space.params:
+                    space.params.directory = b"//" + b"x" * 400
+                    space.params.directory = b"//"
+
+
+def mat(name, color, metal=0.0, rough=0.4, alpha=1.0, coat=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Alpha"].default_value = alpha
+    b.inputs["Coat Weight"].default_value = coat
+    if alpha < 1:
+        m.surface_render_method = "BLENDED"
+    return m
+
+
+WHITE = mat("Porselen", (0.86, 0.85, 0.83), rough=0.28, coat=0.4)
+STEEL = mat("Celik", (0.72, 0.72, 0.74), metal=1.0, rough=0.24)
+GLASS = mat("Cam", (0.80, 0.86, 0.88), rough=0.08, alpha=0.42, coat=1.0)
+PAPER = mat("Kagit", (0.90, 0.885, 0.86), rough=0.75)
+GOO = mat("Komur", (0.012, 0.010, 0.011), rough=0.07, coat=1.0)
+RIM = mat("KapKenari", (0.80, 0.86, 0.90), rough=0.12, coat=1.0)
+
+
+def add(name, bm, material, parent, smooth=True):
+    me = bpy.data.meshes.new(name)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(material)
+    me.polygons.foreach_set("use_smooth", [smooth] * len(me.polygons))
+    o = bpy.data.objects.new(name, me)
+    o.parent = parent
+    scene.collection.objects.link(o)
+    return o
+
+
+def lathe(name, profile, material, parent, squash=(1, 1), seg=28, offset=(0, 0, 0)):
+    """profile: (yarıçap, z) listesi; squash: x ve y yönünde ezme."""
+    bm = bmesh.new()
+    rings = []
+    for r, z in profile:
+        ring = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            ring.append(bm.verts.new((offset[0] + r * squash[0] * math.cos(a), offset[1] + r * squash[1] * math.sin(a), offset[2] + z)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1])
+    return add(name, bm, material, parent)
+
+
+def tool(name):
+    e = bpy.data.objects.new(name, None)
+    scene.collection.objects.link(e)
+    return e
+
+
+def handle(parent, top, length, r=0.030):
+    lathe("Bilezik", [(r * 0.62, top), (r * 0.80, top - 0.01), (r * 0.80, top - 0.045), (r * 0.92, top - 0.055),
+                      (r * 0.92, top - 0.10), (r * 0.85, top - 0.11)], STEEL, parent)
+    p = [(r * 0.80, top - 0.105), (r * 1.05, top - 0.16)]
+    p += [(r * (1.05 - 0.40 * t), top - 0.16 - (length - 0.2) * t) for t in (0.25, 0.5, 0.75, 1.0)]
+    p += [(r * 0.40, top - length + 0.02), (r * 0.08, top - length)]
+    lathe("Sap", p, WHITE, parent)
+
+
+# ---------------------------------------------------------------- spatula
+spatula = tool("spatula")
+bm = bmesh.new()
+RINGS, SEG = 7, 40
+grid = []
+for face in (-1, 1):
+    layer = [bm.verts.new((0, face * 0.012 + 0.010, 0.01))]
+    rows = []
+    for k in range(1, RINGS + 1):
+        t = k / RINGS
+        row = []
+        for i in range(SEG):
+            a = 2 * math.pi * i / SEG
+            x, z = 0.098 * math.cos(a) * t, 0.128 * math.sin(a) * t
+            if z < 0:
+                x *= 1 - 0.45 * (z / 0.128) ** 2
+            y = face * 0.012 * math.sqrt(max(1 - t ** 4, 0)) + 0.010 - 0.022 * t ** 2
+            row.append(bm.verts.new((x, y, z)))
+        rows.append(row)
+    for i in range(SEG):
+        bm.faces.new((layer[0], rows[0][i], rows[0][(i + 1) % SEG]))
+        for a, b in zip(rows, rows[1:]):
+            bm.faces.new((a[i], b[i], b[(i + 1) % SEG], a[(i + 1) % SEG]))
+    grid.append(rows)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+add("Uc", bm, GLASS, spatula)
+lathe("Boyun", [(0.034, -0.118), (0.022, -0.16), (0.019, -0.22), (0.019, -0.26)], GLASS, spatula, (1, 0.7))
+handle(spatula, -0.24, 1.25)
+
+# ---------------------------------------------------------------- yelpaze
+fan = tool("yelpaze")
+R, PLEATS = 0.33, 96
+bm = bmesh.new()
+for face in (-1, 1):
+    c = bm.verts.new((0, face * 0.004, 0))
+    rows = []
+    for t in (0.12, 0.5, 0.985):
+        rows.append([bm.verts.new((R * t * math.cos(2 * math.pi * i / (PLEATS * 2)),
+                                   face * 0.004 + (0.0055 if i % 2 else -0.0055) * min(t * 1.6, 1),
+                                   R * t * math.sin(2 * math.pi * i / (PLEATS * 2)))) for i in range(PLEATS * 2)])
+    for i in range(PLEATS * 2):
+        j = (i + 1) % (PLEATS * 2)
+        bm.faces.new((c, rows[0][i], rows[0][j]))
+        for a, b in zip(rows, rows[1:]):
+            bm.faces.new((a[i], b[i], b[j], a[j]))
+add("Yaprak", bm, PAPER, fan, smooth=False)
+bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=0.0075, major_segments=96, minor_segments=10,
+                                 rotation=(math.pi / 2, 0, 0))
+ring = bpy.context.object
+ring.name, ring.parent = "Cember", fan
+ring.data.materials.append(STEEL)
+ring.data.polygons.foreach_set("use_smooth", [True] * len(ring.data.polygons))
+lathe("Cubuk", [(0.003, 0.02), (0.009, 0.0), (0.009, -0.42), (0.011, -0.46)], STEEL, fan, offset=(0, -0.016, 0))
+handle(fan, -0.42, 0.72, 0.026)
+
+# ---------------------------------------------------------------- cımbız
+tweezers = tool("cimbiz")
+for side in (-1, 1):
+    bm = bmesh.new()
+    prev = None
+    #            z      uzaklık  en     kalınlık
+    for z, off, w, d in [(0.0, 0.002, 0.004, 0.004), (-0.10, 0.007, 0.008, 0.005), (-0.30, 0.020, 0.014, 0.006),
+                         (-0.62, 0.034, 0.021, 0.007), (-0.95, 0.030, 0.022, 0.007), (-1.20, 0.012, 0.019, 0.007),
+                         (-1.32, 0.006, 0.014, 0.006)]:
+        x = side * off
+        ring_ = [bm.verts.new(v) for v in ((x - d, -w, z), (x + d, -w, z), (x + d, w, z), (x - d, w, z))]
+        if prev:
+            for i in range(4):
+                bm.faces.new((prev[i], prev[(i + 1) % 4], ring_[(i + 1) % 4], ring_[i]))
+        else:
+            bm.faces.new(ring_)
+        prev = ring_
+    bm.faces.new(prev)
+    o = add("Kol", bm, STEEL, tweezers)
+    bv = o.modifiers.new("Pah", "BEVEL")
+    bv.width, bv.segments = 0.0022, 2
+    # Önden bakınca iki kol da görünsün
+    o.rotation_euler = (0, 0, 0.35)
+
+# ---------------------------------------------------------------- maske kabı (üstten)
+pot = tool("kap")
+bpy.ops.mesh.primitive_torus_add(major_radius=0.27, minor_radius=0.030, major_segments=64, minor_segments=16,
+                                 rotation=(math.pi / 2, 0, 0))
+o = bpy.context.object
+o.name, o.parent = "Kenar", pot
+o.data.materials.append(RIM)
+o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+bm = bmesh.new()
+rows, SEG = [], 72
+for k in range(0, 25):
+    t = k / 24
+    row = []
+    for i in range(SEG):
+        a = 2 * math.pi * i / SEG
+        swirl = 0.020 * math.sin(a - 5.0 * t) * math.sin(math.pi * t) + 0.012 * math.cos(math.pi * t)
+        row.append(bm.verts.new((0.262 * t * math.cos(a), 0.010 - swirl, 0.262 * t * math.sin(a))))
+    rows.append(row)
+for a, b in zip(rows, rows[1:]):
+    for i in range(SEG):
+        bm.faces.new((a[i], b[i], b[(i + 1) % SEG], a[(i + 1) % SEG]))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+add("Maske", bm, GOO, pot)
+
+# ---------------------------------------------------------------- çıktılar
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot}
+
+
+def tree(o):
+    yield o
+    for c in o.children:
+        yield from tree(c)
+
+
+def light(loc, target, size, energy):
+    l = bpy.data.lights.new("Isik", "AREA")
+    l.energy, l.size = energy, size
+    o = bpy.data.objects.new("Isik", l)
+    o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(o)
+
+
+light((-1.5, -3.5, 2.6), (0, 0, -0.4), 1.6, 125)
+light((2.6, -2.2, 0.2), (0, 0, -0.5), 1.2, 30)
+w = bpy.data.worlds.new("Dunya")
+w.use_nodes = True
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.92, 0.90, 0.88, 1)
+w.node_tree.nodes["Background"].inputs[1].default_value = 0.42
+scene.world = w
+cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera"))
+cam.data.type = "ORTHO"
+cam.rotation_euler = (math.pi / 2, 0, 0)
+scene.collection.objects.link(cam)
+scene.camera = cam
+r = scene.render
+r.engine = "CYCLES"
+scene.cycles.samples, scene.cycles.use_denoising = 48, True
+r.film_transparent = True
+r.image_settings.color_mode = "RGBA"
+scene.view_settings.view_transform = "Standard"
+
+for sub in ("models", "icons"):
+    os.makedirs(os.path.join(OUT, sub), exist_ok=True)
+for name, root in tools.items():
+    for o in scene.objects:
+        o.select_set(False)
+    for o in tree(root):
+        o.select_set(True)
+    if name != "kap":
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "models", name + ".glb"), use_selection=True, export_apply=True)
+    for other in tools.values():
+        for o in tree(other):
+            o.hide_render = other is not root
+    if name == "kap":
+        r.resolution_x = r.resolution_y = 360
+        cam.location, cam.data.ortho_scale = (0, -5, 0), 0.64
+    else:
+        r.resolution_x, r.resolution_y = 200, 480
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34}[name]
+        cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
+    r.filepath = os.path.join(OUT, "icons", name + ".png")
+    bpy.ops.render.render(write_still=True)
+    print("ALET", name, sum(len(o.data.polygons) for o in tree(root) if o.type == "MESH"), "yüz")
+for o in scene.objects:
+    o.hide_render = False
+if len(args) > 1:
+    for i, root in enumerate(tools.values()):
+        root.location.x = i * 0.9
+    bpy.context.preferences.filepaths.save_version = 0
+    r.filepath = "//simge.png"
+    scrub_paths()
+    bpy.ops.wm.save_as_mainfile(filepath=args[1], compress=True)

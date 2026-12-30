@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 1. Kod yazılmadı.
+- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma ve soyma akışı çalışıyor.
 
 Etiketler:
 
@@ -180,7 +180,7 @@ Böylece tümleşik grafikte gerçek zamanlı saç ve cilt hesaplamadan referans
 ### Sistemler
 | Sistem | Yöntem |
 |---|---|
-| Maske | 1024² harita: kalınlık, ıslaklık, ürün türü. Geri alma için sıkıştırılmış kopyalar |
+| Maske | İşlemcide 192² ızgara: kalınlık ve kuruluk. Bikübik örnekleme kenarı pürüzsüz tutar. Geri alma için son 20 kopya saklanır |
 | Islak/kuru görünüm | Yüz gölgelendiricisi; kalınlıktan normal, ıslaklıktan parlaklık |
 | Soyma | Maske şeklinden üretilen ağ, ilerleyen katlanma çizgisi, ayrı arka yüz dokusu |
 | Gözenekler | Yüz üzerinde sabit tohumlu noktalar; kaplama ve soymaya göre sayılır |

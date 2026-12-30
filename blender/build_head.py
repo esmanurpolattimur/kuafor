@@ -47,6 +47,16 @@ def lap(what):
 
 
 
+def scrub_paths():
+    """Dosya tarayıcısında kalan kişisel klasör yolunu (tampon artığı dahil) siler."""
+    for screen in bpy.data.screens:
+        for area_ in screen.areas:
+            for space in area_.spaces:
+                if space.type == "FILE_BROWSER" and space.params:
+                    space.params.directory = b"//" + b"x" * 400
+                    space.params.directory = b"//"
+
+
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -230,14 +240,14 @@ def close_lids(P, amount):
         # göz köşelerinde küre açısı tanımsızlaşır; orada kapağı doğrudan dikeyde kapat
         h, l = np.interp(xc, xs, soft(hi)), np.interp(xc, xs, soft(lo))
         zs = l + 0.10 * (h - l)
-        pad = 0.0013 * smooth(0.86 * r, 0.96 * r, np.abs(dx)) * (amount > 0.5)
+        pad = 0.0022 * smooth(0.62 * r, 0.80 * r, np.abs(dx)) * (amount > 0.5)
         h, l = h + pad, l - pad
         h1, l1 = h + (zs - h) * amount, l + (zs - 0.0002 - l) * amount
         fade = lambda q: np.clip(1 - q / 0.012, 0, 1) ** 2
         z_lin = np.where(dz >= (h + l) / 2, np.where(dz < h, h1, dz + (h1 - h) * fade(dz - h)),
                          np.where(dz > l, l1, dz + (l1 - l) * fade(l - dz)))
         z_lin = dz + (z_lin - dz) * smooth(1.6 * r, 1.12 * r, np.abs(dx))
-        corner = smooth(0.70 * r, 0.90 * r, np.abs(dx))
+        corner = smooth(0.52 * r, 0.72 * r, np.abs(dx))
         P[i, 1] = c[1] - rad * np.cos(new) * (1 - corner) + dy * corner
         P[i, 2] = c[2] + rad * np.sin(new) * (1 - corner) + z_lin * corner
         e["seam"] = (xs, lo + 0.10 * (hi - lo))
@@ -265,6 +275,11 @@ def front_y(x, z, t=None):
     return hit.y if hit else None
 
 
+# oyundaki göz kırpma, kapağı bu iki çizgi arasında kaydırır (metre, gözün merkezine göre, dışa doğru +x)
+s_ = np.linspace(-0.018, 0.018, 13)
+for tag, pick in (("ACIK", lambda i: open_margins[i][2]), ("KAPALI", lambda i: eyes[i].get("seam", (0, margins[i][1]))[1])):
+    both = [np.interp(s_ * np.sign(eyes[i]["c"][0]), margins[i][0], pick(i)) for i in (0, 1)]
+    print("CIZGI", tag, [round(float(v) * 1000, 2) for v in np.mean(both, 0)])
 lap("kapaklar")
 # ---------------------------------------------------------------- boya haritaları
 gx, gz = np.meshgrid((np.arange(MAP) + 0.5) / MAP * FRAME - FRAME / 2,
@@ -812,7 +827,11 @@ if A.maps:
     bpy.data.objects.remove(relief)
     lap("haritalar")
 if A.save:
+    scrub_paths()
+    r.filepath = "//portre.png"
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=A.save, compress=True)
+    r.filepath = A.out
 bpy.ops.render.render(write_still=True)
 lap("render")
 print("TAMAM", A.out)

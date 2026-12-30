@@ -10,10 +10,10 @@ const SMOOTHING := 12.0
 
 ## Yakınlaştırma 1 iken görünen yükseklik (1 birim = 10 cm).
 @export var base_height := 2.9
-## Genel planın ortası.
-@export var home := Vector2(0.0, 0.25)
+## Genel planın ortası; sağdaki panele yer açmak için yüz biraz solda durur.
+@export var home := Vector2(0.42, 0.29)
 ## Kameranın görebileceği alan. Alt sınır, portrenin omuzdan kesildiği yeri gizler.
-@export var bounds := Rect2(-2.6, -1.2, 5.2, 2.9)
+@export var bounds := Rect2(-2.6, -1.16, 5.9, 2.9)
 
 var zoom := 1.0
 var center := Vector2.ZERO

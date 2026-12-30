@@ -1,22 +1,114 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_opaque;
-// Işığı Blender'da işlenmiş portre. Göz bölgesi üç kare arasında harmanlanır.
+// Işığı Blender'da işlenmiş portre + üstüne sürülen maske.
+#include "mask_common.gdshaderinc"
+
 uniform sampler2D portrait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D eyes_half : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D eyes_closed : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D face_normal : filter_linear_mipmap, repeat_disable;
 // Göz karesinin portre içindeki yeri: sol üst köşe ve boyut (UV).
 uniform vec4 eye_rect = vec4(0.336, 0.276, 0.328, 0.2);
-// 0 açık, 1 kapalı
-uniform float lids : hint_range(0.0, 1.0) = 0.0;
+uniform float lids : hint_range(0.0, 1.0) = 0.0;   // 0 açık, 1 kapalı
+
+uniform sampler2D mask_map : filter_linear, repeat_disable, hint_default_black;  // R kalınlık, G kuruluk
+uniform vec4 fold = vec4(0.0);                      // kat çizgisi: nokta (xy) ve çekme yönü (zw)
+uniform bool detached = false;
+uniform float residue = 0.0;                        // soyma sonrası kalan küçük parçalar
+
+const float FRAME = 3.5;
+const vec2 EYE = vec2(0.329, 0.38);
+// build_head.py çıktısı: dışa doğru -18..18 mm, 3 mm aralıkla kapak çizgisi (mm)
+const float LID_OPEN[13] = float[](-0.65, -0.65, -0.65, 1.33, 2.61, 3.22, 3.53, 3.44, 2.92, 2.12, 0.74, -0.35, -0.35);
+const float LID_SHUT[13] = float[](-2.15, -2.15, -2.15, -3.3, -3.7, -4.11, -4.36, -4.44, -4.36, -3.86, -2.92, -1.45, -1.45);
+
+vec3 eye_frame(vec2 uv) {
+	return texture(eyes_closed, clamp((uv - eye_rect.xy) / eye_rect.zw, 0.0, 1.0)).rgb;
+}
+
+vec3 with_eyelids(vec3 base, vec2 uv, vec2 p) {
+	if (lids <= 0.001) {
+		return base;
+	}
+	vec2 d = vec2((abs(p.x) - EYE.x), p.y - EYE.y) * 100.0;   // mm
+	float k = clamp((d.x + 18.0) / 3.0, 0.0, 11.999);
+	int i = int(k);
+	float open_y = mix(LID_OPEN[i], LID_OPEN[i + 1], fract(k));
+	float shut_y = mix(LID_SHUT[i], LID_SHUT[i + 1], fract(k));
+	float line_y = mix(open_y, shut_y, lids);
+	// Kapağın üstü: kapalı kare, kenarı o anki çizgiye gelecek kadar yukarı kaydırılır.
+	float pull = (line_y - shut_y) * smoothstep(16.0, 1.0, d.y - line_y);
+	vec3 lid = eye_frame(uv + vec2(0.0, pull / 100.0 / FRAME));
+	vec3 shut = eye_frame(uv);
+	float above = smoothstep(-0.25, 0.25, d.y - line_y + 0.5);
+	above *= smoothstep(19.0, 15.0, abs(d.x)) * smoothstep(17.0, 10.0, d.y) * smoothstep(0.0, 0.25, lids);
+	vec3 c = mix(base, lid, above);
+	// Tamamen kapanınca kirpikler dahil gerçek kapalı kare.
+	vec2 e = (uv - eye_rect.xy) / eye_rect.zw;
+	vec2 edge = smoothstep(vec2(0.0), vec2(0.06, 0.09), e) * smoothstep(vec2(0.0), vec2(0.06, 0.09), 1.0 - e);
+	return mix(c, shut, edge.x * edge.y * smoothstep(0.86, 1.0, lids));
+}
+
+// Stüdyo ışık kutularının ıslak yüzeydeki yansıması.
+float softbox(vec3 r, vec3 dir, vec2 half_size, float blur) {
+	vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), dir));
+	vec3 y = cross(dir, x);
+	float f = step(0.0, dot(r, dir));
+	vec2 q = abs(vec2(dot(r, x), dot(r, y))) - half_size;
+	return f * smoothstep(blur, -blur, max(q.x, q.y));
+}
 
 void fragment() {
 	vec4 c = texture(portrait, UV);
-	vec2 e = (UV - eye_rect.xy) / eye_rect.zw;
-	vec2 edge = smoothstep(vec2(0.0), vec2(0.06, 0.09), e) * smoothstep(vec2(0.0), vec2(0.06, 0.09), 1.0 - e);
-	vec2 inside = clamp(e, 0.0, 1.0);
-	vec3 half_c = texture(eyes_half, inside).rgb;
-	vec3 closed_c = texture(eyes_closed, inside).rgb;
-	vec3 moved = lids < 0.5 ? mix(c.rgb, half_c, lids * 2.0) : mix(half_c, closed_c, lids * 2.0 - 1.0);
-	ALBEDO = mix(c.rgb, moved, edge.x * edge.y);
+	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * FRAME;
+	vec3 col = with_eyelids(c.rgb, UV, p);
+
+	vec2 muv = mask_uv(p);
+	if (all(greaterThan(muv, vec2(0.0))) && all(lessThan(muv, vec2(1.0)))) {
+		float ragged = (vnoise(p * 60.0) - 0.5) * 0.10 + (vnoise(p * 150.0) - 0.5) * 0.05;
+		vec4 m = bicubic(mask_map, muv);
+		float t = m.r + ragged * m.r;
+		// Kaldırılan kısım artık ciltte değil.
+		float lifted = 0.0;
+		if (detached) {
+			lifted = 1.0;
+		} else if (dot(fold.zw, fold.zw) > 0.0) {
+			float s = dot(p - fold.xy, fold.zw) + (vnoise(p * 38.0) - 0.5) * 0.018;
+			lifted = smoothstep(0.004, -0.004, s);
+		}
+		float crumb = smoothstep(0.935, 0.945, vnoise(p * 36.0 + 7.0) + 0.05 * vnoise(p * 140.0)) * residue;
+		float keep = max(1.0 - lifted, crumb);
+
+		float w = max(fwidth(t), 0.012);
+		float cover = smoothstep(0.5 - w, 0.5 + w, t) * keep;
+		float shade = smoothstep(0.16, 0.5, t) * (1.0 - cover) * (1.0 - lifted);
+		col *= 1.0 - 0.38 * shade;
+
+		if (cover > 0.001) {
+			float e = 1.0 / 192.0;
+			float hx = smoothstep(0.4, 0.95, bicubic(mask_map, muv + vec2(e, 0.0)).r)
+					- smoothstep(0.4, 0.95, bicubic(mask_map, muv - vec2(e, 0.0)).r);
+			float hy = smoothstep(0.4, 0.95, bicubic(mask_map, muv - vec2(0.0, e)).r)
+					- smoothstep(0.4, 0.95, bicubic(mask_map, muv + vec2(0.0, e)).r);
+			float dry = smoothstep(0.15, 0.95, m.g + (vnoise(p * 22.0) - 0.5) * 0.25);
+			vec3 n = texture(face_normal, UV).rgb * 2.0 - 1.0;
+			// ıslakken spatula dalgası, kuruyunca ince fırça izi
+			vec2 q = p - vec2(0.0, 0.12);
+			float swirl = length(q * vec2(1.0, 0.8)) * 95.0 + vnoise(p * 9.0) * 5.0;
+			vec2 wave = vec2(vnoise(p * 11.0) - 0.5, vnoise(p * 11.0 + 31.0) - 0.5) * 0.52;
+			vec2 streak = normalize(q + 0.001) * sin(swirl) * 0.10;
+			n = normalize(n + vec3(-vec2(hx, hy) * 1.5 + mix(wave, streak, dry), 0.0));
+			vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+			float wet = softbox(r, normalize(vec3(0.12, 0.62, 0.78)), vec2(0.13, 0.20), 0.05)
+					+ 0.45 * softbox(r, normalize(vec3(-0.75, 0.35, 0.55)), vec2(0.07, 0.26), 0.05)
+					+ 0.35 * softbox(r, normalize(vec3(0.80, 0.25, 0.55)), vec2(0.06, 0.24), 0.05);
+			float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
+			float lit = clamp(dot(n, normalize(vec3(0.1, 0.55, 0.8))), 0.0, 1.0);
+			vec3 wet_c = vec3(0.012, 0.009, 0.010) + vec3(0.95, 0.96, 0.98) * wet + rim * 0.10;
+			vec3 dry_c = vec3(0.020, 0.017, 0.017) * (0.7 + 0.7 * lit)
+					+ 0.055 * pow(lit, 14.0) + 0.012 * (vnoise(p * 210.0) - 0.4);
+			col = mix(col, mix(wet_c, max(dry_c, vec3(0.0)), dry), cover);
+		}
+	}
+	ALBEDO = col;
 	ALPHA = c.a;
 }

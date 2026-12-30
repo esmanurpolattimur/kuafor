@@ -1,0 +1,252 @@
+class_name Hud
+extends CanvasLayer
+## Sağdaki alet paneli, alt araç çubuğu, maske kabı ve kısa yönergeler.
+
+const INK := Color("3a3532")
+const INK_SOFT := Color("8d857e")
+const PANEL := Color("ece7e2")
+const SLOT := Color("ddd6d0")
+const PANEL_WIDTH := 452.0
+
+const TOOLS := [
+	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
+	[Treatment.Tool.FAN, "yelpaze", "yelpaze", "el yelpazesi", "Hava önce kenarlardan girer. Parlaklık kaybolunca maske hazırdır."],
+	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
+]
+
+@export var treatment: Treatment
+@export var camera: CameraRig
+@export var character: Character
+
+var _slots: Dictionary[int, Button] = {}
+var _title: Label
+var _body: Label
+var _hint: Label
+var _hint_tween: Tween
+var _pot: TextureButton
+var _undo_button: IconButton
+var _redo_button: IconButton
+var _eye_button: IconButton
+
+
+func _ready() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = _theme()
+	add_child(root)
+	_build_panel(root)
+	_build_toolbar(root)
+	_build_pot(root)
+	_build_hint(root)
+	treatment.tool_changed.connect(_on_tool)
+	treatment.hint.connect(show_hint)
+	treatment.history_changed.connect(_on_history)
+	treatment.load_changed.connect(_on_load)
+	treatment.peeled.connect(func(ids: PackedInt32Array) -> void: show_hint("%d gözenek temizlendi" % ids.size(), 3.0))
+	character.eyes_changed.connect(func(closed: bool) -> void: _eye_button.icon_name = "eye" if closed else "eye_closed")
+	_on_tool(treatment.tool)
+	_on_history(false, false)
+
+
+func show_hint(text: String, seconds := 1.6) -> void:
+	_hint.text = text
+	if _hint_tween:
+		_hint_tween.kill()
+	_hint_tween = create_tween()
+	_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.12)
+	_hint_tween.tween_interval(seconds)
+	_hint_tween.tween_property(_hint, "modulate:a", 0.0, 0.4)
+
+
+func _on_tool(tool: Treatment.Tool) -> void:
+	for id: int in _slots:
+		_slots[id].set_pressed_no_signal(id == tool)
+		_slots[id].get_node("Name").add_theme_color_override("font_color", INK if id == tool else INK_SOFT)
+	_title.text = "bir alet seç"
+	_body.text = "Bakım; sürme, kurutma ve soyma sırasıyla ilerler."
+	for row: Array in TOOLS:
+		if row[0] == tool:
+			_title.text = row[3]
+			_body.text = row[4]
+	var show_pot := tool == Treatment.Tool.CHARCOAL
+	_pot.visible = show_pot
+
+
+func _on_history(can_undo: bool, can_redo: bool) -> void:
+	_undo_button.disabled = not can_undo
+	_redo_button.disabled = not can_redo
+
+
+func _on_load(amount: float) -> void:
+	_pot.self_modulate = Color.WHITE if amount > 0.0 else Color(1.12, 1.12, 1.12)
+
+
+func _build_panel(root: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _box(PANEL, 34, Color.WHITE, 2, 18, 30))
+	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	panel.offset_left = -PANEL_WIDTH - 36
+	panel.offset_right = -36
+	panel.offset_top = 44
+	panel.offset_bottom = -44
+	root.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 22)
+	panel.add_child(column)
+	column.add_child(_label("atelier", 34, INK))
+	column.add_child(_label("cilt", 18, INK))
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	column.add_child(row)
+	for entry: Array in TOOLS:
+		row.add_child(_slot(entry))
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _box(SLOT.lightened(0.25), 22, SLOT.darkened(0.06), 2, 0, 24))
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(card)
+	var text := VBoxContainer.new()
+	text.add_theme_constant_override("separation", 10)
+	card.add_child(text)
+	_title = _label("", 24, INK)
+	text.add_child(_title)
+	_body = _label("", 19, INK_SOFT.darkened(0.2))
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(_body)
+
+
+func _slot(entry: Array) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 372)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.tooltip_text = entry[3]
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var on: bool = state.contains("pressed")
+		var box := _box(Color("fbf9f7") if on else (SLOT.lightened(0.18) if state == "hover" else SLOT), 56,
+				Color.WHITE if on else SLOT.darkened(0.07), 2, 8 if on else 0, 0)
+		box.expand_margin_bottom = -44
+		b.add_theme_stylebox_override(state, box)
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/icons/%s.png" % entry[2])
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_top = 18
+	icon.offset_bottom = -62
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(icon)
+	var label := _label(entry[1], 18, INK_SOFT)
+	label.name = "Name"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	label.offset_top = -34
+	b.add_child(label)
+	var id: int = entry[0]
+	b.pressed.connect(func() -> void: treatment.select(Treatment.Tool.NONE if treatment.tool == id else id))
+	_slots[id] = b
+	return b
+
+
+func _build_toolbar(root: Control) -> void:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 14)
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_left = -156
+	bar.offset_right = -156
+	bar.offset_bottom = -36
+	root.add_child(bar)
+	var group := PanelContainer.new()
+	group.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
+	bar.add_child(group)
+	var icons := HBoxContainer.new()
+	icons.add_theme_constant_override("separation", 12)
+	group.add_child(icons)
+	_undo_button = _icon(icons, "undo", "geri al (Ctrl+Z)", treatment.undo)
+	_redo_button = _icon(icons, "redo", "yinele (Ctrl+Y)", treatment.redo)
+	_icon(icons, "face", "genel plana dön", camera.reset_view)
+	var single := PanelContainer.new()
+	single.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
+	bar.add_child(single)
+	_eye_button = _icon(single, "eye_closed", "gözleri aç / kapat",
+			func() -> void: character.set_eyes_closed(not character.eyes_closed))
+
+
+func _icon(parent: Control, icon_name: String, tip: String, action: Callable) -> IconButton:
+	var b := IconButton.new()
+	b.icon_name = icon_name
+	b.tooltip_text = tip
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _build_pot(root: Control) -> void:
+	_pot = TextureButton.new()
+	_pot.texture_normal = load("res://assets/icons/kap.png")
+	_pot.ignore_texture_size = true
+	_pot.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_pot.focus_mode = Control.FOCUS_NONE
+	_pot.tooltip_text = "spatulayı batır"
+	_pot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_pot.offset_left = 56
+	_pot.offset_right = 256
+	_pot.offset_top = -256
+	_pot.offset_bottom = -56
+	_pot.pivot_offset = Vector2(100, 100)
+	_pot.button_down.connect(func() -> void:
+		treatment.dip()
+		var tween := create_tween().set_trans(Tween.TRANS_BACK)
+		tween.tween_property(_pot, "scale", Vector2.ONE * 0.94, 0.07)
+		tween.tween_property(_pot, "scale", Vector2.ONE, 0.22).set_ease(Tween.EASE_OUT))
+	root.add_child(_pot)
+
+
+func _build_hint(root: Control) -> void:
+	_hint = _label("", 24, INK)
+	_hint.add_theme_stylebox_override("normal", _box(Color(1, 1, 1, 0.86), 24, Color.WHITE, 1, 10, 14))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.offset_left = -156
+	_hint.offset_right = -156
+	_hint.offset_top = 48
+	_hint.modulate.a = 0.0
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hint)
+
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func _box(color: Color, radius: int, border: Color, width: int, shadow: int, margin: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(radius)
+	s.corner_detail = 12
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.shadow_color = Color(0.25, 0.2, 0.16, 0.16)
+	s.shadow_size = shadow
+	s.shadow_offset = Vector2(0, shadow * 0.35)
+	s.set_content_margin_all(margin)
+	return s
+
+
+static func _theme() -> Theme:
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Century Gothic", "Segoe UI", "sans-serif"])
+	font.font_weight = 400
+	var t := Theme.new()
+	t.default_font = font
+	return t

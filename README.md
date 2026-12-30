@@ -2,7 +2,11 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Erken geliştirme. Stüdyo sahnesi, kamera ve göz kırpan karakter çalışıyor. Bakım aletleri ve arayüz henüz yok.
+**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma ve cımbızla soyma. Diğer ürünler, ses, menüler ve sonuç ekranı henüz yok.
+
+| Islak | Kuru | Soyma |
+|---|---|---|
+| ![Islak maske](docs/gorseller/2_islak.png) | ![Kuru maske](docs/gorseller/4_kuru.png) | ![Soyma](docs/gorseller/6_soyma.png) |
 
 ## Çalıştırma
 
@@ -11,6 +15,9 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 
 | Girdi | İşlev |
 |---|---|
+| Sol tuşla sürükle | Seçili aleti kullan |
+| Maske kabına tıkla | Spatulayı doldur |
+| Ctrl+Z / Ctrl+Y | Geri al / yinele |
 | Tekerlek / iki parmak | Yakınlaş |
 | Orta veya sağ tuşla sürükle | Kaydır |
 
@@ -19,11 +26,19 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 ```
 godot --headless --path game --script res://tests/test_camera.gd
 godot --headless --path game --script res://tests/test_character.gd
+godot --headless --path game --script res://tests/test_treatment.gd
+godot --headless --path game --script res://tests/test_input.gd
 ```
 
-## Karakteri yeniden üretme
+## Modelleri yeniden üretme
 
-Blender 5.3 ve CC0 lisanslı [Human Base Meshes](https://www.blender.org/download/demo-files/) paketi gerekir:
+Aletler:
+
+```
+blender -b --factory-startup -P blender/build_tools.py -- game/assets blender/aletler.blend
+```
+
+Karakter için Blender 5.3 ve CC0 lisanslı [Human Base Meshes](https://www.blender.org/download/demo-files/) paketi gerekir:
 
 ```
 blender -b --factory-startup -P blender/build_head.py -- --bundle human_base_meshes_bundle.blend --out portre.png

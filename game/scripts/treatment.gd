@@ -1,0 +1,368 @@
+class_name Treatment
+extends Node3D
+## Bakımın akışı: seçili alet, işaretçi hareketi, maske, soyma ve geri alma.
+
+signal tool_changed(tool: Tool)
+signal hint(text: String)
+signal history_changed(can_undo: bool, can_redo: bool)
+signal load_changed(amount: float)
+signal peeled(pore_ids: PackedInt32Array)
+
+enum Tool { NONE, CHARCOAL, FAN, PEEL }
+
+const TOOL_Z := 7.0
+const HISTORY := 20
+const BRUSH := 0.105
+const FULL_LOAD := 9.0            ## Bir daldırmayla sürülebilen yol (birim)
+const FAN_RADIUS := 0.40
+const FAN_TICK := 1.0 / 30.0
+const FAN_RATE := 1.5            ## Tam hızda sallarken kenarın saniyelik kuruması
+const FAN_FULL_SPEED := 2.2       ## Tam etki için işaretçi hızı (birim/sn)
+const GRAB_REACH := 0.20
+const READY := 0.90
+const DETACH := 0.85
+
+@export var camera: CameraRig
+@export var character: Character
+@export var peel_quad: MeshInstance3D
+@export var spatula: Node3D
+@export var fan: Node3D
+@export var tweezers: Node3D
+
+var mask := MaskLayer.new()
+var pores := Pores.new()
+var tool := Tool.NONE
+var load_left := 0.0
+var fold_point := Vector2.ZERO
+var fold_dir := Vector2.ZERO
+var lifted := 0.0
+var detached := false
+var busy := false                 ## Kopan parça düşerken girdi kapalı
+
+var _pointer := Vector2.ZERO
+var _last := Vector2.ZERO
+var _pressed := false
+var _speed := 0.0
+var _fan_time := 0.0
+var _grab := Vector2.INF
+var _pull := Vector2.ZERO
+var _pull_offset := Vector2.ZERO
+var _tug := 0.0
+var _undo: Array[Dictionary] = []
+var _redo: Array[Dictionary] = []
+var _peel_material: ShaderMaterial
+var _shown := Vector2.ZERO
+var _tilt := 0.0
+var _piece_at := Vector2.ZERO
+var _piece_offset := Vector2.ZERO
+var _piece_angle := 0.0
+var _found := PackedInt32Array()
+
+
+func _ready() -> void:
+	_peel_material = peel_quad.material_override
+	character.face_material.set_shader_parameter("mask_map", mask.texture)
+	_peel_material.set_shader_parameter("mask_map", mask.texture)
+	_peel_material.set_shader_parameter("pore_map", pores.texture)
+	_reset_fold()
+	select(Tool.NONE)
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+## Sürükleme başladıysa fare panelin üstüne geçse de izlenir ve bırakma kaçırılmaz.
+func _input(event: InputEvent) -> void:
+	if not _pressed:
+		return
+	if event is InputEventMouseMotion:
+		move(camera.screen_to_plane(event.position))
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		release()
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		move(camera.screen_to_plane(event.position))
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			press(camera.screen_to_plane(event.position))
+		else:
+			release()
+	elif event.is_action_pressed("undo"):
+		undo()
+	elif event.is_action_pressed("redo"):
+		redo()
+
+
+# ------------------------------------------------------------ dışarıdan kullanılan işlemler
+
+func select(next: Tool) -> void:
+	if busy:
+		return
+	release()
+	tool = next
+	spatula.visible = tool == Tool.CHARCOAL
+	fan.visible = tool == Tool.FAN
+	tweezers.visible = tool == Tool.PEEL
+	if tool != Tool.NONE:
+		character.set_eyes_closed(true)
+	if tool != Tool.CHARCOAL:
+		_set_load(0.0)
+	tool_changed.emit(tool)
+
+
+## Spatulayı maske kabına daldırır.
+func dip() -> void:
+	if tool == Tool.CHARCOAL:
+		_set_load(FULL_LOAD)
+
+
+func press(p: Vector2) -> void:
+	if busy or tool == Tool.NONE:
+		return
+	_pointer = p
+	_last = p
+	match tool:
+		Tool.CHARCOAL:
+			if fold_dir != Vector2.ZERO:
+				hint.emit("önce soymayı bitir")
+				return
+			if load_left <= 0.0:
+				hint.emit("spatulayı kaba batır")
+				return
+			_remember()
+			mask.stroke(p, p, BRUSH)
+		Tool.FAN:
+			if mask.is_empty():
+				hint.emit("kurutulacak maske yok")
+				return
+			_remember()
+		Tool.PEEL:
+			if not _grab_mask(p):
+				return
+	_pressed = true
+
+
+func move(p: Vector2) -> void:
+	_pointer = p
+	if not _pressed:
+		return
+	match tool:
+		Tool.CHARCOAL:
+			var way := p.distance_to(_last)
+			if load_left <= 0.0:
+				return
+			if way > 0.004:
+				mask.stroke(_last, p, BRUSH)
+				_last = p
+				_set_load(load_left - way)
+				if load_left <= 0.0:
+					hint.emit("spatulayı kaba batır")
+		Tool.PEEL:
+			_pull_to(p + _pull_offset)
+
+
+func release() -> void:
+	if not _pressed:
+		return
+	_pressed = false
+	if detached:
+		_drop_piece()
+
+
+## Zamanla ilerleyen işler: kuruma, alet hareketi, asılı parça.
+func advance(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_speed = lerpf(_speed, _pointer.distance_to(_shown) / maxf(delta, 0.001) if tool != Tool.FAN else _fan_speed(delta), 1.0 - exp(-10.0 * delta))
+	if tool == Tool.FAN and _pressed:
+		_fan_time += delta
+		if _fan_time >= FAN_TICK:
+			mask.blow(_pointer, FAN_RADIUS, _fan_time * FAN_RATE * clampf(_speed / FAN_FULL_SPEED, 0.10, 1.0))
+			_fan_time = 0.0
+	_tug = move_toward(_tug, 0.0, delta * 0.5)
+	mask.upload()
+	_move_tool(delta)
+	if detached:
+		_swing_piece(delta)
+	_send_fold()
+
+
+func undo() -> void:
+	_step(_undo, _redo)
+
+
+func redo() -> void:
+	_step(_redo, _undo)
+
+
+# ------------------------------------------------------------ soyma
+
+func _grab_mask(p: Vector2) -> bool:
+	if mask.is_empty():
+		hint.emit("soyulacak maske yok")
+		return false
+	if fold_dir != Vector2.ZERO:
+		# Yarım kalan parçayı ucundan yeniden tut
+		if p.distance_to(_pull) > GRAB_REACH * 1.8:
+			hint.emit("kalkan ucundan tut")
+			return false
+		_pull_offset = _pull - p
+		return true
+	var edge := mask.nearest_edge(p, GRAB_REACH)
+	if edge == Vector2.INF:
+		hint.emit("maskeyi kenarından tut")
+		return false
+	if mask.dry_fraction() < READY:
+		_tug = 0.12
+		hint.emit("henüz kurumadı")
+		return false
+	_remember()
+	_grab = edge
+	_pull = edge
+	_pull_offset = edge - p
+	return true
+
+
+func _pull_to(target: Vector2) -> void:
+	if detached:
+		return
+	_pull = target
+	var way := _pull - _grab
+	if way.length() < 0.015:
+		_reset_fold(false)
+		return
+	fold_dir = way.normalized()
+	fold_point = _grab + way * 0.5
+	lifted = mask.lifted_fraction(fold_point, fold_dir)
+	if lifted >= DETACH:
+		_detach()
+
+
+func _detach() -> void:
+	detached = true
+	_found = pores.under(mask)
+	var middle := mask.center()
+	_piece_at = middle - 2.0 * (middle - fold_point).dot(fold_dir) * fold_dir
+	_piece_offset = _piece_at - _pull
+	_piece_angle = wrapf(2.0 * fold_dir.angle(), -PI, PI)
+	_peel_material.set_shader_parameter("piece_from", middle)
+	_peel_material.set_shader_parameter("piece_scale", 1.0)
+	_peel_material.set_shader_parameter("fade", 1.0)
+	var tween := create_tween()
+	tween.tween_method(_set_residue, 1.0, 0.0, 0.7).set_delay(0.25)
+
+
+func _swing_piece(delta: float) -> void:
+	if busy:
+		return
+	var t := 1.0 - exp(-7.0 * delta)
+	var hold := _pointer + _pull_offset
+	_piece_offset = _piece_offset.lerp(Vector2(-0.10, -0.30), t)
+	var before := _piece_at
+	_piece_at = _piece_at.lerp(hold + _piece_offset, 1.0 - exp(-16.0 * delta))
+	var sway := clampf((before.x - _piece_at.x) / delta * 0.10, -0.5, 0.5)
+	_piece_angle = lerp_angle(_piece_angle, 0.25 + sway, t)
+	_pull = hold
+
+
+func _drop_piece() -> void:
+	busy = true
+	var tween := create_tween().set_parallel()
+	tween.tween_property(self, "_piece_at", _piece_at + Vector2(0.05, -1.5), 0.55) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "_piece_angle", _piece_angle + 0.5, 0.55)
+	tween.tween_method(func(v: float) -> void: _peel_material.set_shader_parameter("fade", v), 1.0, 0.0, 0.2).set_delay(0.38)
+	tween.chain().tween_callback(_finish_peel)
+
+
+func _finish_peel() -> void:
+	var ids := _found
+	mask.clear()
+	mask.upload()
+	_reset_fold()
+	busy = false
+	_undo.clear()
+	_redo.clear()
+	history_changed.emit(false, false)
+	peeled.emit(ids)
+
+
+func _reset_fold(drop_grab := true) -> void:
+	fold_dir = Vector2.ZERO
+	fold_point = Vector2.ZERO
+	lifted = 0.0
+	if drop_grab:
+		detached = false
+		_grab = Vector2.INF
+		_set_residue(0.0)
+	_send_fold()
+
+
+func _set_residue(v: float) -> void:
+	character.face_material.set_shader_parameter("residue", v)
+
+
+func _send_fold() -> void:
+	var fold := Vector4(fold_point.x, fold_point.y, fold_dir.x, fold_dir.y)
+	for material: ShaderMaterial in [character.face_material, _peel_material]:
+		material.set_shader_parameter("fold", fold)
+		material.set_shader_parameter("detached", detached)
+	if fold_dir != Vector2.ZERO and not detached:
+		_set_residue(1.0)
+	_peel_material.set_shader_parameter("piece_at", _piece_at)
+	_peel_material.set_shader_parameter("piece_angle", _piece_angle)
+	peel_quad.visible = detached or fold_dir != Vector2.ZERO
+
+
+# ------------------------------------------------------------ alet görünümü
+
+func _fan_speed(delta: float) -> float:
+	var v := _pointer.distance_to(_last) / delta
+	_last = _pointer
+	return v
+
+
+func _move_tool(delta: float) -> void:
+	var before := _shown
+	var goal := _pointer
+	if tool == Tool.PEEL and _pressed:
+		goal = _pull
+	_shown = _shown.lerp(goal, 1.0 - exp(-38.0 * delta))
+	var v := (_shown - before) / delta
+	_tilt = lerpf(_tilt, clampf(-v.x * 0.07, -0.35, 0.35), 1.0 - exp(-14.0 * delta))
+	var at := Vector3(_shown.x, _shown.y, TOOL_Z)
+	if _tug > 0.0:
+		at += Vector3(sin(_tug * 160.0), 0.0, 0.0) * _tug * 0.06
+	for node: Node3D in [spatula, fan, tweezers]:
+		if node.visible:
+			node.position = at
+			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)
+
+
+# ------------------------------------------------------------ geri alma
+
+func _remember() -> void:
+	_undo.append(mask.snapshot())
+	if _undo.size() > HISTORY:
+		_undo.pop_front()
+	_redo.clear()
+	history_changed.emit(true, false)
+
+
+func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
+	if busy or _pressed or from.is_empty():
+		return
+	to.append(mask.snapshot())
+	mask.restore(from.pop_back())
+	_reset_fold()
+	history_changed.emit(not _undo.is_empty(), not _redo.is_empty())
+
+
+func _set_load(v: float) -> void:
+	load_left = maxf(v, 0.0)
+	load_changed.emit(load_left / FULL_LOAD)

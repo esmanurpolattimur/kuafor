@@ -14,7 +14,7 @@ func _initialize() -> void:
 	var box := who.face.get_aabb()
 	check(absf(box.size.x - 3.5) < 0.01 and absf(box.size.y - 3.5) < 0.01, "yüz ölçeği 3,5 x 3,5 birim")
 	check(box.end.z > 1.0 and box.end.z < 5.0, "kabartma kameraya bakıyor ve kameranın önünde")
-	for key in ["portrait", "eyes_half", "eyes_closed"]:
+	for key in ["portrait", "eyes_closed", "face_normal", "mask_map"]:
 		check(who.face_material.get_shader_parameter(key) is Texture2D, "doku bağlı: " + key)
 
 	who._next_blink = 60.0

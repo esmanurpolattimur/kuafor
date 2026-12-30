@@ -5,4 +5,4 @@
 | Human Base Meshes v1.4.1 (Blender Studio) | Baş modelinin başlangıç ağı | CC0 | https://www.blender.org/download/demo-files/ |
 | Godot Engine 4.8 | Oyun motoru; .exe içinde dağıtılır | MIT | https://godotengine.org/license |
 
-Yüz oranları, cilt boyası, saç, kaş, kirpik, göz dokusu, toka ve ışık bu proje için `blender/build_head.py` ile üretilmiştir.
+Yüz oranları, cilt boyası, saç, kaş, kirpik, göz dokusu, toka ve ışık bu proje için `blender/build_head.py` ile üretilmiştir. Alet modelleri ve simgeleri `blender/build_tools.py` ile üretilmiştir.
