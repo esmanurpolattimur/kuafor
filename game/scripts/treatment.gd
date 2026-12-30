@@ -9,12 +9,22 @@ signal load_changed(amount: float)
 signal options_changed
 signal peeled(piece: PeeledPiece)
 
-enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY }
+enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY, CLAY, SPONGE }
+
+## Hangi alet hangi ürünü sürer
+const PRODUCTS: Dictionary[int, MaskLayer.Kind] = {
+	Tool.CHARCOAL: MaskLayer.Kind.CHARCOAL,
+	Tool.JELLY: MaskLayer.Kind.JELLY,
+	Tool.CLAY: MaskLayer.Kind.CLAY,
+}
 
 const TOOL_Z := 7.0
 const HISTORY := 20
 const BRUSH_SIZES: PackedFloat32Array = [0.055, 0.078, 0.105, 0.140]
 const JELLY_STRETCH := 0.55       ## Jöle en çok bu oranda uzar
+const SPONGE_RADIUS := 0.135
+const SPONGE_RATE := 3.2          ## Süngerin 1 birim yolda aldığı kalınlık
+const SOIL := {MaskLayer.Kind.CHARCOAL: Color("4a4543"), MaskLayer.Kind.CLAY: Color("a9b096")}
 const FULL_LOAD := 9.0            ## Bir daldırmayla sürülebilen yol (birim)
 const FAN_RADIUS := 0.40
 const FAN_TICK := 1.0 / 30.0
@@ -33,6 +43,8 @@ const SERUM_REACH := 16.0         ## Emilen 1 birim yarıçap kaç birim yolu ne
 @export var peel_quad: MeshInstance3D
 @export var spatula: Node3D
 @export var jelly_spatula: Node3D
+@export var clay_brush: Node3D
+@export var sponge: Node3D
 @export var fan: Node3D
 @export var tweezers: Node3D
 @export var dropper: Node3D
@@ -80,7 +92,10 @@ var _roll_angle := PI / 4.0
 var _spin := 0.0
 var _dent := 0.0
 var _serum_left := 0.0            ## Taşın üstünde kalan serumun yeteceği yol
-var _before_roll := {}            ## Rulo ilk damlayı emene kadar bekleyen geri alma kaydı
+var _before := {}            ## Rulo ya da sünger bir şey değiştirene kadar bekleyen geri alma kaydı
+var _foam: BaseMaterial3D
+var _soil := Color.WHITE          ## Süngere bulaşan ürünün rengi
+var _squash := 0.0
 
 
 func _ready() -> void:
@@ -91,11 +106,12 @@ func _ready() -> void:
 		material.set_shader_parameter("tint_map", mask.tint_texture)
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
 	character.face_material.set_shader_parameter("moist_map", moisture.texture)
-	for node: Node3D in [spatula, jelly_spatula, fan, tweezers, dropper, roller]:
+	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, fan, tweezers, dropper, roller]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			var material: BaseMaterial3D = mesh.get_active_material(0)
 			material.roughness = maxf(material.roughness, MIN_ROUGHNESS)
 	_stone = roller.find_child("Tas*", true, false)
+	_foam = (sponge.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_active_material(0)
 	_bulb = dropper.find_child("Balon*", true, false)
 	_reset_fold()
 	select(Tool.NONE)
@@ -140,6 +156,10 @@ func select(next: Tool) -> void:
 	tool = next
 	spatula.visible = tool == Tool.CHARCOAL
 	jelly_spatula.visible = tool == Tool.JELLY
+	clay_brush.visible = tool == Tool.CLAY
+	sponge.visible = tool == Tool.SPONGE
+	_soil = Color.WHITE
+	_foam.albedo_color = _soil
 	fan.visible = tool == Tool.FAN
 	tweezers.visible = tool == Tool.PEEL
 	dropper.visible = tool == Tool.SERUM
@@ -167,7 +187,7 @@ func set_jelly_color(index: int) -> void:
 
 
 func paints() -> bool:
-	return tool in [Tool.CHARCOAL, Tool.JELLY]
+	return PRODUCTS.has(tool)
 
 
 ## Spatulayı maske kabına daldırır.
@@ -182,16 +202,16 @@ func press(p: Vector2) -> void:
 	_pointer = p
 	_last = p
 	match tool:
-		Tool.CHARCOAL, Tool.JELLY:
-			var kind := MaskLayer.Kind.JELLY if tool == Tool.JELLY else MaskLayer.Kind.CHARCOAL
+		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY:
+			var kind := PRODUCTS[tool]
 			if mask.kind != kind and not mask.is_empty():
-				hint.emit("önce yüzdeki maskeyi soy")
+				hint.emit(_clear_first())
 				return
 			if fold_dir != Vector2.ZERO:
 				hint.emit("önce soymayı bitir")
 				return
 			if load_left <= 0.0:
-				hint.emit("spatulayı kaba batır")
+				hint.emit("fırçayı kaba batır" if tool == Tool.CLAY else "spatulayı kaba batır")
 				return
 			_remember()
 			mask.kind = kind
@@ -211,13 +231,24 @@ func press(p: Vector2) -> void:
 			drops.add(p)
 		Tool.ROLLER:
 			if mask.thickness_at(p) >= MaskLayer.EDGE:
-				hint.emit("önce maskeyi soy")
+				hint.emit(_clear_first())
 				return
 			if drops.count() == 0 and moisture.is_dry():
 				hint.emit("yedirmek için önce serum damlat")
-			_before_roll = _state()
+			_before = _state()
 			_serum_left = 0.0
 			_shown = p
+		Tool.SPONGE:
+			if fold_dir != Vector2.ZERO:
+				hint.emit("önce soymayı bitir")
+				return
+			if mask.kind != MaskLayer.Kind.CLAY and mask.thickness_at(p) >= MaskLayer.EDGE and mask.dryness_at(p) > 0.5:
+				hint.emit("kuruyan maskeyi cımbızla soy")
+				return
+			if mask.is_empty() and drops.count() == 0:
+				hint.emit("silinecek bir şey yok")
+			_before = _state()
+			_wipe(p, p)
 	_pressed = true
 
 
@@ -226,7 +257,7 @@ func move(p: Vector2) -> void:
 	if not _pressed:
 		return
 	match tool:
-		Tool.CHARCOAL, Tool.JELLY:
+		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY:
 			var way := p.distance_to(_last)
 			if load_left <= 0.0:
 				return
@@ -235,9 +266,12 @@ func move(p: Vector2) -> void:
 				_last = p
 				_set_load(load_left - way)
 				if load_left <= 0.0:
-					hint.emit("spatulayı kaba batır")
+					hint.emit("fırçayı kaba batır" if tool == Tool.CLAY else "spatulayı kaba batır")
 		Tool.PEEL:
 			_pull_to(p + _pull_offset)
+		Tool.SPONGE:
+			_wipe(_last, p)
+			_last = p
 
 
 func _paint(a: Vector2, b: Vector2) -> void:
@@ -248,6 +282,32 @@ func _paint(a: Vector2, b: Vector2) -> void:
 	drops.wipe_under(mask)
 
 
+## Sünger: geçtiği yerde ürünü inceltir, damlaları alır, cildi hafif nemli bırakır.
+func _wipe(a: Vector2, b: Vector2) -> void:
+	var way := maxf(a.distance_to(b), 0.02)
+	var steps := ceili(way / 0.04)
+	for k in range(1, steps + 1):
+		var at := a.lerp(b, float(k) / steps)
+		var wiped := mask.wipe(at, SPONGE_RADIUS, SPONGE_RATE * way / steps)
+		var taken := drops.absorb(at, Vector2.RIGHT, Vector2(0.0, SPONGE_RADIUS * 0.75))
+		if not wiped and taken <= 0.0:
+			continue
+		if not _before.is_empty():
+			_remember(_before)
+			_before = {}
+		if wiped:
+			var stain: Color = SOIL.get(mask.kind, Jelly.COLORS[jelly_color][1])
+			_soil = _soil.lerp(stain, 0.02)
+			_foam.albedo_color = Color.WHITE.lerp(_soil, 0.85)
+			if mask.thickness_at(at) < MaskLayer.EDGE:
+				moisture.spread(at, Vector2.RIGHT, Vector2(0.03, 0.07), 0.35)
+
+
+## Yüzdeki ürünün nasıl temizleneceği.
+func _clear_first() -> String:
+	return "önce kili süngerle sil" if mask.kind == MaskLayer.Kind.CLAY else "önce maskeyi soy"
+
+
 func release() -> void:
 	if not _pressed:
 		return
@@ -256,6 +316,10 @@ func release() -> void:
 		_drop_piece()
 	if tool == Tool.SERUM:
 		drops.settle()
+	elif tool == Tool.SPONGE:
+		_before = {}
+		if mask.is_empty():
+			mask.clear()          # Kalan ince film de gider
 
 
 ## Zamanla ilerleyen işler: kuruma, alet hareketi, asılı parça.
@@ -294,6 +358,9 @@ func redo() -> void:
 func _grab_mask(p: Vector2) -> bool:
 	if mask.is_empty():
 		hint.emit("soyulacak maske yok")
+		return false
+	if mask.kind == MaskLayer.Kind.CLAY:
+		hint.emit("kil soyulmaz, süngerle sil")
 		return false
 	if fold_dir != Vector2.ZERO:
 		# Yarım kalan parçayı ucundan yeniden tut
@@ -343,7 +410,7 @@ func _bounce(delta: float) -> void:
 	_stretch = clampf(_stretch + _stretch_speed * h, 0.7, 1.0 + JELLY_STRETCH * 1.3)
 	_wobble_speed += (-_wobble * 190.0 - _wobble_speed * 6.5) * h
 	_wobble = clampf(_wobble + _wobble_speed * h, -0.3, 0.4)
-	if mask.kind == MaskLayer.Kind.CHARCOAL:
+	if mask.kind != MaskLayer.Kind.JELLY:
 		_stretch = 1.0
 		_stretch_speed = 0.0
 		_wobble = 0.0
@@ -431,6 +498,7 @@ func _send_fold() -> void:
 		material.set_shader_parameter("fold", fold)
 		material.set_shader_parameter("detached", detached)
 		material.set_shader_parameter("jelly", mask.kind == MaskLayer.Kind.JELLY)
+	character.face_material.set_shader_parameter("clay", mask.kind == MaskLayer.Kind.CLAY)
 	_peel_material.set_shader_parameter("stretch", _stretch)
 	_peel_material.set_shader_parameter("piece_scale", Vector2(1.0 - _wobble * 0.5, 1.0 + _wobble))
 	if fold_dir != Vector2.ZERO and not detached:
@@ -444,7 +512,7 @@ func _send_fold() -> void:
 
 func _can_drop(p: Vector2) -> bool:
 	if mask.thickness_at(p) >= MaskLayer.EDGE:
-		hint.emit("önce maskeyi soy")
+		hint.emit(_clear_first())
 		return false
 	if not mask.allows(p):
 		hint.emit("serumu cilde damlat")
@@ -474,10 +542,13 @@ func _move_tool(delta: float) -> void:
 	var at := Vector3(_shown.x, _shown.y, TOOL_Z)
 	if _tug > 0.0:
 		at += Vector3(sin(_tug * 160.0), 0.0, 0.0) * _tug * 0.06
-	for node: Node3D in [spatula, jelly_spatula, fan, tweezers, dropper]:
+	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, fan, tweezers, dropper]:
 		if node.visible:
 			node.position = at
 			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)
+	# Basınca sünger yayılır
+	_squash = lerpf(_squash, 1.0 if tool == Tool.SPONGE and _pressed else 0.0, 1.0 - exp(-16.0 * delta))
+	sponge.scale = Vector3(1.0 + 0.09 * _squash, 1.0 + 0.05 * _squash, 1.0 - 0.3 * _squash)
 	# Basınca lastik sıkılır, bırakınca geri şişer
 	var squeeze := lerpf(_bulb.scale.x, 0.72 if tool == Tool.SERUM and _pressed else 1.0, 1.0 - exp(-14.0 * delta))
 	_bulb.scale = Vector3(squeeze, 1.0, 1.0)
@@ -502,9 +573,9 @@ func _roll(from: Vector2, delta: float) -> void:
 			var at := from.lerp(_shown, float(k) / steps)
 			var taken := drops.absorb(at, axis, STONE)
 			if taken > 0.0:
-				if not _before_roll.is_empty():
-					_remember(_before_roll)
-					_before_roll = {}
+				if not _before.is_empty():
+					_remember(_before)
+					_before = {}
 				_serum_left = minf(_serum_left + taken * SERUM_REACH, 3.0)
 			if _serum_left > 0.0:
 				moisture.spread(at, axis, STONE, clampf(_serum_left / 0.4, 0.35, 1.0))

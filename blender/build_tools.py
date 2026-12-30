@@ -151,6 +151,78 @@ bm.faces.new(rings[-1])
 add("Uc", bm, SILICONE, jelly)
 handle(jelly, -0.215, 1.25, 0.034)
 
+# ---------------------------------------------------------------- kil fırçası: yassı, yumuşak kıllar
+clay = tool("kil")
+rng = np.random.default_rng(11)
+bm = bmesh.new()
+tone = bm.loops.layers.uv.new("UVMap")
+for _ in range(620):
+    x0, y0 = rng.uniform(-1, 1), rng.uniform(-1, 1)
+    x0, y0 = x0 * 0.050, y0 * 0.017 * math.sqrt(1 - 0.8 * x0 * x0)
+    spread, length = rng.uniform(1.55, 1.75), 0.105 - 7.0 * x0 * x0 + rng.uniform(-0.010, 0.006)
+    shade, prev = rng.uniform(0, 1), None
+    for k, t in enumerate((0.0, 0.35, 0.7, 1.0)):
+        w_ = 0.0026 * (1 - 0.75 * t ** 3)
+        cx = x0 * (1 + (spread - 1) * math.sin(t * math.pi / 2))
+        cy, cz = y0 * (1 - 0.55 * t * t), -0.115 + (length + 0.115) * t
+        ring_ = [bm.verts.new((cx + w_ * math.cos(a), cy + w_ * math.sin(a), cz)) for a in (0.5, 2.6, 4.7)]
+        if prev:
+            for i in range(3):
+                f = bm.faces.new((prev[i], prev[(i + 1) % 3], ring_[(i + 1) % 3], ring_[i]))
+                for loop, tt in zip(f.loops, (k - 1, k - 1, k, k)):
+                    loop[tone].uv = (shade, tt / 3)
+        prev = ring_
+    bm.faces.new(prev)
+
+
+def painted(name, rgb, rough):
+    """numpy görüntüsünü malzemeye bağlar; görüntü GLB içine gömülür."""
+    h, w = rgb.shape[:2]
+    img = bpy.data.images.new(name, w, h)
+    img.pixels.foreach_set(np.dstack([rgb, np.ones((h, w))]).astype(np.float32).ravel())
+    img.pack()
+    m = mat(name, (1, 1, 1), rough=rough)
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    m.node_tree.links.new(tex.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+hair = np.linspace(0, 1, 64)[:, None, None] ** 1.5        # dipten uca açılır
+hair = np.array([0.36, 0.22, 0.14]) * (1 - hair) + np.array([0.86, 0.74, 0.60]) * hair
+hair = hair * (0.78 + 0.30 * rng.uniform(0, 1, 64))[None, :, None]
+add("Killar", bm, painted("Kil_Tuyu", np.clip(hair, 0, 1), 0.6), clay)
+lathe("Yuksuk", [(0.050, -0.100), (0.052, -0.104), (0.050, -0.15), (0.034, -0.225), (0.030, -0.24)], STEEL, clay, (1.08, 0.50))
+handle(clay, -0.215, 1.25, 0.034)
+
+# ---------------------------------------------------------------- sünger
+sponge = tool("sunger")
+w = 512
+yy, xx = np.meshgrid(np.arange(w) / w, np.arange(w) / w, indexing="ij")
+holes = np.zeros((w, w))
+for _ in range(900):
+    cx, cy, rad = rng.uniform(0, 1), rng.uniform(0, 1), 0.003 + 0.013 * rng.uniform(0, 1) ** 3
+    x0, x1, y0, y1 = [int(np.clip(v * w, 0, w)) for v in (cx - 2 * rad, cx + 2 * rad, cy - 2 * rad, cy + 2 * rad)]
+    d = np.hypot((xx[y0:y1, x0:x1] - cx) * rng.uniform(0.7, 1.2), yy[y0:y1, x0:x1] - cy) / rad
+    holes[y0:y1, x0:x1] = np.maximum(holes[y0:y1, x0:x1], np.clip(1.6 - 1.6 * d, 0, 1))
+foam = np.array([0.93, 0.78, 0.56]) * (0.95 + 0.05 * rng.uniform(-1, 1, (w, w)))[..., None]
+foam = foam * (1 - 0.62 * holes[..., None]) + np.array([0.45, 0.28, 0.14]) * 0.30 * holes[..., None]
+bm = bmesh.new()
+bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
+uv = bm.loops.layers.uv.new("UVMap")
+for v in bm.verts:
+    d = v.co.copy()
+    # Hafif damla biçimli, yastık gibi yuvarlak
+    px, pz = math.copysign(abs(d.x) ** 0.85, d.x), math.copysign(abs(d.z) ** 0.85, d.z)
+    u_, v_ = int(np.clip((px * 0.46 + 0.5) * w, 0, w - 1)), int(np.clip((pz * 0.46 + 0.5) * w, 0, w - 1))
+    dip = 1 - 0.05 * holes[v_, u_]
+    v.co = (px * 0.150 * (1 - 0.10 * pz) * dip, d.y * 0.062 * dip, pz * 0.165 * dip)
+for f in bm.faces:
+    for loop in f.loops:
+        c = loop.vert.co
+        loop[uv].uv = (c.x / 0.165 * 0.46 + 0.5, c.z / 0.175 * 0.46 + 0.5)
+add("Kopuk", bm, painted("Sunger", np.clip(foam, 0, 1), 0.9), sponge)
+
 # ---------------------------------------------------------------- yelpaze
 fan = tool("yelpaze")
 R, PLEATS = 0.33, 96
@@ -369,7 +441,7 @@ for name, major, minor, material in (("Cerceve", 0.300, 0.021, WHITE), ("IcHalka
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge}
 
 
 def tree(o):
@@ -427,8 +499,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -438,7 +510,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

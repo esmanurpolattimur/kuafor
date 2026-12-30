@@ -12,6 +12,7 @@ uniform float lids : hint_range(0.0, 1.0) = 0.0;   // 0 açık, 1 kapalı
 
 uniform sampler2D mask_map : filter_linear, repeat_disable, hint_default_black;  // R kalınlık, G kuruluk
 uniform bool jelly = false;
+uniform bool clay = false;
 uniform sampler2D tint_map : source_color, filter_linear, repeat_disable;   // jöle rengi, alfa ışıltı
 uniform vec4 fold = vec4(0.0);                      // kat çizgisi: nokta (xy) ve çekme yönü (zw)
 uniform bool detached = false;
@@ -54,6 +55,61 @@ vec3 jelly_look(vec3 skin, vec4 tint, vec3 n, float t, float dry, float wet, flo
 	c += vec3(0.16) * pow(lit, 16.0) * dry;
 	c += tint.rgb * rim * 0.30;
 	c += vec3(1.0, 0.95, 0.82) * glitter(p) * tint.a * 0.55;
+	return c;
+}
+
+// Kuruyan kilin çatlakları: xy en yakın çatlağa doğru yön, z ona uzaklık.
+vec3 crack(vec2 p) {
+	vec2 g = p * 14.0 + (vec2(vnoise(p * 60.0), vnoise(p * 60.0 + 17.0)) - 0.5) * 0.22;
+	vec2 cell = floor(g), f = fract(g), near = vec2(0.0);
+	float best = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 o = vec2(float(x), float(y));
+			vec2 r = o + 0.1 + 0.8 * vec2(hash21(cell + o + 3.0), hash21(cell + o + 47.0)) - f;
+			float d = dot(r, r);
+			if (d < best) {
+				best = d;
+				near = r;
+			}
+		}
+	}
+	vec3 found = vec3(0.0, 0.0, 8.0);
+	for (int y = -2; y <= 2; y++) {
+		for (int x = -2; x <= 2; x++) {
+			vec2 o = vec2(float(x), float(y));
+			vec2 r = o + 0.1 + 0.8 * vec2(hash21(cell + o + 3.0), hash21(cell + o + 47.0)) - f;
+			vec2 gap = r - near;
+			if (dot(gap, gap) > 0.0001) {
+				vec2 way = normalize(gap);
+				float d = dot(0.5 * (near + r), way);
+				if (d < found.z) {
+					found = vec3(way, d);
+				}
+			}
+		}
+	}
+	return found;
+}
+
+const vec3 CLAY_WET = vec3(0.235, 0.240, 0.185);
+const vec3 CLAY_DRY = vec3(0.555, 0.560, 0.465);
+
+// Kil: mat ve örtücü; ince yerinde cilt sezilir, kuruyunca açılıp çatlar.
+vec3 clay_look(vec3 skin, float t, float dry, float wet, float lit, float bristle, vec2 p) {
+	float light = 0.62 + 0.48 * lit;
+	vec3 c = mix(CLAY_WET, CLAY_DRY, dry) * light * (0.93 + 0.10 * bristle + 0.07 * vnoise(p * 190.0));
+	c += vec3(0.07) * wet * (1.0 - dry);
+	c = mix(skin * 0.55 + c * 0.45, c, smoothstep(0.50, 0.80, t + 0.10 * bristle));
+	float open = smoothstep(0.55, 1.0, dry);
+	if (open > 0.0) {
+		vec3 k = crack(p);
+		float width = 0.046 * open * (0.15 + 1.1 * vnoise(p * 6.0 + 9.0));
+		float line = smoothstep(width, width * 0.45, k.z);
+		// Pul kenarları hafif kalkık: ışığa bakan kenar parlar, öteki gölgelenir
+		c *= 1.0 + 0.13 * open * dot(k.xy, normalize(vec2(0.15, 1.0))) * smoothstep(width + 0.13, width, k.z);
+		c = mix(c, mix(skin * 0.55, CLAY_WET * 0.55, 0.45), line * 0.72);
+	}
 	return c;
 }
 
@@ -208,6 +264,13 @@ void fragment() {
 		float ragged = (vnoise(p * 60.0) - 0.5) * 0.10 + (vnoise(p * 150.0) - 0.5) * 0.05;
 		vec4 m = bicubic(mask_map, muv);
 		float t = m.r + ragged * m.r;
+		float bristle = 0.0;
+		if (clay) {
+			// Fırça ve sünger izi: burun çevresinde kavis çizen ince teller
+			vec2 b = vec2(length(p - vec2(0.0, 0.10)) * 75.0 + vnoise(p * 7.0) * 9.0, atan(p.y - 0.10, p.x) * 5.0);
+			bristle = vnoise(b) + 0.5 * vnoise(b * vec2(2.7, 1.0) + 40.0) - 0.75;
+			t += bristle * 0.20 * m.r * (1.0 - 0.6 * smoothstep(0.6, 1.0, m.r));
+		}
 		// Kaldırılan kısım artık ciltte değil.
 		float lifted = 0.0;
 		if (detached) {
@@ -225,6 +288,10 @@ void fragment() {
 		if (jelly) {
 			// Jel ışığı geçirir: gölgesi hafif ve kendi renginde
 			col *= mix(vec3(1.0), 0.80 + 0.20 * texture(tint_map, muv).rgb, shade * 0.8);
+		} else if (clay) {
+			// Eşiğin altında kalan sulu kil izi
+			float film = smoothstep(0.10, 0.5, t) * (0.40 + 0.35 * bristle) * (1.0 - cover);
+			col = mix(col, mix(CLAY_WET, CLAY_DRY, 0.35 + 0.4 * m.g), clamp(film, 0.0, 0.6));
 		} else {
 			col *= 1.0 - 0.38 * shade;
 		}
@@ -255,6 +322,9 @@ void fragment() {
 			vec3 look = mix(wet_c, max(dry_c, vec3(0.0)), dry);
 			if (jelly) {
 				look = jelly_look(col, texture(tint_map, muv), n, t, dry, wet, rim, lit, p);
+			}
+			if (clay) {
+				look = clay_look(col, t, dry, wet, lit, bristle, p);
 			}
 			col = mix(col, look, cover);
 		}

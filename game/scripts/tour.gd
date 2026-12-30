@@ -36,12 +36,13 @@ func run() -> void:
 	await _care("burun", NOSE, 1)
 	await _care("geniş", WIDE, 2)
 	await _care("jöle", NOSE, 1, Treatment.Tool.JELLY)
+	await _clay()
 	await _serum()
 	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
 	get_tree().quit(1 if _failed else 0)
 
 
-func _care(label: String, path: Array[Vector2], round_no: int, product := Treatment.Tool.CHARCOAL) -> void:
+func _cover(label: String, path: Array[Vector2], round_no: int, product: Treatment.Tool) -> void:
 	await _pick(product)
 	await _click(_hud._pot.get_global_rect().get_center())
 	_start()
@@ -69,6 +70,28 @@ func _care(label: String, path: Array[Vector2], round_no: int, product := Treatm
 	await _release(from)
 	_report(label + " kurutma")
 	_check(_t.mask.dry_fraction() >= Treatment.READY, "maske kurudu (%.1f sn)" % ((Time.get_ticks_msec() - began) / 1000.0))
+
+
+## Kil: sür, kurut, süngerle sil.
+func _clay() -> void:
+	await _cover("kil", WIDE, 2, Treatment.Tool.CLAY)
+	await _pick(Treatment.Tool.SPONGE)
+	_start()
+	for pass_no in 6:
+		await _press(WIDE[0])
+		for i in WIDE.size() - 1:
+			await _glide(WIDE[i], WIDE[i + 1], WIDE[i].distance_to(WIDE[i + 1]) / 3.0)
+			if pass_no == 0 and i == 4:
+				await _shot("5_silme")
+		await _release(WIDE[-1])
+		if _t.mask.is_empty():
+			break
+	_report("kil silme")
+	_check(_t.mask.is_empty(), "sünger kili sildi")
+
+
+func _care(label: String, path: Array[Vector2], round_no: int, product := Treatment.Tool.CHARCOAL) -> void:
+	await _cover(label, path, round_no, product)
 
 	var expected := _t.pores.under(_t.mask).size()
 	await _pick(Treatment.Tool.PEEL)

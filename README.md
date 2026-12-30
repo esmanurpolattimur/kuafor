@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Diğer ürünler, ses, menüler ve sonuç ekranı henüz yok.
+**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Diğer ürünler, ses, menüler ve sonuç ekranı henüz yok.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -11,6 +11,10 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 | Jöle | Jöle soyma | Renkler |
 |---|---|---|
 | ![Jöle maske](docs/gorseller/12_jole.png) | ![Jölenin esneyerek soyulması](docs/gorseller/13_jole_soyma.png) | ![Jöle renkleri](docs/gorseller/14_jole_renkler.png) |
+
+| Kil | Kuruyan kil | Sünger |
+|---|---|---|
+| ![Islak kil](docs/gorseller/15_kil.png) | ![Kuruyup çatlayan kil](docs/gorseller/16_kil_kuru.png) | ![Süngerle silme](docs/gorseller/17_sunger.png) |
 
 ## Çalıştırma
 
@@ -37,6 +41,7 @@ godot --headless --path game --script res://tests/test_inspection.gd
 godot --headless --path game --script res://tests/test_serum.gd
 godot --headless --path game --script res://tests/test_roller.gd
 godot --headless --path game --script res://tests/test_jelly.gd
+godot --headless --path game --script res://tests/test_clay.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):

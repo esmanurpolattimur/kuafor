@@ -63,7 +63,7 @@ func _initialize() -> void:
 	t.select(Treatment.Tool.CHARCOAL)
 	t.dip()
 	t.press(Vector2(0, 0.2))
-	check(not t._pressed and "önce yüzdeki maskeyi soy" in _hints, "jölenin üstüne kömür sürülmüyor")
+	check(not t._pressed and "önce maskeyi soy" in _hints, "jölenin üstüne kömür sürülmüyor")
 	t.undo()
 	check(t.mask.is_empty(), "jöle geri alınabiliyor")
 	line(Vector2(-0.1, 0.72), Vector2(0.1, 0.72))

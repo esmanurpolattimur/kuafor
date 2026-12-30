@@ -15,7 +15,7 @@ const DRY_ENOUGH := 0.85
 const FACE_Y: PackedFloat32Array = [-0.80, -0.72, -0.5, -0.3, 0.0, 0.35, 0.6, 0.78, 0.88, 0.93]
 const FACE_W: PackedFloat32Array = [0.0, 0.26, 0.48, 0.58, 0.64, 0.64, 0.57, 0.46, 0.28, 0.0]
 
-enum Kind { CHARCOAL, JELLY }
+enum Kind { CHARCOAL, JELLY, CLAY }
 
 var kind := Kind.CHARCOAL
 var texture: ImageTexture
@@ -226,6 +226,42 @@ func copy_texture() -> ImageTexture:
 
 func copy_tint() -> ImageTexture:
 	return ImageTexture.create_from_image(_tint_image())
+
+
+## Süngerin bir dokunuşu: kalınlığı azaltır. Kuru kil daha zor çıkar ve silindikçe yeniden ıslanır;
+## kurumuş kömür ve jöle silinmez, soyulur. Bir şey değiştiyse true döner.
+func wipe(p: Vector2, radius: float, amount: float) -> bool:
+	var box := _cells(Rect2(p, Vector2.ZERO).grow(radius))
+	var changed := false
+	for y in range(box.position.y, box.end.y):
+		var py := TOP_LEFT.y - (y + 0.5) * CELL - p.y
+		for x in range(box.position.x, box.end.x):
+			var i := y * N + x
+			if thick[i] <= 0.0 or (kind != Kind.CLAY and dry[i] > 0.5):
+				continue
+			var px := TOP_LEFT.x + (x + 0.5) * CELL - p.x
+			var cut := amount * smoothstep(1.0, 0.6, sqrt(px * px + py * py) / radius)
+			if cut <= 0.0:
+				continue
+			# Eşiğin altındaki ince film çabuk gider
+			thick[i] -= cut * (2.0 if thick[i] < EDGE else 1.0 - 0.45 * dry[i])
+			if thick[i] < 0.03:
+				thick[i] = 0.0
+			dry[i] = maxf(dry[i] - cut * 1.6, 0.0)
+			_bytes[i * 2] = int(thick[i] * 255.0)
+			_bytes[i * 2 + 1] = int(dry[i] * 255.0)
+			changed = true
+	if changed:
+		version += 1
+		_dirty = true
+	return changed
+
+
+func dryness_at(p: Vector2) -> float:
+	var c := plane_to_cell(p).round()
+	if c.x < 0 or c.y < 0 or c.x >= N or c.y >= N:
+		return 0.0
+	return dry[int(c.y) * N + int(c.x)]
 
 
 func is_empty() -> bool:

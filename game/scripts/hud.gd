@@ -9,11 +9,16 @@ const SLOT := Color("ddd6d0")
 const PANEL_WIDTH := 452.0
 const SLOT_STEP := 100.0          ## Yuva eni ve aralığı; panelde dört yuva görünür
 
+const PAGE := 4
+const CLAY := Color("a9b096")
+
 const TOOLS := [
 	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
 	[Treatment.Tool.JELLY, "jöle", "jole", "jöle maske", "Rengini seç, kaba batır ve sür. Yarı saydamdır; kuruyunca esneyerek soyulur."],
+	[Treatment.Tool.CLAY, "kil", "kil", "kil maskesi", "Fırçayı kaba batır ve sür. Kuruyunca rengi açılıp çatlar; soyulmaz, süngerle silinir."],
 	[Treatment.Tool.FAN, "yelpaze", "yelpaze", "el yelpazesi", "Hava önce kenarlardan girer. Parlaklık kaybolunca maske hazırdır."],
 	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
+	[Treatment.Tool.SPONGE, "sünger", "sunger", "nemli sünger", "Kili birkaç geçişte siler. Islak maskeyi ve fazla serumu da alır; kuruyan kömür ve jöle soyulur."],
 	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
 	[Treatment.Tool.ROLLER, "rulo", "rulo", "yüz rulosu", "Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır."],
 ]
@@ -95,7 +100,8 @@ func _on_tool(tool: Treatment.Tool) -> void:
 	_pot.visible = treatment.paints()
 	_size_box.visible = treatment.paints()
 	_color_box.visible = tool == Treatment.Tool.JELLY
-	_gel.visible = tool == Treatment.Tool.JELLY
+	_gel.visible = tool in [Treatment.Tool.JELLY, Treatment.Tool.CLAY]
+	_pot.tooltip_text = "fırçayı batır" if tool == Treatment.Tool.CLAY else "spatulayı batır"
 	_on_options()
 
 
@@ -105,7 +111,7 @@ func _on_options() -> void:
 	for i in _sizes.size():
 		_sizes[i].set_pressed_no_signal(i == treatment.brush_size)
 	_color_name.text = Jelly.COLORS[treatment.jelly_color][0]
-	_gel.modulate = Jelly.COLORS[treatment.jelly_color][1]
+	_gel.modulate = CLAY if treatment.tool == Treatment.Tool.CLAY else Jelly.COLORS[treatment.jelly_color][1]
 
 
 func _on_history(can_undo: bool, can_redo: bool) -> void:
@@ -229,7 +235,7 @@ func _gap(height: float) -> Control:
 
 
 func _slide(direction: int) -> void:
-	var goal := (roundf(_shelf.scroll_horizontal / SLOT_STEP) + direction) * SLOT_STEP
+	var goal := (roundf(_shelf.scroll_horizontal / SLOT_STEP) + direction * PAGE) * SLOT_STEP
 	create_tween().tween_property(_shelf, "scroll_horizontal", int(goal), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 

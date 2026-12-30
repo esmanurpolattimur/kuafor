@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske çalışıyor.
+- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı ile jöle maske, kil maskesi ve sünger çalışıyor.
 
 Etiketler:
 
@@ -96,7 +96,7 @@ Videoda yalnızca adları ve simgeleri var; davranışları öneridir. **[T]**
 |---|---|
 | jelly | Yarı saydam renkli maske. Aynı kuruma/soyma sistemi, daha esnek soyma. Renkler: rose petal, blue iris, honey…, matcha cream, pearl milk, strawberry…, taçlı bir renk |
 | clay | Fırçayla sürülen mat kil. Kuruyunca açılır ve çatlar, süngerle silinir |
-| sponge | Kil, kalıntı ve fazla ürünü siler |
+| sponge | Kili birkaç geçişte siler (kuru kil daha zor çıkar). Islak kömür ve jöleyi, serum damlalarını da alır; kurumuş kömür ve jöle silinmez, soyulur |
 
 "1 2 3 4" seçicisinin işlevi videodan anlaşılmıyor. Fırça boyutu olarak uygulanacak. **[T]**
 
