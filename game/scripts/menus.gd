@@ -114,6 +114,10 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	_step("maske soyuldu", done.peel, "%d kez" % done.peel)
 	_step("kil maskesi sürülüp silindi", done.clay, "%d kez" % done.clay)
 	_step("serum ciltte yedirildi", done.serum, "")
+	var hairs := care.brows.plucked()
+	_step("taşan kaş tüyleri alındı", hairs, "%d / %d" % [hairs, care.brows.total()])
+	var lashes := care.lashes.count()
+	_step("ipek kirpik takıldı", lashes, "%d demet" % lashes)
 	_time.text = "süre  %d dk %02d sn" % [int(seconds) / 60, int(seconds) % 60]
 	if not care.mask.is_empty():
 		_time.text += "\nyüzde hâlâ maske var; bakıma dönüp temizleyebilirsin"
@@ -135,7 +139,7 @@ func _build_main() -> void:
 	page.add_child(column)
 	var title := Hud._label("atelier", 104, Hud.INK)
 	column.add_child(title)
-	column.add_child(Hud._label("sakin bir cilt bakımı stüdyosu", 24, Hud.INK_SOFT.darkened(0.25)))
+	column.add_child(Hud._label("sakin bir güzellik stüdyosu", 24, Hud.INK_SOFT.darkened(0.25)))
 	column.add_child(Hud._gap(34))
 	_first[Screen.MAIN] = _button(column, "bakıma başla", start_pressed.emit, true)
 	_button(column, "ayarlar", open_settings)

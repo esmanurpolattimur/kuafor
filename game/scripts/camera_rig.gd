@@ -76,6 +76,13 @@ func pan_pixels(relative: Vector2) -> void:
 	_clamp_center()
 
 
+## Bir bölgeye yakınlaşır; sağdaki panel için yer bırakır.
+func focus(where: Vector2, factor: float) -> void:
+	zoom = clampf(factor, MIN_ZOOM, MAX_ZOOM)
+	center = where + Vector2(home.x / zoom, 0.0)
+	_clamp_center()
+
+
 func reset_view(instant := false) -> void:
 	zoom = MIN_ZOOM
 	center = home

@@ -24,6 +24,10 @@ uniform int drop_count = 0;
 uniform vec4 roller = vec4(0.0);                     // xy: yer, z: taşın açısı, w: basınç
 uniform sampler2D moist_map : filter_linear, repeat_disable, hint_default_black;
 
+uniform vec2 pads = vec2(0.0);                        // göz pedleri: sol ve sağ, 0..1
+uniform vec4 spots[12];                              // alınan tüylerin yerindeki pembelik: xy yer, z tazelik
+uniform int spot_count = 0;
+
 const float FRAME = 3.5;
 const vec2 EYE = vec2(0.329, 0.38);
 // build_head.py çıktısı: dışa doğru -18..18 mm, 3 mm aralıkla kapak çizgisi (mm)
@@ -227,6 +231,36 @@ void fragment() {
 		}
 	}
 	vec3 col = with_eyelids(base, uv, p);
+
+	for (int i = 0; i < spot_count; i++) {
+		vec2 v = p - spots[i].xy;
+		float r = dot(v, v) / 0.00022;
+		if (r < 6.0) {
+			col = mix(col, col * vec3(1.02, 0.66, 0.62), 0.60 * spots[i].z * exp(-r));
+			col *= 1.0 - 0.45 * spots[i].z * smoothstep(0.0025, 0.0012, length(v));
+		}
+	}
+
+	// Göz pedi: kapalı kirpiklerin altında duran hilal jel; doğal kirpikler üstünde kalır
+	float pad_on = p.x < 0.0 ? pads.x : pads.y;
+	if (pad_on > 0.0 && abs(abs(p.x) - EYE.x - 0.012) < 0.23 && abs(p.y - 0.27) < 0.14) {
+		vec2 d = vec2(abs(p.x) - EYE.x, p.y - EYE.y + (1.0 - pad_on) * 0.05);
+		float top = -0.0425 + 1.05 * (d.x - 0.012) * (d.x - 0.012);
+		float wide = (d.x - 0.012) / 0.195;
+		float depth = 0.118 * sqrt(max(1.0 - wide * wide, 0.0));
+		float from_top = top - d.y;
+		float inner = min(from_top, (depth - from_top) * 0.9);
+		float body = smoothstep(-pixel, pixel, inner) * step(abs(wide), 0.999);
+		float under = smoothstep(-0.016, 0.004, inner + 0.004) * (1.0 - body) * smoothstep(1.0, 0.86, abs(wide));
+		float lash = smoothstep(0.20, 0.07, dot(col, vec3(0.333))) * smoothstep(0.045, 0.030, from_top);
+		float rise = smoothstep(0.0, 0.022, inner);
+		vec3 gel = vec3(0.70, 0.60, 0.58) * (0.80 + 0.20 * rise) + 0.05 * vnoise(p * 60.0);
+		// Üst kenarda ince ışık, yüzeyde yumuşak kutu yansıması
+		gel += vec3(0.30) * smoothstep(0.004, 0.010, inner) * smoothstep(0.020, 0.010, inner) * smoothstep(0.03, 0.0, from_top);
+		gel += vec3(0.16) * smoothstep(0.022, 0.006, abs(from_top - 0.045 - 0.10 * wide * wide)) * smoothstep(0.75, 0.35, abs(wide + 0.15));
+		col *= 1.0 - 0.30 * under * pad_on;
+		col = mix(col, mix(gel, col, 0.10), body * pad_on * (1.0 - lash));
+	}
 
 	// Yedirilmiş serum: cilt biraz doygunlaşır, kabartısı ışık alır
 	vec2 wuv = mask_uv(p);

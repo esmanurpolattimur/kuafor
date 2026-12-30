@@ -123,7 +123,8 @@ func finish() -> void:
 	treatment.select(Treatment.Tool.NONE)
 	if treatment.busy:            # Elde kopmuş parça vardı; önce tepsiye gitsin
 		return
-	treatment.advance(0.001)
+	treatment.lashes.wrap_up()
+	treatment.advance(1.0)                    # Pedler ve kapanan çizgiler yerine otursun
 	state = State.RESULT
 	hud.visible = false
 	await _photo(_after)

@@ -20,6 +20,11 @@
 [ext_resource type="PackedScene" path="res://assets/models/jole.glb" id="19"]
 [ext_resource type="PackedScene" path="res://assets/models/kil.glb" id="20"]
 [ext_resource type="PackedScene" path="res://assets/models/sunger.glb" id="21"]
+[ext_resource type="PackedScene" path="res://assets/models/tarak.glb" id="22"]
+[ext_resource type="PackedScene" path="res://assets/models/kirpik.glb" id="23"]
+[ext_resource type="PackedScene" path="res://assets/models/ped.glb" id="24"]
+[ext_resource type="Script" path="res://scripts/brows.gd" id="25"]
+[ext_resource type="Script" path="res://scripts/lashes.gd" id="26"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.95, 0.95, 0.94, 1)
@@ -88,7 +93,7 @@ cast_shadow = 0
 [node name="Camera" type="Camera3D" parent="."]
 script = ExtResource("1")
 
-[node name="Treatment" type="Node3D" parent="." node_paths=PackedStringArray("camera", "character", "peel_quad", "spatula", "jelly_spatula", "clay_brush", "sponge", "fan", "tweezers", "dropper", "roller")]
+[node name="Treatment" type="Node3D" parent="." node_paths=PackedStringArray("camera", "character", "peel_quad", "spatula", "jelly_spatula", "clay_brush", "sponge", "comb_brush", "picker", "eye_pad", "brows", "lashes", "fan", "tweezers", "dropper", "roller")]
 script = ExtResource("11")
 camera = NodePath("../Camera")
 character = NodePath("../Character")
@@ -97,6 +102,11 @@ spatula = NodePath("Spatula")
 jelly_spatula = NodePath("JellySpatula")
 clay_brush = NodePath("ClayBrush")
 sponge = NodePath("Sponge")
+comb_brush = NodePath("CombBrush")
+picker = NodePath("Picker")
+eye_pad = NodePath("EyePad")
+brows = NodePath("Brows")
+lashes = NodePath("Lashes")
 fan = NodePath("Fan")
 tweezers = NodePath("Tweezers")
 dropper = NodePath("Dropper")
@@ -109,6 +119,18 @@ roller = NodePath("Roller")
 [node name="ClayBrush" parent="Treatment" instance=ExtResource("20")]
 
 [node name="Sponge" parent="Treatment" instance=ExtResource("21")]
+
+[node name="CombBrush" parent="Treatment" instance=ExtResource("22")]
+
+[node name="Picker" parent="Treatment" instance=ExtResource("23")]
+
+[node name="EyePad" parent="Treatment" instance=ExtResource("24")]
+
+[node name="Brows" type="Node3D" parent="Treatment"]
+script = ExtResource("25")
+
+[node name="Lashes" type="Node3D" parent="Treatment"]
+script = ExtResource("26")
 
 [node name="Fan" parent="Treatment" instance=ExtResource("14")]
 

@@ -151,3 +151,8 @@ for side in (0, 1):
         x += (0.20 if (f > 700) == bool(side) else 0.13) * np.sin(2 * np.pi * round(f * LONG) / LONG * t) * np.exp(-age / 1.4) * np.minimum(age / 0.02, 1)
     sides.append(x)
 save("ortam", np.stack(sides, 1), sr=ASR, rms=-27)
+
+# ------------------------------------------------------------ kaş ve kirpik
+save("cek", mix(0.10, (0, 1.0, chirp(1700, 700, 0.03, 0.006)), (0, 0.45, puff(0.03, 1800, 6500, 0.003)), (0.004, 0.5, chirp(300, 180, 0.05, 0.012))), peak=-15)
+save("yapis", mix(0.12, (0, 1.0, chirp(520, 760, 0.05, 0.014)), (0, 0.12, puff(0.04, 1500, 5000, 0.006))), peak=-19)
+save("ped", mix(0.22, (0, 1.0, chirp(210, 130, 0.12, 0.035)), (0, 0.25, puff(0.12, 300, 2200, 0.025))), peak=-15)

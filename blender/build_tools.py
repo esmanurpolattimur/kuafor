@@ -358,6 +358,79 @@ o.data.materials.append(STEEL)
 o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 handle(roller, -0.190, 1.05, 0.036)
 
+# ---------------------------------------------------------------- kaş/kirpik fırçası: burgulu telde sarmal kıllar
+comb = tool("tarak")
+rng = np.random.default_rng(23)
+bm = bmesh.new()
+TURNS, PER = 15, 30
+for i in range(TURNS * PER):
+    t = i / (TURNS * PER)
+    z, a = 0.115 - 0.225 * t, 2 * math.pi * TURNS * t
+    reach = 0.041 * min(1.0, 0.45 + 5 * t, 0.70 + 3.5 * (1 - t)) * rng.uniform(0.92, 1.04)
+    for turn in (0.0, math.pi):
+        c, s_ = math.cos(a + turn), math.sin(a + turn)
+        w_ = 0.0013
+        root_ = [bm.verts.new((0.004 * c + w_ * u * s_, 0.004 * s_ - w_ * u * c, z + w_ * v)) for u, v in ((-1, -1), (1, -1), (0, 1.4))]
+        tip = bm.verts.new((reach * c, reach * s_, z + rng.uniform(-0.002, 0.002)))
+        for k in range(3):
+            bm.faces.new((root_[k], root_[(k + 1) % 3], tip))
+add("Killar", bm, mat("FircaKili", (0.10, 0.085, 0.08), rough=0.5), comb, smooth=False)
+lathe("Tel", [(0.002, 0.120), (0.005, 0.114), (0.005, -0.20)], STEEL, comb, seg=12)
+handle(comb, -0.150, 1.05, 0.024)
+
+# ---------------------------------------------------------------- kirpik cımbızı: ince, ucu kıvrık
+picker = tool("kirpik")
+for side in (-1, 1):
+    bm = bmesh.new()
+    prev = None
+    #               z     eksen   uzaklık  en     kalınlık
+    for z, mid, off, w, d in [(0.0, 0.0, 0.0015, 0.0025, 0.0025), (-0.035, -0.020, 0.003, 0.004, 0.003),
+                              (-0.085, -0.036, 0.005, 0.006, 0.004), (-0.16, -0.043, 0.010, 0.009, 0.005),
+                              (-0.40, -0.040, 0.022, 0.015, 0.006), (-0.75, -0.030, 0.030, 0.019, 0.007),
+                              (-1.05, -0.022, 0.018, 0.018, 0.007), (-1.24, -0.020, 0.006, 0.013, 0.006)]:
+        x = mid + side * off
+        ring_ = [bm.verts.new(v) for v in ((x - d, -w, z), (x + d, -w, z), (x + d, w, z), (x - d, w, z))]
+        if prev:
+            for i in range(4):
+                bm.faces.new((prev[i], prev[(i + 1) % 4], ring_[(i + 1) % 4], ring_[i]))
+        else:
+            bm.faces.new(ring_)
+        prev = ring_
+    bm.faces.new(prev)
+    o = add("Kol", bm, mat("RoseCelik", (0.80, 0.58, 0.50), metal=1.0, rough=0.26), picker)
+    bv = o.modifiers.new("Pah", "BEVEL")
+    bv.width, bv.segments = 0.0014, 2
+
+# ---------------------------------------------------------------- göz pedi: hilal biçimli jel
+pad = tool("ped")
+bm = bmesh.new()
+rows = []
+for k in range(0, 13):
+    edge = k / 12                                         # 0 orta, 1 kenar
+    row = []
+    for i in range(72):
+        a = 2 * math.pi * i / 72
+        x, v = math.cos(a) * edge, math.sin(a) * edge
+        top, low = 0.030 + 0.030 * x * x, -0.085 * math.sqrt(max(1 - 0.9 * x * x, 0))
+        z = (top * v if v > 0 else -low * v) + 0.010
+        row.append(bm.verts.new((0.195 * x, -0.012 * math.sqrt(max(1 - edge ** 6, 0)), z)))
+    rows.append(row)
+for a, b in zip(rows, rows[1:]):
+    for i in range(72):
+        bm.faces.new((a[i], b[i], b[(i + 1) % 72], a[(i + 1) % 72]))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+add("Jel", bm, mat("PedJeli", (0.86, 0.80, 0.79), rough=0.42, coat=0.4), pad)
+
+# ---------------------------------------------------------------- tutkal: yeşim taş üstünde siyah damla (üstten)
+glue = tool("tutkal")
+lathe("Tas", [(0.02, -0.02), (0.24, -0.02), (0.275, 0.0), (0.262, 0.030), (0.235, 0.038), (0.02, 0.038)], jade(), glue, seg=72)
+glue.children[0].rotation_euler = (math.pi / 2, 0, 0)
+bm = bmesh.new()
+bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
+for v in bm.verts:
+    v.co = (v.co.x * 0.105 * (1 + 0.05 * math.sin(3 * math.atan2(v.co.z, v.co.x))), -0.035 + v.co.y * 0.045, v.co.z * 0.098)
+add("Damla", bm, GOO, glue)
+
 # ---------------------------------------------------------------- maske kabı (üstten)
 pot = tool("kap")
 bpy.ops.mesh.primitive_torus_add(major_radius=0.27, minor_radius=0.030, major_segments=64, minor_segments=16,
@@ -441,7 +514,7 @@ for name, major, minor, material in (("Cerceve", 0.300, 0.021, WHITE), ("IcHalka
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue}
 
 
 def tree(o):
@@ -479,7 +552,7 @@ r.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Standard"
 
 # Elde tutulmayan parçalar yalnızca görüntü olarak kullanılır: çözünürlük ve kadraj genişliği
-FLAT = {"kap": (360, 360, 0.64), "kap_jole": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70)}
+FLAT = {"kap": (360, 360, 0.64), "kap_jole": (360, 360, 0.64), "tutkal": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70)}
 for sub in ("models", "icons"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 for name, root in tools.items():
@@ -499,8 +572,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -510,7 +583,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

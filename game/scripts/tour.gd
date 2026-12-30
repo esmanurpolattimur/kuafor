@@ -56,6 +56,8 @@ func run() -> void:
 	await _care("jöle", NOSE, 1, Treatment.Tool.JELLY)
 	await _clay()
 	await _serum()
+	await _brows()
+	await _lashes()
 	await _screens()
 	DirAccess.remove_absolute(Settings.path)
 	_check(_loudest > -40.0 and _loudest < -0.5, "ses çıkıyor, patlamıyor (en yüksek %.1f dB)" % _loudest)
@@ -64,6 +66,95 @@ func run() -> void:
 	await _wait(2.0)
 	print("TUR [HATA] çıkış düğmesi oyunu kapatmadı")
 	get_tree().quit(1)
+
+
+func _tab(index: int) -> void:
+	await _click(_hud._tabs[index].get_global_rect().get_center())
+	await _wait(1.0)
+	_check(_t.section == index, "sekme: " + Hud.SECTIONS[index])
+
+
+## Kaş: tara, bütün taşan tüyleri çek.
+func _brows() -> void:
+	await _tab(1)
+	await _pick(Treatment.Tool.BRUSH)
+	_start()
+	for side: float in [-1.0, 1.0]:
+		await _press(Vector2(0.02 * side, 0.58))
+		for i in 10:
+			var x := 0.02 + 0.055 * i
+			await _glide(Vector2(x * side, 0.56), Vector2((x + 0.03) * side, 0.69), 0.09)
+			await _glide(Vector2((x + 0.03) * side, 0.69), Vector2((x + 0.055) * side, 0.56), 0.06)
+		await _release(Vector2(0.57 * side, 0.56))
+	_report("kaş tarama")
+	await _pick(Treatment.Tool.PLUCK)
+	_start()
+	for i in _t.brows.total():
+		if _t.brows._gone[i] == 1:
+			continue
+		var c := _t.brows.curve(i)
+		var way := (c[6] - c[0]).normalized()
+		await _press(c[4])
+		await _glide(c[4], c[4] + way * 0.09, 0.08)
+		if i == 24:
+			await _shot("7_kas")
+		await _release(c[4] + way * 0.09)
+	_report("kaş alma")
+	_check(_t.brows.plucked() == _t.brows.total(), "bütün taşan tüyler alındı (%d / %d)" % [_t.brows.plucked(), _t.brows.total()])
+
+
+## Kirpik: ped, demetler, kurutma, tarama, pedleri çıkarma, gözleri açma.
+func _lashes() -> void:
+	await _tab(2)
+	await _pick(Treatment.Tool.PAD)
+	for side: float in [-1.0, 1.0]:
+		await _click(_px(Vector2(0.33 * side, 0.30)))
+	_check(_t.lashes.pads == ([true, true] as Array[bool]), "pedler yerleşti")
+	await _pick(Treatment.Tool.LASH)
+	await _click(_hud._lengths[2].get_global_rect().get_center())
+	_start()
+	for turn in 40:
+		var from := _t.lashes._size.find(-1)
+		if from < 0:
+			break
+		if _t.lashes.glue == 0:
+			await _click(_hud._pot.get_global_rect().get_center())
+		var last := mini(from + 7, (from / Lashes.PER_EYE + 1) * Lashes.PER_EYE - 1)
+		await _press(Lashes.root_at(from, 1.0))
+		for slot in range(from, last):
+			await _glide(Lashes.root_at(slot, 1.0), Lashes.root_at(slot + 1, 1.0), 0.05)
+		await _release(Lashes.root_at(last, 1.0))
+	_report("kirpik takma")
+	_check(_t.lashes.count() == Lashes.PER_EYE * 2, "ipek kirpikler takıldı (%d)" % _t.lashes.count())
+	await _shot("7_kirpik")
+	await _pick(Treatment.Tool.FAN)
+	_start()
+	await _press(Vector2(0, 0.35))
+	var began := Time.get_ticks_msec()
+	while _t.lashes.is_wet() and Time.get_ticks_msec() - began < 15000:
+		var s := (Time.get_ticks_msec() - began) / 1000.0
+		await _move(Vector2(0.33 * sin(s * 2.0), 0.35) + Vector2(0.10, 0.12) * sin(s * TAU / 0.4))
+	await _release(Vector2(0, 0.35))
+	_report("kirpik kurutma")
+	_check(not _t.lashes.is_wet(), "tutkal kurudu")
+	await _pick(Treatment.Tool.BRUSH)
+	for pass_no in 4:
+		for side: float in [-1.0, 1.0]:
+			await _press(Vector2(0.18 * side, 0.32))
+			await _glide(Vector2(0.18 * side, 0.32), Vector2(0.50 * side, 0.33), 0.4)
+			await _release(Vector2(0.50 * side, 0.33))
+	_check(_t.lashes.is_tidy(), "kirpikler tarandı")
+	await _pick(Treatment.Tool.PAD)
+	for side: float in [-1.0, 1.0]:
+		await _click(_px(Vector2(0.33 * side, 0.30)))
+	await _click(_hud._eye_button.get_global_rect().get_center())
+	await _wait(0.8)
+	_check(not _t.character.eyes_closed, "gözler açıldı")
+	await _pick(Treatment.Tool.BRUSH)
+	await _click(_hud._eye_button.get_global_rect().get_center())
+	await _wait(0.8)
+	await _shot("7_sonuc")
+	await _tab(0)
 
 
 ## Duraklat, sonuç, ana menü.

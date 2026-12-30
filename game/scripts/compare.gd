@@ -16,6 +16,7 @@ var split := 0.5:
 var _before: Texture2D
 var _after: Texture2D
 var _points := PackedVector2Array()
+var _strays: Array[PackedVector2Array] = []   ## Bakımdan önceki taşan kaş tüyleri
 var _left := PackedInt32Array()       ## Her gözenek için: 0 temizlendi, 1 duruyor, -1 maske sürülemeyen yerde
 
 
@@ -32,6 +33,13 @@ func show_photos(before: Texture2D, after: Texture2D, care: Treatment) -> void:
 	_left.resize(_points.size())
 	for i in _points.size():
 		_left[i] = 0 if care.pores.cleaned.has(i) else (1 if care.mask.reachable(_points[i]) else -1)
+	_strays.clear()
+	if care.brows.opened:
+		for i in care.brows.total():
+			var c := PackedVector2Array()
+			for p in care.brows.curve(i, true):
+				c.append(to_pixel(p))
+			_strays.append(c)
 	queue_redraw()
 
 
@@ -65,6 +73,9 @@ func _draw() -> void:
 		var at := to_pixel(_points[i])
 		if at.x < x or _left[i] == 1:
 			draw_circle(at, 2.1, DOT, true, -1.0, true)
+	for c in _strays:
+		if c[6].x < x:
+			draw_polyline(c, Color(Brows.HAIR, 0.8), 1.1, true)
 	draw_line(Vector2(x, 0), Vector2(x, size.y), Color.WHITE, 3.0)
 	var c := Vector2(x, size.y * 0.80)
 	draw_circle(c, 25.0, Color(0, 0, 0, 0.14), true, -1.0, true)

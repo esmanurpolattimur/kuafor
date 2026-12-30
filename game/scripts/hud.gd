@@ -19,12 +19,34 @@ const TOOLS := [
 	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
 	[Treatment.Tool.JELLY, "jöle", "jole", "jöle maske", "Rengini seç, kaba batır ve sür. Yarı saydamdır; kuruyunca esneyerek soyulur."],
 	[Treatment.Tool.CLAY, "kil", "kil", "kil maskesi", "Fırçayı kaba batır ve sür. Kuruyunca rengi açılıp çatlar; soyulmaz, süngerle silinir."],
+	[Treatment.Tool.PAD, "göz pedi", "ped", "göz pedi", "İki gözün altına birer ped yerleştir. Alt kirpikleri ayırır; işin bitince üstüne dokunup çıkar."],
+	[Treatment.Tool.LASH, "ipek", "kirpik", "ipek kirpik", "Boyunu seç, demeti tutkala batır ve kirpik dibine yerleştir. Çizgi boyunca sürüklersen sıra sıra yapışır."],
 	[Treatment.Tool.FAN, "yelpaze", "yelpaze", "el yelpazesi", "Hava önce kenarlardan girer. Parlaklık kaybolunca maske hazırdır."],
 	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
 	[Treatment.Tool.SPONGE, "sünger", "sunger", "nemli sünger", "Kili birkaç geçişte siler. Islak maskeyi ve fazla serumu da alır; kuruyan kömür ve jöle soyulur."],
 	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
+	[Treatment.Tool.BRUSH, "fırça", "tarak", "kaş fırçası", "Kaşları yukarı doğru tara; çizgiden taşan tüyler ayağa kalkar."],
+	[Treatment.Tool.PLUCK, "cımbız", "cimbiz", "kaş cımbızı", "Beyaz çizginin dışındaki tüyü tut ve çıktığı yöne doğru çek. Kaşın kendi şekli korunur."],
 	[Treatment.Tool.ROLLER, "rulo", "rulo", "yüz rulosu", "Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır."],
 ]
+
+const SECTIONS := ["cilt", "kaş", "kirpik"]
+const ON_SHELF := [
+	[Treatment.Tool.CHARCOAL, Treatment.Tool.JELLY, Treatment.Tool.CLAY, Treatment.Tool.FAN, Treatment.Tool.PEEL,
+		Treatment.Tool.SPONGE, Treatment.Tool.SERUM, Treatment.Tool.ROLLER],
+	[Treatment.Tool.BRUSH, Treatment.Tool.PLUCK],
+	[Treatment.Tool.PAD, Treatment.Tool.LASH, Treatment.Tool.FAN, Treatment.Tool.BRUSH],
+]
+const WELCOME := [
+	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.",
+	"Önce fırçayla tara, sonra çizginin dışında kalan tüyleri cımbızla tek tek al.",
+	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.",
+]
+## Kirpik sekmesinde farklı iş gören ortak aletlerin açıklaması
+const LASH_TEXT := {
+	Treatment.Tool.FAN: "Tutkal parlaklığını kaybedene kadar gözlerin üstünde salla.",
+	Treatment.Tool.BRUSH: "Kuruyan ipek kirpikleri tara; çapraz duran demetler hizaya gelir.",
+}
 
 @export var treatment: Treatment
 @export var camera: CameraRig
@@ -44,6 +66,9 @@ var _gel: TextureRect
 var _color_box: VBoxContainer
 var _color_name: Label
 var _size_box: VBoxContainer
+var _length_box: VBoxContainer
+var _lengths: Array[Button] = []
+var _tabs: Array[Button] = []
 var _swatches: Array[Button] = []
 var _sizes: Array[Button] = []
 var _root: Control
@@ -68,12 +93,13 @@ func _ready() -> void:
 	treatment.tool_changed.connect(_on_tool)
 	treatment.options_changed.connect(_on_options)
 	treatment.hint.connect(show_hint)
+	treatment.section_changed.connect(_on_section)
 	treatment.history_changed.connect(_on_history)
 	treatment.load_changed.connect(_on_load)
 	character.eyes_changed.connect(func(closed: bool) -> void: _eye_button.icon_name = "eye" if closed else "eye_closed")
 	inspection.opened.connect(_fade.bind(0.0))
 	inspection.closed.connect(_fade.bind(1.0))
-	_on_tool(treatment.tool)
+	_on_section(treatment.section)
 	_on_history(false, false)
 
 
@@ -92,21 +118,38 @@ func _fade(alpha: float) -> void:
 	create_tween().tween_property(_root, "modulate:a", alpha, 0.25)
 
 
+func _on_section(section: Treatment.Section) -> void:
+	for id: int in _slots:
+		_slots[id].visible = id in ON_SHELF[section]
+	for i in _tabs.size():
+		_tabs[i].set_pressed_no_signal(i == section)
+	_shelf.scroll_horizontal = 0
+	_update_arrows.call_deferred()
+	_on_tool(treatment.tool)
+
+
 func _on_tool(tool: Treatment.Tool) -> void:
 	for id: int in _slots:
 		_slots[id].set_pressed_no_signal(id == tool)
 		_slots[id].get_node("Name").add_theme_color_override("font_color", INK if id == tool else INK_SOFT)
 	_title.text = "bir alet seç"
-	_body.text = "Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir."
+	_body.text = WELCOME[treatment.section]
 	for row: Array in TOOLS:
 		if row[0] == tool:
 			_title.text = row[3]
 			_body.text = row[4]
-	_pot.visible = treatment.paints()
+	if treatment.section == Treatment.Section.LASHES and LASH_TEXT.has(tool):
+		_body.text = LASH_TEXT[tool]
+		if tool == Treatment.Tool.BRUSH:
+			_title.text = "kirpik fırçası"
+	var lash := tool == Treatment.Tool.LASH
+	_pot.visible = treatment.paints() or lash
+	_pot.texture_normal = load("res://assets/icons/%s.png" % ("tutkal" if lash else "kap"))
+	_length_box.visible = lash
 	_size_box.visible = treatment.paints()
 	_color_box.visible = tool == Treatment.Tool.JELLY
 	_gel.visible = tool in [Treatment.Tool.JELLY, Treatment.Tool.CLAY]
-	_pot.tooltip_text = "fırçayı batır" if tool == Treatment.Tool.CLAY else "spatulayı batır"
+	_pot.tooltip_text = "demeti tutkala batır" if lash else "fırçayı batır" if tool == Treatment.Tool.CLAY else "spatulayı batır"
 	_on_options()
 
 
@@ -115,6 +158,8 @@ func _on_options() -> void:
 		_swatches[i].set_pressed_no_signal(i == treatment.jelly_color)
 	for i in _sizes.size():
 		_sizes[i].set_pressed_no_signal(i == treatment.brush_size)
+	for i in _lengths.size():
+		_lengths[i].set_pressed_no_signal(i == treatment.lash_size)
 	_color_name.text = Jelly.COLORS[treatment.jelly_color][0]
 	_gel.modulate = CLAY if treatment.tool == Treatment.Tool.CLAY else Jelly.COLORS[treatment.jelly_color][1]
 
@@ -149,9 +194,17 @@ func _build_panel(root: Control) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	column.add_child(head)
-	var section := _label("cilt", 18, INK)
-	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(section)
+	for i in SECTIONS.size():
+		var tab := _tab(SECTIONS[i])
+		tab.pressed.connect(func() -> void:
+			treatment.open_section(i)
+			for k in _tabs.size():
+				_tabs[k].set_pressed_no_signal(k == treatment.section))
+		head.add_child(tab)
+		_tabs.append(tab)
+	var filler := Control.new()
+	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(filler)
 	_previous = _icon(head, "left", "önceki aletler", _slide.bind(-1))
 	_next = _icon(head, "right", "sonraki aletler", _slide.bind(1))
 	for arrow: IconButton in [_previous, _next]:
@@ -223,6 +276,43 @@ func _build_options(parent: Control) -> void:
 		_sizes.append(b)
 
 
+	_length_box = VBoxContainer.new()
+	_length_box.add_theme_constant_override("separation", 10)
+	parent.add_child(_length_box)
+	_length_box.add_child(_gap(8))
+	_length_box.add_child(_label("kirpik boyu (mm)", 18, INK_SOFT.darkened(0.2)))
+	var lengths := HBoxContainer.new()
+	lengths.add_theme_constant_override("separation", 10)
+	_length_box.add_child(lengths)
+	for i in Lashes.LENGTHS.size():
+		var b := _choice(Vector2(56, 44), PANEL, 16)
+		b.text = str(Lashes.LENGTHS[i])
+		b.pressed.connect(func() -> void:
+			treatment.set_lash_size(i)
+			_on_options())
+		lengths.add_child(b)
+		_lengths.append(b)
+
+
+## Bölüm sekmesi: seçili olanın altı çizilidir.
+static func _tab(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(76, 34)
+	b.add_theme_font_size_override("font_size", 19)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var on: bool = state.contains("pressed")
+		var s := _box(Color.TRANSPARENT, 0, INK, 0, 0, 0)
+		s.border_width_bottom = 2 if on else 0
+		s.content_margin_bottom = 6
+		b.add_theme_stylebox_override(state, s)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, INK_SOFT.darkened(0.1) if state == "font_color" else INK)
+	return b
+
+
 static func _choice(size: Vector2, color: Color, radius: int) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
@@ -252,7 +342,9 @@ func _slide(direction: int) -> void:
 func _update_arrows() -> void:
 	var bar := _shelf.get_h_scroll_bar()
 	_previous.disabled = bar.value <= 1.0
-	_next.disabled = bar.value >= bar.max_value - bar.page - 1.0
+	# Gizli çubuğun boyu sekme değişince geç güncellenir; aletleri saymak kesin sonuç verir
+	var few: bool = ON_SHELF[treatment.section].size() <= PAGE
+	_next.disabled = few or bar.value >= bar.max_value - bar.page - 1.0
 
 
 func _slot(entry: Array) -> Button:
@@ -315,7 +407,7 @@ func _build_toolbar(root: Control) -> void:
 	single.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
 	bar.add_child(single)
 	_eye_button = _icon(single, "eye_closed", "gözleri aç / kapat",
-			func() -> void: character.set_eyes_closed(not character.eyes_closed))
+			treatment.toggle_eyes)
 	var last := PanelContainer.new()
 	last.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
 	bar.add_child(last)
