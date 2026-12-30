@@ -46,6 +46,9 @@ STEEL = mat("Celik", (0.72, 0.72, 0.74), metal=1.0, rough=0.24)
 GLASS = mat("Cam", (0.80, 0.86, 0.88), rough=0.08, alpha=0.42, coat=1.0)
 PAPER = mat("Kagit", (0.90, 0.885, 0.86), rough=0.75)
 GOO = mat("Komur", (0.012, 0.010, 0.011), rough=0.07, coat=1.0)
+SERUM = mat("Serum", (0.93, 0.74, 0.40), rough=0.05, alpha=0.42, coat=1.0)
+THIN = mat("InceCam", (0.86, 0.92, 0.94), rough=0.05, alpha=0.20, coat=1.0)
+RUBBER = mat("Lastik", (0.80, 0.78, 0.76), rough=0.55)
 RIM = mat("KapKenari", (0.80, 0.86, 0.90), rough=0.12, coat=1.0)
 
 
@@ -174,6 +177,16 @@ for side in (-1, 1):
     # Önden bakınca iki kol da görünsün
     o.rotation_euler = (0, 0, 0.35)
 
+# ---------------------------------------------------------------- damlalık
+dropper = tool("damlalik")
+lathe("Sivi", [(0.0035, -0.012), (0.0060, -0.10), (0.0085, -0.20), (0.024, -0.31), (0.024, -0.52)], SERUM, dropper)
+lathe("Cam", [(0.0065, 0.0), (0.0095, -0.010), (0.0110, -0.10), (0.0140, -0.20), (0.031, -0.30), (0.033, -0.34),
+              (0.033, -0.74)], THIN, dropper)
+lathe("Bilezik", [(0.036, -0.72), (0.043, -0.73), (0.043, -0.80), (0.039, -0.81), (0.039, -0.83), (0.046, -0.84),
+                  (0.046, -0.88), (0.040, -0.89)], STEEL, dropper)
+lathe("Balon", [(0.036, -0.88), (0.047, -0.92), (0.056, -1.00), (0.057, -1.10), (0.050, -1.19), (0.034, -1.25),
+                (0.014, -1.28), (0.002, -1.285)], RUBBER, dropper)
+
 # ---------------------------------------------------------------- maske kabı (üstten)
 pot = tool("kap")
 bpy.ops.mesh.primitive_torus_add(major_radius=0.27, minor_radius=0.030, major_segments=64, minor_segments=16,
@@ -251,7 +264,7 @@ for name, major, minor, material in (("Cerceve", 0.300, 0.021, WHITE), ("IcHalka
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper}
 
 
 def tree(o):
@@ -309,8 +322,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -320,7 +333,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] == "buyutec" else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

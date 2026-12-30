@@ -8,7 +8,7 @@ signal history_changed(can_undo: bool, can_redo: bool)
 signal load_changed(amount: float)
 signal peeled(piece: PeeledPiece)
 
-enum Tool { NONE, CHARCOAL, FAN, PEEL }
+enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM }
 
 const TOOL_Z := 7.0
 const HISTORY := 20
@@ -28,9 +28,11 @@ const DETACH := 0.85
 @export var spatula: Node3D
 @export var fan: Node3D
 @export var tweezers: Node3D
+@export var dropper: Node3D
 
 var mask := MaskLayer.new()
 var pores := Pores.new()
+var drops := SerumDrops.new()
 var tool := Tool.NONE
 var load_left := 0.0
 var fold_point := Vector2.ZERO
@@ -57,6 +59,7 @@ var _piece_at := Vector2.ZERO
 var _piece_offset := Vector2.ZERO
 var _piece_angle := 0.0
 var _found := PackedInt32Array()
+var _bulb: Node3D
 
 
 func _ready() -> void:
@@ -64,6 +67,7 @@ func _ready() -> void:
 	character.face_material.set_shader_parameter("mask_map", mask.texture)
 	_peel_material.set_shader_parameter("mask_map", mask.texture)
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
+	_bulb = dropper.find_child("Balon*", true, false)
 	_reset_fold()
 	select(Tool.NONE)
 
@@ -108,6 +112,7 @@ func select(next: Tool) -> void:
 	spatula.visible = tool == Tool.CHARCOAL
 	fan.visible = tool == Tool.FAN
 	tweezers.visible = tool == Tool.PEEL
+	dropper.visible = tool == Tool.SERUM
 	if tool != Tool.NONE:
 		character.set_eyes_closed(true)
 	if tool != Tool.CHARCOAL:
@@ -136,6 +141,7 @@ func press(p: Vector2) -> void:
 				return
 			_remember()
 			mask.stroke(p, p, BRUSH)
+			drops.wipe_under(mask)
 		Tool.FAN:
 			if mask.is_empty():
 				hint.emit("kurutulacak maske yok")
@@ -144,6 +150,11 @@ func press(p: Vector2) -> void:
 		Tool.PEEL:
 			if not _grab_mask(p):
 				return
+		Tool.SERUM:
+			if not _can_drop(p):
+				return
+			_remember()
+			drops.add(p)
 	_pressed = true
 
 
@@ -158,6 +169,7 @@ func move(p: Vector2) -> void:
 				return
 			if way > 0.004:
 				mask.stroke(_last, p, BRUSH)
+				drops.wipe_under(mask)
 				_last = p
 				_set_load(load_left - way)
 				if load_left <= 0.0:
@@ -172,6 +184,8 @@ func release() -> void:
 	_pressed = false
 	if detached:
 		_drop_piece()
+	if tool == Tool.SERUM:
+		drops.settle()
 
 
 ## Zamanla ilerleyen işler: kuruma, alet hareketi, asılı parça.
@@ -184,6 +198,9 @@ func advance(delta: float) -> void:
 		if _fan_time >= FAN_TICK:
 			mask.blow(_pointer, FAN_RADIUS, _fan_time * FAN_RATE * clampf(_speed / FAN_FULL_SPEED, 0.10, 1.0))
 			_fan_time = 0.0
+	if tool == Tool.SERUM and _pressed:
+		drops.grow(delta)
+	drops.advance(delta, character.face_material)
 	_tug = move_toward(_tug, 0.0, delta * 0.5)
 	mask.upload()
 	_move_tool(delta)
@@ -322,6 +339,21 @@ func _send_fold() -> void:
 	peel_quad.visible = detached or fold_dir != Vector2.ZERO
 
 
+# ------------------------------------------------------------ serum
+
+func _can_drop(p: Vector2) -> bool:
+	if mask.thickness_at(p) >= MaskLayer.EDGE:
+		hint.emit("önce maskeyi soy")
+		return false
+	if not mask.allows(p):
+		hint.emit("serumu cilde damlat")
+		return false
+	if drops.count() >= SerumDrops.MAX:
+		hint.emit("ciltte yeterince serum var")
+		return false
+	return true
+
+
 # ------------------------------------------------------------ alet görünümü
 
 func _fan_speed(delta: float) -> float:
@@ -341,27 +373,36 @@ func _move_tool(delta: float) -> void:
 	var at := Vector3(_shown.x, _shown.y, TOOL_Z)
 	if _tug > 0.0:
 		at += Vector3(sin(_tug * 160.0), 0.0, 0.0) * _tug * 0.06
-	for node: Node3D in [spatula, fan, tweezers]:
+	for node: Node3D in [spatula, fan, tweezers, dropper]:
 		if node.visible:
 			node.position = at
 			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)
+	# Basınca lastik sıkılır, bırakınca geri şişer
+	var squeeze := lerpf(_bulb.scale.x, 0.72 if tool == Tool.SERUM and _pressed else 1.0, 1.0 - exp(-14.0 * delta))
+	_bulb.scale = Vector3(squeeze, 1.0, 1.0)
 
 
 # ------------------------------------------------------------ geri alma
 
 func _remember() -> void:
-	_undo.append(mask.snapshot())
+	_undo.append(_state())
 	if _undo.size() > HISTORY:
 		_undo.pop_front()
 	_redo.clear()
 	history_changed.emit(true, false)
 
 
+func _state() -> Dictionary:
+	return {"mask": mask.snapshot(), "drops": drops.snapshot()}
+
+
 func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
 	if busy or _pressed or from.is_empty():
 		return
-	to.append(mask.snapshot())
-	mask.restore(from.pop_back())
+	to.append(_state())
+	var state: Dictionary = from.pop_back()
+	mask.restore(state.mask)
+	drops.restore(state.drops)
 	_reset_fold()
 	history_changed.emit(not _undo.is_empty(), not _redo.is_empty())
 

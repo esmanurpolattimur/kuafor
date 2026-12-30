@@ -35,6 +35,7 @@ func run() -> void:
 	_report("bekleme")
 	await _care("burun", NOSE, 1)
 	await _care("geniş", WIDE, 2)
+	await _serum()
 	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
 	get_tree().quit(1 if _failed else 0)
 
@@ -91,6 +92,36 @@ func _care(label: String, path: Array[Vector2], round_no: int) -> void:
 	await _click(Vector2(16, 540))
 	await _wait(0.5)
 	_check(not _view.visible and _t.mask.is_empty(), "tepsi kapandı, yüz temiz")
+
+
+func _serum() -> void:
+	await _click(_hud._slots[Treatment.Tool.SERUM].get_global_rect().get_center())
+	_cam.zoom_at(_px(Vector2(0.30, -0.02)), 2.2)
+	await _wait(0.8)
+	_start()
+	var spots: Array[Vector2] = [Vector2(0.30, 0.10), Vector2(0.44, -0.02), Vector2(0.27, -0.10), Vector2(0.37, -0.27)]
+	var holds: Array[float] = [0.75, 0.05, 1.1, 0.35]
+	for i in spots.size():
+		await _press(spots[i])
+		await _wait(holds[i])
+		if i == 2:
+			await _shot("3_damlatma")
+		await _release(spots[i])
+		await _glide(spots[i], spots[(i + 1) % spots.size()], 0.3)
+	_check(_t.drops.count() == 4, "dört damla bırakıldı")
+	await _move(Vector2(0.62, -0.42))
+	await _wait(0.5)
+	_report("serum (yakın)")
+	await _shot("3_serum")
+	_cam.reset_view()
+	await _wait(0.8)
+	while _t.drops.count() < SerumDrops.MAX:
+		var i := _t.drops.count()
+		_t.drops.add(Vector2(-0.5 + 0.14 * (i % 8), 0.75 - 0.2 * (i / 8)))
+	await _wait(0.4)
+	_start()
+	await _wait(1.0)
+	_report("32 damla")
 
 
 # ------------------------------------------------------------ ölçüm

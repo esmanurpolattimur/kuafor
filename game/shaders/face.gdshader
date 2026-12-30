@@ -15,6 +15,10 @@ uniform vec4 fold = vec4(0.0);                      // kat çizgisi: nokta (xy) 
 uniform bool detached = false;
 uniform float residue = 0.0;                        // soyma sonrası kalan küçük parçalar
 
+const int MAX_DROPS = 32;
+uniform vec4 drops[32];                              // xy: yer, z: yarıçap, w: biçim tohumu
+uniform int drop_count = 0;
+
 const float FRAME = 3.5;
 const vec2 EYE = vec2(0.329, 0.38);
 // build_head.py çıktısı: dışa doğru -18..18 mm, 3 mm aralıkla kapak çizgisi (mm)
@@ -72,10 +76,55 @@ float softbox(vec3 r, vec3 dir, vec2 half_size, float blur) {
 	return f * smoothstep(blur, -blur, max(q.x, q.y));
 }
 
+// Saydam damla: v, damla içindeki yer (kenar 1). Işık yukarıdan girer, alt kenarda toplanır.
+vec3 drop_light(vec3 skin, vec2 v, float d) {
+	vec3 n = normalize(vec3(v * 1.05, sqrt(max(1.0 - d * d, 0.0)) + 0.12));
+	vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+	vec3 col = skin * (1.0 - 0.26 * smoothstep(-0.1, 0.95, v.y));
+	col += skin * 0.34 * smoothstep(0.15, -0.80, v.y) * smoothstep(1.02, 0.70, d);
+	col *= 1.0 - 0.34 * smoothstep(0.80, 1.0, d) * smoothstep(-1.1, 0.6, v.y);
+	col += 0.90 * softbox(r, normalize(vec3(-0.42, 0.62, 0.66)), vec2(0.15, 0.11), 0.05);
+	col += 0.22 * softbox(r, normalize(vec3(0.66, -0.58, 0.48)), vec2(0.20, 0.05), 0.09);
+	return col;
+}
+
 void fragment() {
 	vec4 c = texture(portrait, UV);
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * FRAME;
+	float pixel = fwidth(p.y);
+
+	// Damlalar: gölge ciltte kalır, damlanın içi altındaki cildi büyüterek gösterir
+	vec2 seen = p;
+	vec2 inside = vec2(0.0);
+	float drop = 0.0;
+	float drop_d = 0.0;
+	float drop_shadow = 0.0;
+	for (int i = 0; i < drop_count; i++) {
+		vec4 w = drops[i];
+		vec2 v = (p - w.xy) / w.z;
+		if (dot(v, v) > 4.0) {
+			continue;
+		}
+		float ang = atan(v.y, v.x);
+		float shape = 1.0 + 0.035 * sin(ang * 2.0 + w.w) + 0.02 * sin(ang * 3.0 + w.w * 2.3);
+		v /= shape;
+		float d = length(v);
+		drop_shadow = max(drop_shadow, smoothstep(1.35, 0.75, length(v - vec2(0.10, -0.24))));
+		float a = smoothstep(1.0 + pixel / w.z, 1.0 - pixel / w.z, d);
+		if (a > drop) {
+			drop = a;
+			drop_d = d;
+			inside = v;
+			seen = w.xy + (p - w.xy) * mix(0.70, 1.0, d * d * d);
+		}
+	}
 	vec3 col = with_eyelids(c.rgb, UV, p);
+	col *= mix(vec3(1.0), vec3(0.66, 0.56, 0.53), drop_shadow * 0.75);
+	if (drop > 0.0) {
+		vec2 suv = vec2(seen.x / FRAME + 0.5, 0.5 - seen.y / FRAME);
+		vec3 skin = with_eyelids(textureLod(portrait, suv, 0.0).rgb, suv, seen);
+		col = mix(col, drop_light(skin, inside, min(drop_d, 1.0)), drop);
+	}
 
 	vec2 muv = mask_uv(p);
 	if (all(greaterThan(muv, vec2(0.0))) && all(lessThan(muv, vec2(1.0)))) {

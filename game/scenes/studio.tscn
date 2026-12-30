@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/yelpaze.glb" id="14"]
 [ext_resource type="PackedScene" path="res://assets/models/cimbiz.glb" id="15"]
 [ext_resource type="Script" path="res://scripts/inspection.gd" id="16"]
+[ext_resource type="PackedScene" path="res://assets/models/damlalik.glb" id="17"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.95, 0.95, 0.94, 1)
@@ -83,7 +84,7 @@ cast_shadow = 0
 [node name="Camera" type="Camera3D" parent="."]
 script = ExtResource("1")
 
-[node name="Treatment" type="Node3D" parent="." node_paths=PackedStringArray("camera", "character", "peel_quad", "spatula", "fan", "tweezers")]
+[node name="Treatment" type="Node3D" parent="." node_paths=PackedStringArray("camera", "character", "peel_quad", "spatula", "fan", "tweezers", "dropper")]
 script = ExtResource("11")
 camera = NodePath("../Camera")
 character = NodePath("../Character")
@@ -91,12 +92,15 @@ peel_quad = NodePath("../Peel")
 spatula = NodePath("Spatula")
 fan = NodePath("Fan")
 tweezers = NodePath("Tweezers")
+dropper = NodePath("Dropper")
 
 [node name="Spatula" parent="Treatment" instance=ExtResource("13")]
 
 [node name="Fan" parent="Treatment" instance=ExtResource("14")]
 
 [node name="Tweezers" parent="Treatment" instance=ExtResource("15")]
+
+[node name="Dropper" parent="Treatment" instance=ExtResource("17")]
 
 [node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("treatment", "camera", "character", "inspection")]
 script = ExtResource("12")

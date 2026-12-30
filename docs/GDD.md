@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme akışı çalışıyor.
+- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme akışı ile serum damlatma çalışıyor.
 
 Etiketler:
 
@@ -81,7 +81,8 @@ Oyunun hissi, her hareketin anında ve dokunsal bir karşılık vermesine dayan�
 
 ### 4.5 Serum damlalığı
 - Her dokunuş, altındaki cildi hafif büyüten, parlak noktalı ve gölgeli saydam bir damla bırakır. **[V]**
-- Damla boyutu basma süresine bağlıdır. **[T]**
+- Damla boyutu basma süresine bağlıdır: 2,6–7,2 mm yarıçap. **[T]**
+- Değen damlalar hacmi koruyarak birleşir; maskenin, gözün, dudağın ve burun deliğinin üstüne damlatılamaz. **[T]**
 
 ### 4.6 Yüz rulosu
 - Rulo yolu izler; taş kendi ekseninde döner. **[Ç]**
@@ -184,7 +185,7 @@ Böylece tümleşik grafikte gerçek zamanlı saç ve cilt hesaplamadan referans
 | Islak/kuru görünüm | Yüz gölgelendiricisi; kalınlıktan normal, ıslaklıktan parlaklık |
 | Soyma | Maske şeklinden üretilen ağ, ilerleyen katlanma çizgisi, ayrı arka yüz dokusu |
 | Gözenekler | Yüz üzerinde sabit tohumlu noktalar; kaplama ve soymaya göre sayılır |
-| Damla / rulo | Ekran dokusunu kıran damlalar; rulo çevresinde yerel doku kaydırma |
+| Damla / rulo | Yüz gölgelendiricisinde altındaki cildi büyüten damlalar (en çok 32); rulo çevresinde yerel doku kaydırma |
 
 ### Blender modelleri
 Baş ve saç, tokalar, maske kabı, spatula, jöle spatulası, kil fırçası, yelpaze, cımbız, sünger, damlalık, rulo, tepsi, büyüteç çerçevesi, ayna.

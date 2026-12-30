@@ -119,6 +119,11 @@ func dry_fraction() -> float:
 	return float(ready) / all if all else 0.0
 
 
+## Bu noktaya ürün sürülebilir mi (göz, dudak, burun deliği, kaş ve yüz dışı hariç)?
+func allows(p: Vector2) -> bool:
+	return _allowed(p) >= 0.5
+
+
 func thickness_at(p: Vector2) -> float:
 	var c := plane_to_cell(p).round()
 	if c.x < 0 or c.y < 0 or c.x >= N or c.y >= N:

@@ -12,6 +12,7 @@ const TOOLS := [
 	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
 	[Treatment.Tool.FAN, "yelpaze", "yelpaze", "el yelpazesi", "Hava önce kenarlardan girer. Parlaklık kaybolunca maske hazırdır."],
 	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
+	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
 ]
 
 @export var treatment: Treatment
@@ -73,7 +74,7 @@ func _on_tool(tool: Treatment.Tool) -> void:
 		_slots[id].set_pressed_no_signal(id == tool)
 		_slots[id].get_node("Name").add_theme_color_override("font_color", INK if id == tool else INK_SOFT)
 	_title.text = "bir alet seç"
-	_body.text = "Bakım; sürme, kurutma ve soyma sırasıyla ilerler."
+	_body.text = "Maskeyi sür, kurut ve soy; ardından cilde serum damlat."
 	for row: Array in TOOLS:
 		if row[0] == tool:
 			_title.text = row[3]
@@ -107,7 +108,7 @@ func _build_panel(root: Control) -> void:
 	column.add_child(_label("cilt", 18, INK))
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 10)
 	column.add_child(row)
 	for entry: Array in TOOLS:
 		row.add_child(_slot(entry))
@@ -142,8 +143,12 @@ func _slot(entry: Array) -> Button:
 	var icon := TextureRect.new()
 	icon.texture = load("res://assets/icons/%s.png" % entry[2])
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# İnce aletler yuvayı boydan doldurur; yelpaze enine sığmalı
+	var wide: bool = entry[0] == Treatment.Tool.FAN
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if wide else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 4
+	icon.offset_right = -4
 	icon.offset_top = 18
 	icon.offset_bottom = -62
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
