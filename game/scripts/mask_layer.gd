@@ -15,7 +15,11 @@ const DRY_ENOUGH := 0.85
 const FACE_Y: PackedFloat32Array = [-0.80, -0.72, -0.5, -0.3, 0.0, 0.35, 0.6, 0.78, 0.88, 0.93]
 const FACE_W: PackedFloat32Array = [0.0, 0.26, 0.48, 0.58, 0.64, 0.64, 0.57, 0.46, 0.28, 0.0]
 
+enum Kind { CHARCOAL, JELLY }
+
+var kind := Kind.CHARCOAL
 var texture: ImageTexture
+var tint_texture: ImageTexture    ## Jölenin hücre başına rengi; alfa ışıltı
 var thick := PackedFloat32Array()
 var dry := PackedFloat32Array()
 var allow := PackedFloat32Array()
@@ -25,6 +29,8 @@ var _inner := PackedFloat32Array()
 var _inner_version := -1
 var _bytes := PackedByteArray()
 var _dirty := true
+var _tint := PackedByteArray()
+var _tint_dirty := false
 
 
 func _init() -> void:
@@ -35,7 +41,9 @@ func _init() -> void:
 	for y in N:
 		for x in N:
 			allow[y * N + x] = _allowed(cell_to_plane(x, y))
+	_tint.resize(N * N * 4)
 	texture = ImageTexture.create_from_image(_image())
+	tint_texture = ImageTexture.create_from_image(_tint_image())
 
 
 static func cell_to_plane(x: int, y: int) -> Vector2:
@@ -78,6 +86,29 @@ func stroke(a: Vector2, b: Vector2, radius: float) -> bool:
 		version += 1
 		_dirty = true
 	return changed
+
+
+## Jöle darbesi: kalınlığın yanında geçtiği yeri boyar.
+func stroke_tinted(a: Vector2, b: Vector2, radius: float, tint: Color) -> bool:
+	# Kenar yumuşatması dışarıdaki hücreleri de okur; boya maskeden biraz taşar
+	var reach := radius + SOFT + CELL * 3.0
+	var box := _cells(Rect2(a, Vector2.ZERO).expand(b).grow(reach))
+	var ab := b - a
+	var inv := 1.0 / maxf(ab.length_squared(), 1e-9)
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			var d := cell_to_plane(x, y) - a
+			var gap := (d - ab * clampf(d.dot(ab) * inv, 0.0, 1.0)).length()
+			if gap >= reach:
+				continue
+			var i := y * N + x
+			var k := 1.0 if thick[i] < 0.05 else smoothstep(radius, radius * 0.6, gap)
+			if k <= 0.0:
+				continue
+			for c in 4:
+				_tint[i * 4 + c] = int(roundf(lerpf(_tint[i * 4 + c], tint[c] * 255.0, k)))
+	_tint_dirty = true
+	return stroke(a, b, radius)
 
 
 ## Hava üfler. Kenara yakın yerler önce kurur.
@@ -193,6 +224,10 @@ func copy_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(_image())
 
 
+func copy_tint() -> ImageTexture:
+	return ImageTexture.create_from_image(_tint_image())
+
+
 func is_empty() -> bool:
 	return covered_cells() == 0
 
@@ -206,12 +241,15 @@ func clear() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"thick": thick.duplicate(), "dry": dry.duplicate()}
+	return {"thick": thick.duplicate(), "dry": dry.duplicate(), "tint": _tint.duplicate(), "kind": kind}
 
 
 func restore(state: Dictionary) -> void:
 	thick = state.thick.duplicate()
 	dry = state.dry.duplicate()
+	_tint = state.tint.duplicate()
+	kind = state.kind
+	_tint_dirty = true
 	for i in N * N:
 		_bytes[i * 2] = int(thick[i] * 255.0)
 		_bytes[i * 2 + 1] = int(dry[i] * 255.0)
@@ -224,10 +262,17 @@ func upload() -> void:
 	if _dirty:
 		texture.update(_image())
 		_dirty = false
+	if _tint_dirty:
+		tint_texture.update(_tint_image())
+		_tint_dirty = false
 
 
 func _image() -> Image:
 	return Image.create_from_data(N, N, false, Image.FORMAT_RG8, _bytes)
+
+
+func _tint_image() -> Image:
+	return Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _tint)
 
 
 func _cells(area: Rect2) -> Rect2i:

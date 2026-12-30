@@ -19,6 +19,13 @@ float vnoise(vec2 p) {
 			mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Işıltılı renklerdeki ince pul parıltısı.
+float glitter(vec2 p) {
+	vec2 g = p * 170.0;
+	float pick = hash21(floor(g) + 5.0);
+	return step(0.90, pick) * smoothstep(0.42, 0.10, length(fract(g) - 0.5)) * (0.4 + 0.6 * fract(pick * 97.0));
+}
+
 // Kaba ızgaradan pürüzsüz kenar için B-spline örnekleme (4 doğrusal okuma).
 vec4 bicubic(sampler2D tex, vec2 uv) {
 	vec2 size = vec2(textureSize(tex, 0));

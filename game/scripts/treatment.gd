@@ -6,13 +6,15 @@ signal tool_changed(tool: Tool)
 signal hint(text: String)
 signal history_changed(can_undo: bool, can_redo: bool)
 signal load_changed(amount: float)
+signal options_changed
 signal peeled(piece: PeeledPiece)
 
-enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER }
+enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY }
 
 const TOOL_Z := 7.0
 const HISTORY := 20
-const BRUSH := 0.105
+const BRUSH_SIZES: PackedFloat32Array = [0.055, 0.078, 0.105, 0.140]
+const JELLY_STRETCH := 0.55       ## Jöle en çok bu oranda uzar
 const FULL_LOAD := 9.0            ## Bir daldırmayla sürülebilen yol (birim)
 const FAN_RADIUS := 0.40
 const FAN_TICK := 1.0 / 30.0
@@ -30,6 +32,7 @@ const SERUM_REACH := 16.0         ## Emilen 1 birim yarıçap kaç birim yolu ne
 @export var character: Character
 @export var peel_quad: MeshInstance3D
 @export var spatula: Node3D
+@export var jelly_spatula: Node3D
 @export var fan: Node3D
 @export var tweezers: Node3D
 @export var dropper: Node3D
@@ -41,6 +44,8 @@ var drops := SerumDrops.new()
 var moisture := Moisture.new()
 var tool := Tool.NONE
 var load_left := 0.0
+var brush_size := 2               ## BRUSH_SIZES sırası
+var jelly_color := 0              ## Jelly.COLORS sırası
 var fold_point := Vector2.ZERO
 var fold_dir := Vector2.ZERO
 var lifted := 0.0
@@ -56,6 +61,10 @@ var _grab := Vector2.INF
 var _pull := Vector2.ZERO
 var _pull_offset := Vector2.ZERO
 var _tug := 0.0
+var _stretch := 1.0
+var _stretch_speed := 0.0
+var _wobble := 0.0
+var _wobble_speed := 0.0
 var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
 var _peel_material: ShaderMaterial
@@ -78,9 +87,11 @@ func _ready() -> void:
 	_peel_material = peel_quad.material_override
 	character.face_material.set_shader_parameter("mask_map", mask.texture)
 	_peel_material.set_shader_parameter("mask_map", mask.texture)
+	for material: ShaderMaterial in [character.face_material, _peel_material]:
+		material.set_shader_parameter("tint_map", mask.tint_texture)
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
 	character.face_material.set_shader_parameter("moist_map", moisture.texture)
-	for node: Node3D in [spatula, fan, tweezers, dropper, roller]:
+	for node: Node3D in [spatula, jelly_spatula, fan, tweezers, dropper, roller]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			var material: BaseMaterial3D = mesh.get_active_material(0)
 			material.roughness = maxf(material.roughness, MIN_ROUGHNESS)
@@ -128,20 +139,40 @@ func select(next: Tool) -> void:
 	release()
 	tool = next
 	spatula.visible = tool == Tool.CHARCOAL
+	jelly_spatula.visible = tool == Tool.JELLY
 	fan.visible = tool == Tool.FAN
 	tweezers.visible = tool == Tool.PEEL
 	dropper.visible = tool == Tool.SERUM
 	roller.visible = tool == Tool.ROLLER
 	if tool != Tool.NONE:
 		character.set_eyes_closed(true)
-	if tool != Tool.CHARCOAL:
-		_set_load(0.0)
+	_set_load(0.0)
 	tool_changed.emit(tool)
+
+
+## Kalınlık seçimi, 0..3.
+func set_brush_size(index: int) -> void:
+	brush_size = index
+	options_changed.emit()
+
+
+## Jöle rengi; spatulanın yeni renge batırılması gerekir.
+func set_jelly_color(index: int) -> void:
+	if index == jelly_color:
+		return
+	release()
+	jelly_color = index
+	_set_load(0.0)
+	options_changed.emit()
+
+
+func paints() -> bool:
+	return tool in [Tool.CHARCOAL, Tool.JELLY]
 
 
 ## Spatulayı maske kabına daldırır.
 func dip() -> void:
-	if tool == Tool.CHARCOAL:
+	if paints():
 		_set_load(FULL_LOAD)
 
 
@@ -151,7 +182,11 @@ func press(p: Vector2) -> void:
 	_pointer = p
 	_last = p
 	match tool:
-		Tool.CHARCOAL:
+		Tool.CHARCOAL, Tool.JELLY:
+			var kind := MaskLayer.Kind.JELLY if tool == Tool.JELLY else MaskLayer.Kind.CHARCOAL
+			if mask.kind != kind and not mask.is_empty():
+				hint.emit("önce yüzdeki maskeyi soy")
+				return
 			if fold_dir != Vector2.ZERO:
 				hint.emit("önce soymayı bitir")
 				return
@@ -159,8 +194,8 @@ func press(p: Vector2) -> void:
 				hint.emit("spatulayı kaba batır")
 				return
 			_remember()
-			mask.stroke(p, p, BRUSH)
-			drops.wipe_under(mask)
+			mask.kind = kind
+			_paint(p, p)
 		Tool.FAN:
 			if mask.is_empty():
 				hint.emit("kurutulacak maske yok")
@@ -191,19 +226,26 @@ func move(p: Vector2) -> void:
 	if not _pressed:
 		return
 	match tool:
-		Tool.CHARCOAL:
+		Tool.CHARCOAL, Tool.JELLY:
 			var way := p.distance_to(_last)
 			if load_left <= 0.0:
 				return
 			if way > 0.004:
-				mask.stroke(_last, p, BRUSH)
-				drops.wipe_under(mask)
+				_paint(_last, p)
 				_last = p
 				_set_load(load_left - way)
 				if load_left <= 0.0:
 					hint.emit("spatulayı kaba batır")
 		Tool.PEEL:
 			_pull_to(p + _pull_offset)
+
+
+func _paint(a: Vector2, b: Vector2) -> void:
+	if mask.kind == MaskLayer.Kind.JELLY:
+		mask.stroke_tinted(a, b, BRUSH_SIZES[brush_size], Jelly.tint(jelly_color))
+	else:
+		mask.stroke(a, b, BRUSH_SIZES[brush_size])
+	drops.wipe_under(mask)
 
 
 func release() -> void:
@@ -233,6 +275,7 @@ func advance(delta: float) -> void:
 	_tug = move_toward(_tug, 0.0, delta * 0.5)
 	mask.upload()
 	_move_tool(delta)
+	_bounce(delta)
 	if detached:
 		_swing_piece(delta)
 	_send_fold()
@@ -283,21 +326,45 @@ func _pull_to(target: Vector2) -> void:
 		_reset_fold(false)
 		return
 	fold_dir = way.normalized()
-	fold_point = _grab + way * 0.5
+	# Uç işaretçide kalır; jöle uzadığı için kat çizgisi geriden gelir
+	fold_point = _grab + way / (1.0 + _stretch)
 	lifted = mask.lifted_fraction(fold_point, fold_dir)
 	if lifted >= DETACH:
 		_detach()
+
+
+## Jölenin esnemesi: çekerken uzar, bırakınca geri yaylanır, kopunca titrer.
+func _bounce(delta: float) -> void:
+	var h := minf(delta, 0.03)
+	var goal := 1.0
+	if mask.kind == MaskLayer.Kind.JELLY and tool == Tool.PEEL and _pressed and not detached:
+		goal += JELLY_STRETCH * clampf(_pull.distance_to(_grab) / 0.7, 0.0, 1.0)
+	_stretch_speed += ((goal - _stretch) * 260.0 - _stretch_speed * 13.0) * h
+	_stretch = clampf(_stretch + _stretch_speed * h, 0.7, 1.0 + JELLY_STRETCH * 1.3)
+	_wobble_speed += (-_wobble * 190.0 - _wobble_speed * 6.5) * h
+	_wobble = clampf(_wobble + _wobble_speed * h, -0.3, 0.4)
+	if mask.kind == MaskLayer.Kind.CHARCOAL:
+		_stretch = 1.0
+		_stretch_speed = 0.0
+		_wobble = 0.0
+	if fold_dir == Vector2.ZERO or detached:
+		return
+	if _pressed and tool == Tool.PEEL:
+		if absf(goal - _stretch) > 0.004:
+			_pull_to(_pull)
+	else:
+		_pull = fold_point + fold_dir * (fold_point - _grab).dot(fold_dir) * _stretch
 
 
 func _detach() -> void:
 	detached = true
 	_found = pores.under(mask)
 	var middle := mask.center()
-	_piece_at = middle - 2.0 * (middle - fold_point).dot(fold_dir) * fold_dir
+	_wobble = (_stretch - 1.0) * 0.7
+	_piece_at = middle - (1.0 + _stretch) * (middle - fold_point).dot(fold_dir) * fold_dir
 	_piece_offset = _piece_at - _pull
 	_piece_angle = wrapf(2.0 * fold_dir.angle(), -PI, PI)
 	_peel_material.set_shader_parameter("piece_from", middle)
-	_peel_material.set_shader_parameter("piece_scale", 1.0)
 	_peel_material.set_shader_parameter("fade", 1.0)
 	var tween := create_tween()
 	tween.tween_method(_set_residue, 1.0, 0.0, 0.7).set_delay(0.25)
@@ -311,6 +378,8 @@ func _swing_piece(delta: float) -> void:
 	_piece_offset = _piece_offset.lerp(Vector2(-0.10, -0.30), t)
 	var before := _piece_at
 	_piece_at = _piece_at.lerp(hold + _piece_offset, 1.0 - exp(-16.0 * delta))
+	if mask.kind == MaskLayer.Kind.JELLY:
+		_wobble_speed += (before.y - _piece_at.y) * 9.0   # Sallandıkça jöle uzayıp kısalır
 	var sway := clampf((before.x - _piece_at.x) / delta * 0.10, -0.5, 0.5)
 	_piece_angle = lerp_angle(_piece_angle, 0.25 + sway, t)
 	_pull = hold
@@ -361,6 +430,9 @@ func _send_fold() -> void:
 	for material: ShaderMaterial in [character.face_material, _peel_material]:
 		material.set_shader_parameter("fold", fold)
 		material.set_shader_parameter("detached", detached)
+		material.set_shader_parameter("jelly", mask.kind == MaskLayer.Kind.JELLY)
+	_peel_material.set_shader_parameter("stretch", _stretch)
+	_peel_material.set_shader_parameter("piece_scale", Vector2(1.0 - _wobble * 0.5, 1.0 + _wobble))
 	if fold_dir != Vector2.ZERO and not detached:
 		_set_residue(1.0)
 	_peel_material.set_shader_parameter("piece_at", _piece_at)
@@ -402,7 +474,7 @@ func _move_tool(delta: float) -> void:
 	var at := Vector3(_shown.x, _shown.y, TOOL_Z)
 	if _tug > 0.0:
 		at += Vector3(sin(_tug * 160.0), 0.0, 0.0) * _tug * 0.06
-	for node: Node3D in [spatula, fan, tweezers, dropper]:
+	for node: Node3D in [spatula, jelly_spatula, fan, tweezers, dropper]:
 		if node.visible:
 			node.position = at
 			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)

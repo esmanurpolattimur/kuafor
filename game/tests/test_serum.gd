@@ -23,6 +23,8 @@ func _initialize() -> void:
 	# --- panelden seçip gerçek fareyle damlatma
 	var hud: Hud = studio.get_node("Hud")
 	var cam: CameraRig = studio.get_node("Camera")
+	hud._shelf.ensure_control_visible(hud._slots[Treatment.Tool.SERUM])
+	await process_frame
 	await click(hud._slots[Treatment.Tool.SERUM].get_global_rect().get_center())
 	check(t.tool == Treatment.Tool.SERUM and t.dropper.visible, "damlalık panelden seçiliyor")
 	check(t.drops.count() == 0, "panele tıklamak damla bırakmıyor")

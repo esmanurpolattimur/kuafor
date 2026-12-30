@@ -35,13 +35,14 @@ func run() -> void:
 	_report("bekleme")
 	await _care("burun", NOSE, 1)
 	await _care("geniş", WIDE, 2)
+	await _care("jöle", NOSE, 1, Treatment.Tool.JELLY)
 	await _serum()
 	print("TUR SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
 	get_tree().quit(1 if _failed else 0)
 
 
-func _care(label: String, path: Array[Vector2], round_no: int) -> void:
-	await _pick(Treatment.Tool.CHARCOAL)
+func _care(label: String, path: Array[Vector2], round_no: int, product := Treatment.Tool.CHARCOAL) -> void:
+	await _pick(product)
 	await _click(_hud._pot.get_global_rect().get_center())
 	_start()
 	await _press(path[0])
@@ -76,7 +77,7 @@ func _care(label: String, path: Array[Vector2], round_no: int) -> void:
 	_start()
 	await _press(rim)
 	await _glide(rim, rim.lerp(end, 0.4), 0.9)
-	await _shot("%d_soyma" % round_no)
+	await _shot(label + "_soyma")
 	await _glide(rim.lerp(end, 0.4), end, 1.2)
 	_check(_t.detached, "maske koptu")
 	await _release(end)
@@ -88,7 +89,7 @@ func _care(label: String, path: Array[Vector2], round_no: int) -> void:
 	for i in 90:
 		await _move_px(tray + Inspection.TRAY * 0.5 + Vector2(220 * sin(i * 0.07), 120 * cos(i * 0.05)))
 	_report(label + " tepsi")
-	await _shot("%d_tepsi" % round_no)
+	await _shot(label + "_tepsi")
 	await _click(Vector2(16, 540))
 	await _wait(0.5)
 	_check(not _view.visible and _t.mask.is_empty(), "tepsi kapandı, yüz temiz")

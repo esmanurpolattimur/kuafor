@@ -11,6 +11,7 @@ const SLOT_STEP := 100.0          ## Yuva eni ve aralığı; panelde dört yuva 
 
 const TOOLS := [
 	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
+	[Treatment.Tool.JELLY, "jöle", "jole", "jöle maske", "Rengini seç, kaba batır ve sür. Yarı saydamdır; kuruyunca esneyerek soyulur."],
 	[Treatment.Tool.FAN, "yelpaze", "yelpaze", "el yelpazesi", "Hava önce kenarlardan girer. Parlaklık kaybolunca maske hazırdır."],
 	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
 	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
@@ -31,6 +32,12 @@ var _body: Label
 var _hint: Label
 var _hint_tween: Tween
 var _pot: TextureButton
+var _gel: TextureRect
+var _color_box: VBoxContainer
+var _color_name: Label
+var _size_box: VBoxContainer
+var _swatches: Array[Button] = []
+var _sizes: Array[Button] = []
 var _root: Control
 var _undo_button: IconButton
 var _redo_button: IconButton
@@ -49,6 +56,7 @@ func _ready() -> void:
 	_build_pot(root)
 	_build_hint(root)
 	treatment.tool_changed.connect(_on_tool)
+	treatment.options_changed.connect(_on_options)
 	treatment.hint.connect(show_hint)
 	treatment.history_changed.connect(_on_history)
 	treatment.load_changed.connect(_on_load)
@@ -84,8 +92,20 @@ func _on_tool(tool: Treatment.Tool) -> void:
 		if row[0] == tool:
 			_title.text = row[3]
 			_body.text = row[4]
-	var show_pot := tool == Treatment.Tool.CHARCOAL
-	_pot.visible = show_pot
+	_pot.visible = treatment.paints()
+	_size_box.visible = treatment.paints()
+	_color_box.visible = tool == Treatment.Tool.JELLY
+	_gel.visible = tool == Treatment.Tool.JELLY
+	_on_options()
+
+
+func _on_options() -> void:
+	for i in _swatches.size():
+		_swatches[i].set_pressed_no_signal(i == treatment.jelly_color)
+	for i in _sizes.size():
+		_sizes[i].set_pressed_no_signal(i == treatment.brush_size)
+	_color_name.text = Jelly.COLORS[treatment.jelly_color][0]
+	_gel.modulate = Jelly.COLORS[treatment.jelly_color][1]
 
 
 func _on_history(can_undo: bool, can_redo: bool) -> void:
@@ -146,6 +166,66 @@ func _build_panel(root: Control) -> void:
 	_body = _label("", 19, INK_SOFT.darkened(0.2))
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(_body)
+	_build_options(text)
+
+
+## Renk yuvarlakları ve 1-4 boyut seçicisi; yalnızca ürün süren aletlerde görünür.
+func _build_options(parent: Control) -> void:
+	_color_box = VBoxContainer.new()
+	_color_box.add_theme_constant_override("separation", 10)
+	parent.add_child(_color_box)
+	_color_box.add_child(_gap(8))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_color_box.add_child(row)
+	for i in Jelly.COLORS.size():
+		var b := _choice(Vector2(40, 40), Jelly.COLORS[i][1], 20)
+		b.tooltip_text = Jelly.COLORS[i][0]
+		b.pressed.connect(func() -> void:
+			treatment.set_jelly_color(i)
+			_on_options())
+		row.add_child(b)
+		_swatches.append(b)
+	_color_name = _label("", 18, INK)
+	_color_box.add_child(_color_name)
+
+	_size_box = VBoxContainer.new()
+	_size_box.add_theme_constant_override("separation", 10)
+	parent.add_child(_size_box)
+	_size_box.add_child(_gap(8))
+	_size_box.add_child(_label("fırça boyu", 18, INK_SOFT.darkened(0.2)))
+	var sizes := HBoxContainer.new()
+	sizes.add_theme_constant_override("separation", 10)
+	_size_box.add_child(sizes)
+	for i in Treatment.BRUSH_SIZES.size():
+		var b := _choice(Vector2(56, 44), PANEL, 16)
+		b.text = str(i + 1)
+		b.pressed.connect(func() -> void:
+			treatment.set_brush_size(i)
+			_on_options())
+		sizes.add_child(b)
+		_sizes.append(b)
+
+
+func _choice(size: Vector2, color: Color, radius: int) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = size
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var on: bool = state.contains("pressed")
+		b.add_theme_stylebox_override(state, _box(color.lightened(0.08) if state == "hover" else color, radius,
+				INK if on else Color.WHITE, 3 if on else 2, 0 if on else 3, 0))
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, INK)
+	b.add_theme_font_size_override("font_size", 19)
+	return b
+
+
+func _gap(height: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = height
+	return c
 
 
 func _slide(direction: int) -> void:
@@ -250,6 +330,12 @@ func _build_pot(root: Control) -> void:
 		tween.tween_property(_pot, "scale", Vector2.ONE * 0.94, 0.07)
 		tween.tween_property(_pot, "scale", Vector2.ONE, 0.22).set_ease(Tween.EASE_OUT))
 	root.add_child(_pot)
+	_gel = TextureRect.new()
+	_gel.texture = load("res://assets/icons/kap_jole.png")
+	_gel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_gel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pot.add_child(_gel)
 
 
 func _build_hint(root: Control) -> void:

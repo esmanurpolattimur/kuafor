@@ -11,6 +11,8 @@ uniform vec4 eye_rect = vec4(0.336, 0.276, 0.328, 0.2);
 uniform float lids : hint_range(0.0, 1.0) = 0.0;   // 0 açık, 1 kapalı
 
 uniform sampler2D mask_map : filter_linear, repeat_disable, hint_default_black;  // R kalınlık, G kuruluk
+uniform bool jelly = false;
+uniform sampler2D tint_map : source_color, filter_linear, repeat_disable;   // jöle rengi, alfa ışıltı
 uniform vec4 fold = vec4(0.0);                      // kat çizgisi: nokta (xy) ve çekme yönü (zw)
 uniform bool detached = false;
 uniform float residue = 0.0;                        // soyma sonrası kalan küçük parçalar
@@ -26,6 +28,34 @@ const vec2 EYE = vec2(0.329, 0.38);
 // build_head.py çıktısı: dışa doğru -18..18 mm, 3 mm aralıkla kapak çizgisi (mm)
 const float LID_OPEN[13] = float[](-0.65, -0.65, -0.65, 1.33, 2.61, 3.22, 3.53, 3.44, 2.92, 2.12, 0.74, -0.35, -0.35);
 const float LID_SHUT[13] = float[](-2.15, -2.15, -2.15, -3.3, -3.7, -4.11, -4.36, -4.44, -4.36, -3.86, -2.92, -1.45, -1.45);
+
+// Jelin içindeki seyrek hava kabarcıkları: x parlak halka, y koyu iç
+vec2 bubbles(vec2 p) {
+	vec2 g = p * 26.0;
+	vec2 cell = floor(g);
+	if (hash21(cell + 71.0) > 0.16) {
+		return vec2(0.0);
+	}
+	vec2 d = fract(g) - vec2(0.3 + 0.4 * hash21(cell + 3.0), 0.3 + 0.4 * hash21(cell + 13.0));
+	float r = mix(0.05, 0.15, hash21(cell + 29.0));
+	float k = length(d) / r;
+	return vec2(smoothstep(1.15, 0.95, k) * smoothstep(0.60, 0.95, k) * (0.6 + 0.4 * sign(d.y)), smoothstep(1.0, 0.7, k));
+}
+
+// Jöle: altındaki cildi renkli cam gibi gösterir; ıslakken parlak, kuruyunca saten.
+vec3 jelly_look(vec3 skin, vec4 tint, vec3 n, float t, float dry, float wet, float rim, float lit, vec2 p) {
+	float body = smoothstep(0.45, 1.0, t);
+	vec3 through = skin * mix(vec3(1.0), tint.rgb * 1.12, 0.72 + 0.22 * body);
+	vec3 gel = tint.rgb * (0.38 + 0.62 * lit);
+	vec3 c = mix(through, gel, mix(0.34, 0.50, dry) * (0.55 + 0.45 * body));
+	vec2 air = bubbles(p) * (1.0 - 0.5 * dry);
+	c = c * (1.0 - 0.10 * air.y) + 0.22 * air.x;
+	c += vec3(0.90, 0.92, 0.95) * wet * mix(0.85, 0.10, dry);
+	c += vec3(0.16) * pow(lit, 16.0) * dry;
+	c += tint.rgb * rim * 0.30;
+	c += vec3(1.0, 0.95, 0.82) * glitter(p) * tint.a * 0.55;
+	return c;
+}
 
 // Seyrek, yuvarlak hatlı küçük parçalar: her hücrede en çok bir tane.
 float crumbs(vec2 p) {
@@ -192,7 +222,12 @@ void fragment() {
 		float w = max(fwidth(t), 0.012);
 		float cover = smoothstep(0.5 - w, 0.5 + w, t) * keep;
 		float shade = smoothstep(0.16, 0.5, t) * (1.0 - cover) * (1.0 - lifted);
-		col *= 1.0 - 0.38 * shade;
+		if (jelly) {
+			// Jel ışığı geçirir: gölgesi hafif ve kendi renginde
+			col *= mix(vec3(1.0), 0.80 + 0.20 * texture(tint_map, muv).rgb, shade * 0.8);
+		} else {
+			col *= 1.0 - 0.38 * shade;
+		}
 
 		if (cover > 0.001) {
 			float e = 1.0 / 192.0;
@@ -217,7 +252,11 @@ void fragment() {
 			vec3 wet_c = vec3(0.012, 0.009, 0.010) + vec3(0.95, 0.96, 0.98) * wet + rim * 0.10;
 			vec3 dry_c = vec3(0.020, 0.017, 0.017) * (0.7 + 0.7 * lit)
 					+ 0.055 * pow(lit, 14.0) + 0.012 * (vnoise(p * 210.0) - 0.4);
-			col = mix(col, mix(wet_c, max(dry_c, vec3(0.0)), dry), cover);
+			vec3 look = mix(wet_c, max(dry_c, vec3(0.0)), dry);
+			if (jelly) {
+				look = jelly_look(col, texture(tint_map, muv), n, t, dry, wet, rim, lit, p);
+			}
+			col = mix(col, look, cover);
 		}
 	}
 	ALBEDO = col;

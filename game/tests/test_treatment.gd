@@ -105,7 +105,7 @@ func _initialize() -> void:
 	t.press(Vector2(0, 0.7))
 	var clock := Time.get_ticks_usec()
 	for i in 60:
-		t.mask.stroke(Vector2(-0.1 + i * 0.003, 0.7), Vector2(-0.05 + i * 0.003, 0.68), Treatment.BRUSH)
+		t.mask.stroke(Vector2(-0.1 + i * 0.003, 0.7), Vector2(-0.05 + i * 0.003, 0.68), Treatment.BRUSH_SIZES[2])
 		t.mask.upload()
 	var stroke_ms := (Time.get_ticks_usec() - clock) / 60000.0
 	clock = Time.get_ticks_usec()

@@ -50,6 +50,8 @@ func open(what: PeeledPiece) -> void:
 	_magnify = clampf(2100.0 / _ppu, 2.8, 5.5)
 	for material: ShaderMaterial in [_tray.material, _glass.material]:
 		material.set_shader_parameter("mask_map", piece.texture)
+		material.set_shader_parameter("tint_map", piece.tint)
+		material.set_shader_parameter("jelly", piece.kind == MaskLayer.Kind.JELLY)
 		material.set_shader_parameter("piece_from", piece.bounds.get_center())
 		material.set_shader_parameter("ppu", _ppu)
 	_tray.material.set_shader_parameter("pore_map", piece.pore_map)

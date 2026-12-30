@@ -49,6 +49,8 @@ PAPER = mat("Kagit", (0.90, 0.885, 0.86), rough=0.75)
 GOO = mat("Komur", (0.012, 0.010, 0.011), rough=0.07, coat=1.0)
 SERUM = mat("Serum", (0.93, 0.74, 0.40), rough=0.05, alpha=0.42, coat=1.0)
 THIN = mat("InceCam", (0.86, 0.92, 0.94), rough=0.05, alpha=0.20, coat=1.0)
+SILICONE = mat("Silikon", (0.90, 0.60, 0.60), rough=0.30, alpha=0.80, coat=0.5)
+GEL = mat("Jel", (0.80, 0.80, 0.80), rough=0.06, coat=1.0)
 RUBBER = mat("Lastik", (0.80, 0.78, 0.76), rough=0.55)
 RIM = mat("KapKenari", (0.80, 0.86, 0.90), rough=0.12, coat=1.0)
 
@@ -127,6 +129,27 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
 add("Uc", bm, GLASS, spatula)
 lathe("Boyun", [(0.034, -0.118), (0.022, -0.16), (0.019, -0.22), (0.019, -0.26)], GLASS, spatula, (1, 0.7))
 handle(spatula, -0.24, 1.25)
+
+# ---------------------------------------------------------------- jöle spatulası: geniş, esnek silikon uç
+jelly = tool("jole")
+bm = bmesh.new()
+rings = []
+#            z      yarı en  yarı kalınlık
+for z, hw, d in [(0.125, 0.070, 0.002), (0.118, 0.088, 0.004), (0.085, 0.100, 0.006), (0.0, 0.098, 0.009),
+                 (-0.075, 0.086, 0.011), (-0.120, 0.052, 0.014), (-0.150, 0.030, 0.017), (-0.235, 0.026, 0.018)]:
+    ring_ = []
+    for i in range(40):
+        a = 2 * math.pi * i / 40
+        c, s_ = math.cos(a), math.sin(a)
+        ring_.append(bm.verts.new((hw * math.copysign(abs(c) ** 0.55, c), d * math.copysign(abs(s_) ** 0.8, s_), z)))
+    rings.append(ring_)
+for a, b in zip(rings, rings[1:]):
+    for i in range(40):
+        bm.faces.new((a[i], a[(i + 1) % 40], b[(i + 1) % 40], b[i]))
+bm.faces.new(rings[0])
+bm.faces.new(rings[-1])
+add("Uc", bm, SILICONE, jelly)
+handle(jelly, -0.215, 1.25, 0.034)
 
 # ---------------------------------------------------------------- yelpaze
 fan = tool("yelpaze")
@@ -285,7 +308,13 @@ for a, b in zip(rows, rows[1:]):
     for i in range(SEG):
         bm.faces.new((a[i], b[i], b[(i + 1) % SEG], a[(i + 1) % SEG]))
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
-add("Maske", bm, GOO, pot)
+goo = add("Maske", bm, GOO, pot)
+# Jölenin renksiz yüzeyi: oyunda seçilen renkle çarpılıp kabın üstüne konur
+gel_pot = tool("kap_jole")
+gel = bpy.data.objects.new("Jole", goo.data.copy())
+gel.data.materials[0] = GEL
+gel.parent = gel_pot
+scene.collection.objects.link(gel)
 
 # ---------------------------------------------------------------- tepsi (üstten)
 def brushed():
@@ -340,7 +369,7 @@ for name, major, minor, material in (("Cerceve", 0.300, 0.021, WHITE), ("IcHalka
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot}
 
 
 def tree(o):
@@ -378,7 +407,7 @@ r.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Standard"
 
 # Elde tutulmayan parçalar yalnızca görüntü olarak kullanılır: çözünürlük ve kadraj genişliği
-FLAT = {"kap": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70)}
+FLAT = {"kap": (360, 360, 0.64), "kap_jole": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70)}
 for sub in ("models", "icons"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 for name, root in tools.items():
@@ -398,8 +427,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -409,7 +438,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()
