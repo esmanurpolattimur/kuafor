@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/backdrop.gdshader" id="2"]
+[ext_resource type="Script" path="res://scripts/character.gd" id="3"]
+[ext_resource type="Shader" path="res://shaders/face.gdshader" id="4"]
+[ext_resource type="PackedScene" path="res://assets/models/yuz.glb" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/yuz_acik.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/goz_yari.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/goz_kapali.png" id="8"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.82, 0.81, 0.8, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.98, 0.96, 1)
+ambient_light_energy = 0.7
+
+[sub_resource type="ShaderMaterial" id="backdrop_mat"]
+shader = ExtResource("2")
+
+[sub_resource type="QuadMesh" id="backdrop_mesh"]
+material = SubResource("backdrop_mat")
+size = Vector2(12, 7)
+
+[sub_resource type="ShaderMaterial" id="face_mat"]
+shader = ExtResource("4")
+shader_parameter/portrait = ExtResource("6")
+shader_parameter/eyes_half = ExtResource("7")
+shader_parameter/eyes_closed = ExtResource("8")
+
+[node name="Studio" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-35, -25, 0)
+light_color = Color(1, 0.97, 0.94, 1)
+light_energy = 0.9
+
+[node name="Backdrop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -5)
+mesh = SubResource("backdrop_mesh")
+
+[node name="Character" type="Node3D" parent="."]
+script = ExtResource("3")
+face_material = SubResource("face_mat")
+
+[node name="Model" parent="Character" instance=ExtResource("5")]
+
+[node name="Camera" type="Camera3D" parent="."]
+script = ExtResource("1")
