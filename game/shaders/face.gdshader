@@ -18,6 +18,8 @@ uniform float residue = 0.0;                        // soyma sonrası kalan kü�
 const int MAX_DROPS = 32;
 uniform vec4 drops[32];                              // xy: yer, z: yarıçap, w: biçim tohumu
 uniform int drop_count = 0;
+uniform vec4 roller = vec4(0.0);                     // xy: yer, z: taşın açısı, w: basınç
+uniform sampler2D moist_map : filter_linear, repeat_disable, hint_default_black;
 
 const float FRAME = 3.5;
 const vec2 EYE = vec2(0.329, 0.38);
@@ -93,6 +95,26 @@ void fragment() {
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * FRAME;
 	float pixel = fwidth(p.y);
 
+	// Rulonun altında cilt çöker: çevresi içeri çekilir, ışığa sırtını dönen yamaç koyulaşır
+	vec2 uv = UV;
+	float dent = 1.0;
+	vec3 base = c.rgb;
+	if (roller.w > 0.0 && distance(p, roller.xy) < 0.60) {
+		vec2 ax = vec2(cos(roller.z), sin(roller.z));
+		vec2 v = p - roller.xy;
+		vec2 l = vec2(dot(v, ax), dot(v, vec2(-ax.y, ax.x)));
+		l.x -= clamp(l.x, -0.10, 0.10);
+		float far = length(l);
+		vec2 away = (ax * l.x + vec2(-ax.y, ax.x) * l.y) / max(far, 0.0001);
+		float slope = far / 0.13 * exp(0.5 - 0.5 * far * far / 0.0169);
+		dent -= roller.w * (0.40 * exp(-far * far / 0.0170) + 0.24 * slope * (away.y - away.x * 0.25) * smoothstep(0.36, 0.20, far));
+		p += away * 0.045 * slope * roller.w;
+		uv = vec2(p.x / FRAME + 0.5, 0.5 - p.y / FRAME);
+		// Yüzün dışına taşan okuma siyah kenar bırakmasın
+		vec4 pulled = textureGrad(portrait, uv, dFdx(UV), dFdy(UV));
+		base = mix(c.rgb, pulled.rgb, smoothstep(0.90, 1.0, pulled.a));
+	}
+
 	// Damlalar: gölge ciltte kalır, damlanın içi altındaki cildi büyüterek gösterir
 	vec2 seen = p;
 	vec2 inside = vec2(0.0);
@@ -118,13 +140,38 @@ void fragment() {
 			seen = w.xy + (p - w.xy) * mix(0.70, 1.0, d * d * d);
 		}
 	}
-	vec3 col = with_eyelids(c.rgb, UV, p);
+	vec3 col = with_eyelids(base, uv, p);
+
+	// Yedirilmiş serum: cilt biraz doygunlaşır, kabartısı ışık alır
+	vec2 wuv = mask_uv(p);
+	float moist = 0.0;
+	if (all(greaterThan(wuv, vec2(0.0))) && all(lessThan(wuv, vec2(1.0)))) {
+		moist = bicubic(moist_map, wuv).r;
+	}
+	if (moist > 0.004) {
+		// Su tabakası ince kabartıyı örter: normal, çevresinin ortalamasıdır
+		vec3 n = vec3(0.0);
+		for (int i = 0; i < 6; i++) {
+			float ang = float(i) * 1.0472;
+			n += texture(face_normal, uv + 0.0045 * vec2(cos(ang), sin(ang))).rgb * 2.0 - 1.0;
+		}
+		n = normalize(n);
+		float gloss = pow(max(dot(n, normalize(vec3(0.0, 0.34, 0.94))), 0.0), 60.0)
+				+ pow(max(dot(n, normalize(vec3(0.52, 0.16, 0.84))), 0.0), 46.0)
+				+ pow(max(dot(n, normalize(vec3(-0.52, 0.16, 0.84))), 0.0), 46.0);
+		// Gözenek dokusu parlaklığı ince ince böler; burun kıvrımı gibi koyu yerler parlamaz
+		float grain = 0.85 + 0.45 * vnoise(p * 210.0) * vnoise(p * 120.0 + 9.0);
+		float lum = smoothstep(0.12, 0.45, dot(col, vec3(0.33)));
+		col = mix(col, col * mix(vec3(1.0), col, 0.35), 0.55 * moist);
+		col += vec3(0.27, 0.245, 0.22) * (0.10 + gloss) * grain * lum * moist;
+	}
 	col *= mix(vec3(1.0), vec3(0.66, 0.56, 0.53), drop_shadow * 0.75);
 	if (drop > 0.0) {
 		vec2 suv = vec2(seen.x / FRAME + 0.5, 0.5 - seen.y / FRAME);
 		vec3 skin = with_eyelids(textureLod(portrait, suv, 0.0).rgb, suv, seen);
 		col = mix(col, drop_light(skin, inside, min(drop_d, 1.0)), drop);
 	}
+	col *= dent;
 
 	vec2 muv = mask_uv(p);
 	if (all(greaterThan(muv, vec2(0.0))) && all(lessThan(muv, vec2(1.0)))) {

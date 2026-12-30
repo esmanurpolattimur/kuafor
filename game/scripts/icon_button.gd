@@ -29,6 +29,9 @@ func _draw() -> void:
 			_arrow(c, 1.0, ink)
 		"redo":
 			_arrow(c, -1.0, ink)
+		"left", "right":
+			var side := -1.0 if icon_name == "left" else 1.0
+			draw_polyline(PackedVector2Array([c + Vector2(-4 * side, -9), c + Vector2(5 * side, 0), c + Vector2(-4 * side, 9)]), ink, LINE, true)
 		"face":
 			draw_polyline(_ellipse(c, Vector2(10, 13), 0, TAU), ink, LINE, true)
 			for x in [-4.0, 4.0]:

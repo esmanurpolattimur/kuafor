@@ -54,6 +54,21 @@ func settle() -> void:
 	_moving = true
 
 
+## Rulonun değdiği damlaları emer; emilen toplam yarıçapı döndürür.
+func absorb(p: Vector2, axis: Vector2, half: Vector2) -> float:
+	var taken := 0.0
+	for i in count():
+		if size[i] <= 0.0:
+			continue
+		var d := at[i] - p
+		var gap := Vector2(maxf(absf(d.dot(axis)) - half.x, 0.0), d.cross(axis)).length()
+		if gap < half.y + size[i] * 0.5:
+			taken += size[i]
+			size[i] = 0.0          # Ekranda sönünce advance siler
+			_moving = true
+	return taken
+
+
 ## Üstüne maske sürülen damlalar silinir.
 func wipe_under(mask: MaskLayer) -> void:
 	for i in range(count() - 1, -1, -1):
@@ -66,10 +81,17 @@ func advance(delta: float, material: ShaderMaterial) -> void:
 		return
 	_moving = false
 	var h := minf(delta, 0.03)
+	for i in range(count() - 1, -1, -1):
+		if size[i] <= 0.0 and _shown[i] < 0.004:
+			_remove(i)
 	var data := PackedVector4Array()
 	for i in count():
-		_speed[i] += ((size[i] - _shown[i]) * 420.0 - _speed[i] * 17.0) * h
-		_shown[i] = maxf(_shown[i] + _speed[i] * h, 0.001)
+		if size[i] <= 0.0:
+			_shown[i] = maxf(_shown[i] - (_shown[i] * 9.0 + 0.02) * h, 0.001)
+			_moving = true
+		else:
+			_speed[i] += ((size[i] - _shown[i]) * 420.0 - _speed[i] * 17.0) * h
+			_shown[i] = maxf(_shown[i] + _speed[i] * h, 0.001)
 		if absf(size[i] - _shown[i]) > 0.0001 or absf(_speed[i]) > 0.001:
 			_moving = true
 		data.append(Vector4(at[i].x, at[i].y, _shown[i], fmod(at[i].x * 37.0 + at[i].y * 91.0, TAU)))
@@ -79,7 +101,12 @@ func advance(delta: float, material: ShaderMaterial) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"at": at.duplicate(), "size": size.duplicate()}
+	var state := {"at": PackedVector2Array(), "size": PackedFloat32Array()}
+	for i in count():
+		if size[i] > 0.0:       # Emilmekte olanlar kaydedilmez
+			state.at.append(at[i])
+			state.size.append(size[i])
+	return state
 
 
 func restore(state: Dictionary) -> void:

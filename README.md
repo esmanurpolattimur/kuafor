@@ -2,11 +2,11 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılabiliyor. Diğer ürünler, ses, menüler ve sonuç ekranı henüz yok.
+**Durum:** Erken geliştirme. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. Diğer ürünler, ses, menüler ve sonuç ekranı henüz yok.
 
-| Islak | Kuru | Soyma | Tepsi | Serum |
-|---|---|---|---|---|
-| ![Islak maske](docs/gorseller/2_islak.png) | ![Kuru maske](docs/gorseller/4_kuru.png) | ![Soyma](docs/gorseller/6_soyma.png) | ![Tepsi ve büyüteç](docs/gorseller/8_tepsi.png) | ![Serum damlaları](docs/gorseller/9_serum.png) |
+| Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
+|---|---|---|---|---|---|
+| ![Islak maske](docs/gorseller/2_islak.png) | ![Kuru maske](docs/gorseller/4_kuru.png) | ![Soyma](docs/gorseller/6_soyma.png) | ![Tepsi ve büyüteç](docs/gorseller/8_tepsi.png) | ![Serum damlaları](docs/gorseller/9_serum.png) | ![Yüz rulosu](docs/gorseller/10_rulo.png) |
 
 ## Çalıştırma
 
@@ -31,6 +31,7 @@ godot --headless --path game --script res://tests/test_treatment.gd
 godot --headless --path game --script res://tests/test_input.gd
 godot --headless --path game --script res://tests/test_inspection.gd
 godot --headless --path game --script res://tests/test_serum.gd
+godot --headless --path game --script res://tests/test_roller.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):

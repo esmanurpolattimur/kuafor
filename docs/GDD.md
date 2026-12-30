@@ -4,7 +4,7 @@
 - **Tür:** Rahatlatıcı cilt bakımı / güzellik stüdyosu simülasyonu
 - **Platform:** Windows, fare veya kalem/dokunmatik
 - **Referans:** instagram.com/reel/DhjRO3uI0FX (studioroyale.co, 21,8 sn)
-- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme akışı ile serum damlatma çalışıyor.
+- **Durum:** Aşama 4. Kömür maskesinin sürme, kurutma, soyma ve tepside inceleme, serum damlatma ve ruloyla yedirme akışı çalışıyor.
 
 Etiketler:
 
@@ -87,7 +87,7 @@ Oyunun hissi, her hareketin anında ve dokunsal bir karşılık vermesine dayan�
 ### 4.6 Yüz rulosu
 - Rulo yolu izler; taş kendi ekseninde döner. **[Ç]**
 - Cilt temas noktasında yumuşakça çöker, sonra geri gelir. **[V]**
-- Değdiği damlalar emilir **[V]** ve geride kısa süreli nemli parlaklık kalır **[T]**.
+- Değdiği damlalar emilir **[V]** ve geride kısa süreli (en çok 14 sn) nemli parlaklık kalır **[T]**.
 
 ### 4.7 Panelde görünen ama kullanılmayan araçlar
 Videoda yalnızca adları ve simgeleri var; davranışları öneridir. **[T]**

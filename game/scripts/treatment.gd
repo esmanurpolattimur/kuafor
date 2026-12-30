@@ -8,7 +8,7 @@ signal history_changed(can_undo: bool, can_redo: bool)
 signal load_changed(amount: float)
 signal peeled(piece: PeeledPiece)
 
-enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM }
+enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER }
 
 const TOOL_Z := 7.0
 const HISTORY := 20
@@ -21,6 +21,10 @@ const FAN_FULL_SPEED := 2.2       ## Tam etki için işaretçi hızı (birim/sn)
 const GRAB_REACH := 0.20
 const READY := 0.90
 const DETACH := 0.85
+const STONE := Vector2(0.125, 0.055)   ## Rulonun ciltteki izinin yarı boyu ve yarı eni
+const MIN_ROUGHNESS := 0.42       ## Daha parlak yüzeylerde Mobile çizici alet kenarında siyah piksel bırakıyor
+const STONE_RADIUS := 0.085
+const SERUM_REACH := 16.0         ## Emilen 1 birim yarıçap kaç birim yolu nemlendirir
 
 @export var camera: CameraRig
 @export var character: Character
@@ -29,10 +33,12 @@ const DETACH := 0.85
 @export var fan: Node3D
 @export var tweezers: Node3D
 @export var dropper: Node3D
+@export var roller: Node3D
 
 var mask := MaskLayer.new()
 var pores := Pores.new()
 var drops := SerumDrops.new()
+var moisture := Moisture.new()
 var tool := Tool.NONE
 var load_left := 0.0
 var fold_point := Vector2.ZERO
@@ -60,6 +66,12 @@ var _piece_offset := Vector2.ZERO
 var _piece_angle := 0.0
 var _found := PackedInt32Array()
 var _bulb: Node3D
+var _stone: Node3D
+var _roll_angle := PI / 4.0
+var _spin := 0.0
+var _dent := 0.0
+var _serum_left := 0.0            ## Taşın üstünde kalan serumun yeteceği yol
+var _before_roll := {}            ## Rulo ilk damlayı emene kadar bekleyen geri alma kaydı
 
 
 func _ready() -> void:
@@ -67,6 +79,12 @@ func _ready() -> void:
 	character.face_material.set_shader_parameter("mask_map", mask.texture)
 	_peel_material.set_shader_parameter("mask_map", mask.texture)
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
+	character.face_material.set_shader_parameter("moist_map", moisture.texture)
+	for node: Node3D in [spatula, fan, tweezers, dropper, roller]:
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			var material: BaseMaterial3D = mesh.get_active_material(0)
+			material.roughness = maxf(material.roughness, MIN_ROUGHNESS)
+	_stone = roller.find_child("Tas*", true, false)
 	_bulb = dropper.find_child("Balon*", true, false)
 	_reset_fold()
 	select(Tool.NONE)
@@ -113,6 +131,7 @@ func select(next: Tool) -> void:
 	fan.visible = tool == Tool.FAN
 	tweezers.visible = tool == Tool.PEEL
 	dropper.visible = tool == Tool.SERUM
+	roller.visible = tool == Tool.ROLLER
 	if tool != Tool.NONE:
 		character.set_eyes_closed(true)
 	if tool != Tool.CHARCOAL:
@@ -155,6 +174,15 @@ func press(p: Vector2) -> void:
 				return
 			_remember()
 			drops.add(p)
+		Tool.ROLLER:
+			if mask.thickness_at(p) >= MaskLayer.EDGE:
+				hint.emit("önce maskeyi soy")
+				return
+			if drops.count() == 0 and moisture.is_dry():
+				hint.emit("yedirmek için önce serum damlat")
+			_before_roll = _state()
+			_serum_left = 0.0
+			_shown = p
 	_pressed = true
 
 
@@ -201,6 +229,7 @@ func advance(delta: float) -> void:
 	if tool == Tool.SERUM and _pressed:
 		drops.grow(delta)
 	drops.advance(delta, character.face_material)
+	moisture.advance(delta)
 	_tug = move_toward(_tug, 0.0, delta * 0.5)
 	mask.upload()
 	_move_tool(delta)
@@ -380,12 +409,47 @@ func _move_tool(delta: float) -> void:
 	# Basınca lastik sıkılır, bırakınca geri şişer
 	var squeeze := lerpf(_bulb.scale.x, 0.72 if tool == Tool.SERUM and _pressed else 1.0, 1.0 - exp(-14.0 * delta))
 	_bulb.scale = Vector3(squeeze, 1.0, 1.0)
+	_roll(before, delta)
+
+
+## Rulo: sapı gidiş yönüne döner, taş yuvarlanır, cilt altında çöker, değen damla emilir.
+func _roll(from: Vector2, delta: float) -> void:
+	var active := tool == Tool.ROLLER
+	if not active and _dent == 0.0:
+		return
+	var way := _shown - from
+	if active and way.length() > 0.0005:
+		var turn := wrapf(atan2(way.x, -way.y) - PI / 4.0, -PI / 2.0, PI / 2.0)
+		_roll_angle = lerp_angle(_roll_angle, PI / 4.0 + clampf(turn, -0.95, 0.95), 1.0 - exp(-9.0 * way.length()))
+	var axis := Vector2.from_angle(_roll_angle)
+	var touching := active and _pressed and mask.allows(_shown) and mask.thickness_at(_shown) < MaskLayer.EDGE
+	if touching:
+		_spin += way.dot(Vector2(axis.y, -axis.x)) / STONE_RADIUS
+		var steps := maxi(1, ceili(way.length() / 0.035))
+		for k in range(1, steps + 1):
+			var at := from.lerp(_shown, float(k) / steps)
+			var taken := drops.absorb(at, axis, STONE)
+			if taken > 0.0:
+				if not _before_roll.is_empty():
+					_remember(_before_roll)
+					_before_roll = {}
+				_serum_left = minf(_serum_left + taken * SERUM_REACH, 3.0)
+			if _serum_left > 0.0:
+				moisture.spread(at, axis, STONE, clampf(_serum_left / 0.4, 0.35, 1.0))
+				_serum_left = maxf(_serum_left - way.length() / steps, 0.0)
+	_dent = lerpf(_dent, 1.0 if touching else 0.0, 1.0 - exp(-(16.0 if touching else 7.0) * delta))
+	if _dent < 0.003:
+		_dent = 0.0
+	character.face_material.set_shader_parameter("roller", Vector4(_shown.x, _shown.y, _roll_angle, _dent))
+	roller.position = Vector3(_shown.x, _shown.y, TOOL_Z)
+	roller.rotation = Vector3(0.0, 0.0, _roll_angle)
+	_stone.rotation.x = wrapf(_spin, -PI, PI)
 
 
 # ------------------------------------------------------------ geri alma
 
-func _remember() -> void:
-	_undo.append(_state())
+func _remember(state := {}) -> void:
+	_undo.append(state if not state.is_empty() else _state())
 	if _undo.size() > HISTORY:
 		_undo.pop_front()
 	_redo.clear()
@@ -393,7 +457,7 @@ func _remember() -> void:
 
 
 func _state() -> Dictionary:
-	return {"mask": mask.snapshot(), "drops": drops.snapshot()}
+	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot()}
 
 
 func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
@@ -403,6 +467,7 @@ func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
 	var state: Dictionary = from.pop_back()
 	mask.restore(state.mask)
 	drops.restore(state.drops)
+	moisture.restore(state.moisture)
 	_reset_fold()
 	history_changed.emit(not _undo.is_empty(), not _redo.is_empty())
 

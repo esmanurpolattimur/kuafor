@@ -41,7 +41,7 @@ func run() -> void:
 
 
 func _care(label: String, path: Array[Vector2], round_no: int) -> void:
-	await _click(_hud._slots[Treatment.Tool.CHARCOAL].get_global_rect().get_center())
+	await _pick(Treatment.Tool.CHARCOAL)
 	await _click(_hud._pot.get_global_rect().get_center())
 	_start()
 	await _press(path[0])
@@ -51,7 +51,7 @@ func _care(label: String, path: Array[Vector2], round_no: int) -> void:
 	_report(label + " sürme")
 	_check(_t.mask.covered_cells() > 500, "maske sürüldü")
 
-	await _click(_hud._slots[Treatment.Tool.FAN].get_global_rect().get_center())
+	await _pick(Treatment.Tool.FAN)
 	_start()
 	var from := Vector2(0, 0.2)
 	await _press(from)
@@ -70,7 +70,7 @@ func _care(label: String, path: Array[Vector2], round_no: int) -> void:
 	_check(_t.mask.dry_fraction() >= Treatment.READY, "maske kurudu (%.1f sn)" % ((Time.get_ticks_msec() - began) / 1000.0))
 
 	var expected := _t.pores.under(_t.mask).size()
-	await _click(_hud._slots[Treatment.Tool.PEEL].get_global_rect().get_center())
+	await _pick(Treatment.Tool.PEEL)
 	var rim := _t.mask.nearest_edge(Vector2(0.25, 0.25) if round_no == 1 else Vector2(0.5, 0.75), 0.5)
 	var end := rim + (Vector2(-0.85, -1.0) if round_no == 1 else Vector2(-1.5, -2.0))
 	_start()
@@ -95,7 +95,7 @@ func _care(label: String, path: Array[Vector2], round_no: int) -> void:
 
 
 func _serum() -> void:
-	await _click(_hud._slots[Treatment.Tool.SERUM].get_global_rect().get_center())
+	await _pick(Treatment.Tool.SERUM)
 	_cam.zoom_at(_px(Vector2(0.30, -0.02)), 2.2)
 	await _wait(0.8)
 	_start()
@@ -113,6 +113,21 @@ func _serum() -> void:
 	await _wait(0.5)
 	_report("serum (yakın)")
 	await _shot("3_serum")
+	# --- rulo: damlaların üstünden geç
+	await _pick(Treatment.Tool.ROLLER)
+	_start()
+	await _press(Vector2(0.50, 0.24))
+	await _glide(Vector2(0.50, 0.24), Vector2(0.34, 0.06), 0.5)
+	await _shot("4_rulo")
+	await _glide(Vector2(0.34, 0.06), Vector2(0.20, -0.14), 0.6)
+	await _glide(Vector2(0.20, -0.14), Vector2(0.48, -0.02), 0.6)
+	await _glide(Vector2(0.48, -0.02), Vector2(0.33, -0.30), 0.7)
+	await _release(Vector2(0.33, -0.30))
+	await _move(Vector2(0.62, -0.42))
+	await _wait(0.4)
+	_report("rulo (yakın)")
+	_check(_t.drops.count() == 0, "rulo dört damlayı da yedirdi")
+	await _shot("4_nem")
 	_cam.reset_view()
 	await _wait(0.8)
 	while _t.drops.count() < SerumDrops.MAX:
@@ -187,6 +202,20 @@ func _press(p: Vector2) -> void:
 
 func _release(p: Vector2) -> void:
 	await _button(_px(p), false)
+
+
+## Alet görünmüyorsa önce paneldeki oklarla kaydırır.
+func _pick(tool: Treatment.Tool) -> void:
+	var slot := _hud._slots[tool]
+	for i in 8:
+		var shelf := _hud._shelf.get_global_rect()
+		var x := slot.get_global_rect().get_center().x
+		if x > shelf.position.x and x < shelf.end.x:
+			break
+		await _click((_hud._next if x > shelf.end.x else _hud._previous).get_global_rect().get_center())
+		await _wait(0.3)
+	await _click(slot.get_global_rect().get_center())
+	_check(_t.tool == tool, "alet seçildi: " + slot.tooltip_text)
 
 
 func _click(at: Vector2) -> void:

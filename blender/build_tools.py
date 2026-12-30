@@ -9,6 +9,7 @@ import sys
 
 import bpy
 import bmesh
+import numpy as np
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -187,6 +188,81 @@ lathe("Bilezik", [(0.036, -0.72), (0.043, -0.73), (0.043, -0.80), (0.039, -0.81)
 lathe("Balon", [(0.036, -0.88), (0.047, -0.92), (0.056, -1.00), (0.057, -1.10), (0.050, -1.19), (0.034, -1.25),
                 (0.014, -1.28), (0.002, -1.285)], RUBBER, dropper)
 
+# ---------------------------------------------------------------- yüz rulosu
+def jade():
+    """Açık yeşil, damarlı taş. Doku çevrede dikişsizdir; GLB içine gömülür."""
+    w, h = 512, 256
+    u, v = np.meshgrid(np.arange(w) / w * 2 * np.pi, np.arange(h) / h * 2 * np.pi)
+    rng = np.random.default_rng(7)
+
+    def cloud(n, low, high):
+        out = np.zeros_like(u)
+        for _ in range(n):
+            fu, fv = rng.integers(-high, high + 1), rng.uniform(low, high)
+            out += np.sin(fu * u + fv * v + rng.uniform(0, 6.283)) / (1 + abs(fu) + fv)
+        return out / np.abs(out).max()
+
+    warp = cloud(24, 0.5, 5)
+    vein = np.exp(-(np.sin(2 * u + 3 * v + 4.5 * warp) / 0.16) ** 2) * (0.5 + 0.5 * cloud(20, 0.5, 4))
+    tone = 0.5 + 0.5 * cloud(40, 0.5, 9)
+    rgb = np.array([0.56, 0.72, 0.60]) + tone[..., None] * np.array([0.17, 0.12, 0.14])
+    rgb = rgb * (1 - 0.30 * vein[..., None]) + np.array([0.20, 0.36, 0.27]) * 0.30 * vein[..., None]
+    img = bpy.data.images.new("yesim", w, h)
+    img.pixels.foreach_set(np.dstack([rgb, np.ones((h, w))]).astype(np.float32).ravel())
+    img.pack()
+    m = mat("Yesim", (1, 1, 1), rough=0.20)
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    m.node_tree.links.new(tex.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+roller = tool("rulo")
+STONE_R, STONE_L, SEG = 0.085, 0.130, 48
+bm = bmesh.new()
+uv = bm.loops.layers.uv.new("UVMap")
+rows = []
+FILLET = 0.026
+body = STONE_L - FILLET
+curve = [(body * k / 8, 0.0) for k in range(9)]
+curve += [(body + FILLET * math.sin(a), FILLET * (1 - math.cos(a))) for a in (math.pi / 2 * k / 8 for k in range(1, 9))]
+curve = [(-x, cut) for x, cut in curve[:0:-1]] + curve
+for x, cut in curve:
+    t = x / STONE_L
+    radius = STONE_R * (1 - 0.09 * t * t) - cut
+    rows.append([bm.verts.new((t * STONE_L, radius * math.sin(2 * math.pi * i / SEG), radius * math.cos(2 * math.pi * i / SEG)))
+                 for i in range(SEG)])
+for k, (a, b) in enumerate(zip(rows, rows[1:])):
+    for i in range(SEG):
+        j = (i + 1) % SEG
+        f = bm.faces.new((a[i], a[j], b[j], b[i]))
+        for loop, (x, y) in zip(f.loops, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))):
+            loop[uv].uv = (x / SEG, 0.5 + curve[y][0] / STONE_L / 2)
+# Uç kapakları ayrı köşelerle: yan yüzeyin yumuşak gölgesi bozulmasın
+for row in (rows[0], rows[-1]):
+    bm.faces.new([bm.verts.new(v.co) for v in row])
+add("Tas", bm, jade(), roller)
+cu = bpy.data.curves.new("Catal", "CURVE")
+cu.dimensions, cu.bevel_depth, cu.bevel_resolution, cu.resolution_u = "3D", 0.0085, 4, 10
+sp = cu.splines.new("NURBS")
+half = [(0.118, 0), (0.150, 0), (0.166, -0.004), (0.166, -0.04), (0.160, -0.12), (0.110, -0.180), (0.035, -0.200)]
+path = [(-x, z) for x, z in half] + [(0, -0.203)] + half[::-1]
+sp.points.add(len(path) - 1)
+for pt, (x, z) in zip(sp.points, path):
+    pt.co = (x, 0, z, 1)
+sp.order_u, sp.use_endpoint_u = 3, True
+o = bpy.data.objects.new("Catal", cu)
+scene.collection.objects.link(o)
+for other in scene.objects:
+    other.select_set(other is o)
+bpy.context.view_layer.objects.active = o
+bpy.ops.object.convert(target="MESH")
+o = bpy.context.object
+o.parent = roller
+o.data.materials.append(STEEL)
+o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+handle(roller, -0.190, 1.05, 0.036)
+
 # ---------------------------------------------------------------- maske kabı (üstten)
 pot = tool("kap")
 bpy.ops.mesh.primitive_torus_add(major_radius=0.27, minor_radius=0.030, major_segments=64, minor_segments=16,
@@ -264,7 +340,7 @@ for name, major, minor, material in (("Cerceve", 0.300, 0.021, WHITE), ("IcHalka
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
 
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller}
 
 
 def tree(o):
@@ -322,8 +398,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -333,7 +409,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

@@ -7,12 +7,14 @@ const INK_SOFT := Color("8d857e")
 const PANEL := Color("ece7e2")
 const SLOT := Color("ddd6d0")
 const PANEL_WIDTH := 452.0
+const SLOT_STEP := 100.0          ## Yuva eni ve aralığı; panelde dört yuva görünür
 
 const TOOLS := [
 	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
 	[Treatment.Tool.FAN, "yelpaze", "yelpaze", "el yelpazesi", "Hava önce kenarlardan girer. Parlaklık kaybolunca maske hazırdır."],
 	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
 	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
+	[Treatment.Tool.ROLLER, "rulo", "rulo", "yüz rulosu", "Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır."],
 ]
 
 @export var treatment: Treatment
@@ -21,6 +23,9 @@ const TOOLS := [
 @export var inspection: Inspection
 
 var _slots: Dictionary[int, Button] = {}
+var _shelf: ScrollContainer
+var _previous: IconButton
+var _next: IconButton
 var _title: Label
 var _body: Label
 var _hint: Label
@@ -74,7 +79,7 @@ func _on_tool(tool: Treatment.Tool) -> void:
 		_slots[id].set_pressed_no_signal(id == tool)
 		_slots[id].get_node("Name").add_theme_color_override("font_color", INK if id == tool else INK_SOFT)
 	_title.text = "bir alet seç"
-	_body.text = "Maskeyi sür, kurut ve soy; ardından cilde serum damlat."
+	_body.text = "Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir."
 	for row: Array in TOOLS:
 		if row[0] == tool:
 			_title.text = row[3]
@@ -105,11 +110,27 @@ func _build_panel(root: Control) -> void:
 	column.add_theme_constant_override("separation", 22)
 	panel.add_child(column)
 	column.add_child(_label("atelier", 34, INK))
-	column.add_child(_label("cilt", 18, INK))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 0)
+	column.add_child(head)
+	var section := _label("cilt", 18, INK)
+	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(section)
+	_previous = _icon(head, "left", "önceki aletler", _slide.bind(-1))
+	_next = _icon(head, "right", "sonraki aletler", _slide.bind(1))
+	for arrow: IconButton in [_previous, _next]:
+		arrow.custom_minimum_size = Vector2(44, 32)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	column.add_child(row)
+	_shelf = ScrollContainer.new()
+	_shelf.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_shelf.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_shelf.custom_minimum_size.y = 372
+	column.add_child(_shelf)
+	_shelf.add_child(row)
+	_shelf.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _update_arrows())
+	_shelf.get_h_scroll_bar().changed.connect(_update_arrows)
 	for entry: Array in TOOLS:
 		row.add_child(_slot(entry))
 
@@ -127,12 +148,22 @@ func _build_panel(root: Control) -> void:
 	text.add_child(_body)
 
 
+func _slide(direction: int) -> void:
+	var goal := (roundf(_shelf.scroll_horizontal / SLOT_STEP) + direction) * SLOT_STEP
+	create_tween().tween_property(_shelf, "scroll_horizontal", int(goal), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _update_arrows() -> void:
+	var bar := _shelf.get_h_scroll_bar()
+	_previous.disabled = bar.value <= 1.0
+	_next.disabled = bar.value >= bar.max_value - bar.page - 1.0
+
+
 func _slot(entry: Array) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 372)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(SLOT_STEP - 10.0, 372)
 	b.tooltip_text = entry[3]
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		var on: bool = state.contains("pressed")
