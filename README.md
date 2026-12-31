@@ -36,7 +36,13 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 |---|---|
 | ![İngilizce arayüz](docs/gorseller/24_ingilizce.png) | ![Büyütülmüş ayna](docs/gorseller/25_ayna.png) |
 
-## Çalıştırma
+## Oyna
+
+**[Atelier.exe'yi indir](https://github.com/esmanurpolattimur/kuafor/releases/latest/download/Atelier.exe)** (Windows, yaklaşık 114 MB). Kurulum gerekmez. Dosya imzalı olmadığı için Windows ilk açılışta uyarı gösterebilir: "Ek bilgi" → "Yine de çalıştır".
+
+Bütün sürümler: [Releases](https://github.com/esmanurpolattimur/kuafor/releases)
+
+## Kaynaktan çalıştırma
 
 1. [Godot 4.8](https://godotengine.org/download) standart sürümünü indir.
 2. `game/project.godot` dosyasını aç ve F5'e bas.
