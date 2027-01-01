@@ -96,7 +96,7 @@ Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_l
 
 - `Atelier.apk` (arm64 ve armv7) imzalı; imza doğrulandı (v2, v3). Oyun izin istemiyor.
 - Makyajdan önceki sürümün x86 ikizi sanal telefonda açıldı; ana menü ve bakım ekranı Vulkan ile çizildi. Yazıların küçük kaldığı görüldü, ölçü ekran sıklığına bağlandı.
-- Son sürüm Android'de açılmadı: sanal telefon bu bilgisayarın boş belleğine sığmadı. Geri tuşunun davranışı `test_menu.gd` ile sınandı. Gerçek telefonda denenmedi.
+- Son sürüm Android'de açılmadı: sanal telefonun kendisi iki denemede de yanıt vermez oldu. Geri tuşunun davranışı `test_menu.gd` ile sınandı. Gerçek telefonda denenmedi.
 
 ## Diğer denetimler
 

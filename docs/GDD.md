@@ -258,7 +258,7 @@ Bant çıkınca ciltte 11 saniyede sönen hafif bir pembelik kalır. Tüylerin �
 
 - Makyaj cildin ışığını ve dokusunu değiştirmez, rengini değiştirir. Göz açılınca kapağın boyası kapakla birlikte toplanır.
 - Maske ve serum makyajlı cilde sürülmez; nemli sünger makyajı siler. Islak serumun ya da maskenin üstüne makyaj yapılmaz. **[T]**
-- **Müşteri:** Videonun başında adı ve isteği, sonunda yorumu, kullanılan renkler ve "photograph / next client" düğmeleri var **[V]**. Bizde altı müşteri kendi metinleriyle gelir; istek zorunlu değildir, yalnız yorumu değiştirir. Fotoğraf bilgisayarda ve Android'de Resimler/Atelier klasörüne kaydedilir, tarayıcıda indirilir.
+- **Müşteri:** Videonun başında adı ve isteği, sonunda yorumu, kullanılan renkler ve "photograph / next client" düğmeleri var **[V]**. Bizde altı müşteri kendi metinleriyle gelir; istek zorunlu değildir, yalnız yorumu değiştirir. Fotoğraf Resimler/Atelier klasörüne kaydedilir (Android'de henüz denenmedi), tarayıcıda indirilir.
 - Videodaki dudak ve göz kalemi, kirpik tarağı ve taçlı (ödüllü) renkler alınmadı. **[T]**
 
 ### Ayna
