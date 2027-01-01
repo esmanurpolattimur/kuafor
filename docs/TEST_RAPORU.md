@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 17 otomatik testteki 489 denetimin hepsi geçti (son çalıştırma 1 Ocak 2027).
+- 17 otomatik testteki 491 denetimin hepsi geçti (son çalıştırma 1 Ocak 2027).
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
@@ -91,6 +91,12 @@ Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_l
 - İlk tur üç hata verdi: turun ölçüm için bıraktığı 32 serum damlası fondöteni engelliyordu. Tur düzeltildi; ayrıca yanaktaki serum artık göz ve dudak makyajını engellemiyor.
 - Bilgisayarın ve tarayıcının çizicisi makyajlı sahnelerde karşılaştırıldı, gözle görülür fark yok. Web çıktısında 390×844'te ruj sürüldü, konsolda hata yok.
 - Denenmeyenler: fotoğraf kaydetme düğmesi yalnız bilgisayarda sınandı (dosya oluştu); tarayıcıda ve Android'de denenmedi.
+
+## Android (1 Ocak 2027)
+
+- `Atelier.apk` (arm64 ve armv7) imzalı; imza doğrulandı (v2, v3). Oyun izin istemiyor.
+- Makyajdan önceki sürümün x86 ikizi sanal telefonda açıldı; ana menü ve bakım ekranı Vulkan ile çizildi. Yazıların küçük kaldığı görüldü, ölçü ekran sıklığına bağlandı.
+- Son sürüm Android'de açılmadı: sanal telefon bu bilgisayarın boş belleğine sığmadı. Geri tuşunun davranışı `test_menu.gd` ile sınandı. Gerçek telefonda denenmedi.
 
 ## Diğer denetimler
 

@@ -136,6 +136,16 @@ func _initialize() -> void:
 	await press("ana menüye dön")
 	check(game.state == Game.State.MENU and menus.screen == Menus.Screen.MAIN and not paused, "ana menüye dönülüyor")
 
+	# --- Android'in geri tuşu
+	await press("bakıma başla")
+	await wait(0.4)
+	game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.3)
+	check(game.state == Game.State.PAUSED and paused, "telefonun geri tuşu duraklatıyor")
+	game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.3)
+	check(game.state == Game.State.CARE and not paused, "ikinci geri bakıma döndürüyor")
+
 	DirAccess.remove_absolute(Settings.path)
 	print("SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
 	await game.sound.hush()
