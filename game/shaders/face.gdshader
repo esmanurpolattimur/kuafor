@@ -31,6 +31,15 @@ uniform int spot_count = 0;
 uniform vec4 flushes[4];                             // ağda bandının yeri: xy orta, z açı, w tazelik
 uniform int flush_count = 0;
 
+// Makyaj (makeup.gd): renkler maskeyle aynı alanda
+uniform bool painted = false;
+uniform sampler2D base_map : source_color, filter_linear, repeat_disable, hint_default_transparent;    // fondöten, alfa örtme
+uniform sampler2D dots_map : source_color, filter_linear, repeat_disable, hint_default_transparent;    // yedirilmemiş noktalar
+uniform sampler2D color_map : source_color, filter_linear, repeat_disable, hint_default_transparent;   // allık, far, ruj
+uniform sampler2D gloss_map : filter_linear, repeat_disable, hint_default_black;     // R parlatıcı, G ruj
+uniform sampler2D lip_map : filter_linear, repeat_disable, hint_default_black;       // R dudak, G kabarıklık
+uniform float finish = 0.35;                         // 0 mat, 1 ışıltılı
+
 const float FRAME = 3.5;
 const vec2 EYE = vec2(0.329, 0.38);
 // build_head.py çıktısı: dışa doğru -18..18 mm, 3 mm aralıkla kapak çizgisi (mm)
@@ -183,6 +192,106 @@ vec3 drop_light(vec3 skin, vec2 v, float d) {
 	return col;
 }
 
+// Göz açılınca kapağın boyası da kapakla birlikte toplanır. xy: haritada okunacak yer, z: gözün içinde 0
+vec3 on_lid(vec2 p) {
+	vec2 d = vec2(abs(p.x) - EYE.x, p.y - EYE.y) * 100.0;
+	if (abs(d.x) > 19.0 || d.y > 15.0 || d.y < -6.0) {
+		return vec3(p, 1.0);
+	}
+	float k = clamp((d.x + 18.0) / 3.0, 0.0, 11.999);
+	int i = int(k);
+	float shut_y = mix(LID_SHUT[i], LID_SHUT[i + 1], fract(k));
+	float line_y = mix(mix(LID_OPEN[i], LID_OPEN[i + 1], fract(k)), shut_y, lids);
+	float side = smoothstep(19.0, 16.0, abs(d.x));
+	float y = d.y > line_y ? mix(shut_y, 15.0, (d.y - line_y) / (15.0 - line_y)) : d.y;
+	float inside = smoothstep(shut_y - 0.5, shut_y + 0.2, d.y) * smoothstep(line_y + 0.25, line_y - 0.35, d.y) * side;
+	return vec3(p.x, EYE.y + mix(d.y, y, side) / 100.0, 1.0 - inside * smoothstep(0.0, 0.6, line_y - shut_y));
+}
+
+vec2 lip_uv(vec2 p) {
+	return vec2(p.x + 0.36, -0.14 - p.y) / vec2(0.72, 0.36);
+}
+
+// Yedirilmiş makyaj. Cildin kendi ışığı ve dokusu altta kalır, yalnız rengi değişir.
+vec3 with_makeup(vec3 col, vec2 uv, vec2 p, bool srgb) {
+	vec3 lid = on_lid(p);
+	vec2 muv = mask_uv(lid.xy);
+	if (any(lessThan(muv, vec2(0.0))) || any(greaterThan(muv, vec2(1.0)))) {
+		return col;
+	}
+	const vec3 GRAY = vec3(0.30, 0.50, 0.20);
+	vec4 base = bicubic(base_map, muv);
+	base.rgb = from_image(base.rgb, srgb);
+	float cover = base.a * lid.z;
+	if (cover > 0.004) {
+		vec3 low = vec3(0.0);
+		for (int i = 0; i < 4; i++) {
+			vec2 o = vec2(float(i % 2) - 0.5, float(i / 2) - 0.5) * 0.016;
+			low += from_image(textureLod(portrait, uv + o, 4.5).rgb, srgb) * 0.25;
+		}
+		vec2 e = vec2(abs(p.x) - EYE.x, p.y - EYE.y - 0.01) / vec2(0.24, 0.13);
+		low = mix(col, low, smoothstep(0.75, 1.15, length(e)));
+		float soft = dot(low, GRAY);
+		float fine = dot(col, GRAY) / max(soft, 0.01);
+		float light = pow(soft / 0.400, mix(0.80, 1.0, finish));
+		// Leke ve çil kapanır, gözenek dokusu hafifçe kalır
+		vec3 even = base.rgb * light * mix(1.0, clamp(fine, 0.90, 1.30), 0.55);
+		col = mix(col, even, cover);
+	}
+	vec2 luv = lip_uv(p);
+	vec2 lip = texture(lip_map, clamp(luv, 0.0, 1.0)).rg;
+	vec2 shine = bicubic(gloss_map, muv).rg;
+	vec4 tint = bicubic(color_map, muv);
+	tint.rgb = from_image(tint.rgb, srgb);
+	tint.a *= lid.z;
+	if (tint.a > 0.004) {
+		float lum = dot(col, GRAY);
+		// Toz ve sıvı renk cildin ışığıyla çarpılır; ruj daha örtücüdür
+		vec3 powder = mix(tint.rgb * lum / 0.400, col * tint.rgb * 1.7, 0.5);
+		vec3 cream = tint.rgb * (0.30 + 0.70 * clamp(lum / 0.235, 0.0, 1.9));
+		float stain = smoothstep(0.02, 0.55, shine.y);
+		float a = mix(tint.a, smoothstep(0.10, 0.75, tint.a) * 0.95, stain);
+		col = mix(col, mix(powder, cream, max(stain, lip.x)), a);
+	}
+	float wet = smoothstep(0.08, 0.8, shine.x) * lip.x;
+	if (wet > 0.0) {
+		vec2 e = vec2(2.2) / vec2(512.0, 256.0);
+		vec2 slope = vec2(texture(lip_map, luv + vec2(e.x, 0.0)).g - texture(lip_map, luv - vec2(e.x, 0.0)).g,
+				texture(lip_map, luv - vec2(0.0, e.y)).g - texture(lip_map, luv + vec2(0.0, e.y)).g);
+		float ridge = vnoise(vec2(p.x * 95.0, p.y * 16.0)) - 0.5;
+		vec3 n = normalize(vec3(-slope.x * 2.0 + ridge * 0.16 - p.x * 0.9, -slope.y * 3.0 + ridge * 0.08, 1.0));
+		vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+		float spark = softbox(r, normalize(vec3(-0.16, 0.50, 0.84)), vec2(0.20, 0.085), 0.07)
+				+ 0.55 * softbox(r, normalize(vec3(0.42, 0.30, 0.84)), vec2(0.07, 0.15), 0.07)
+				+ 0.28 * softbox(r, normalize(vec3(0.0, -0.45, 0.88)), vec2(0.34, 0.05), 0.08);
+		col = mix(col, col * (0.55 + 0.55 * col), wet * 0.55);
+		col += vec3(1.0, 0.96, 0.94) * wet * (0.62 * spark + 0.035);
+	}
+	return col;
+}
+
+// Yedirilmemiş noktalar: küçük, kabarık, ıslak damlacıklar
+vec3 with_dots(vec3 col, vec2 p, bool srgb) {
+	vec2 muv = mask_uv(p);
+	if (any(lessThan(muv, vec2(0.0))) || any(greaterThan(muv, vec2(1.0)))) {
+		return col;
+	}
+	vec4 d = bicubic(dots_map, muv);
+	if (d.a < 0.06) {
+		return col;
+	}
+	d.rgb = from_image(d.rgb, srgb);
+	float e = 0.6 / 192.0;
+	vec2 slope = vec2(bicubic(dots_map, muv + vec2(e, 0.0)).a - bicubic(dots_map, muv - vec2(e, 0.0)).a,
+			bicubic(dots_map, muv - vec2(0.0, e)).a - bicubic(dots_map, muv + vec2(0.0, e)).a);
+	float body = smoothstep(0.26, 0.38, d.a);
+	col *= 1.0 - 0.30 * smoothstep(0.06, 0.30, d.a) * (1.0 - body);
+	vec3 n = normalize(vec3(-slope * 2.6, 1.0));
+	vec3 look = d.rgb * (0.62 + 0.42 * dot(n, normalize(vec3(-0.25, 0.6, 0.76))));
+	look += vec3(0.45) * pow(max(dot(n, normalize(vec3(-0.28, 0.42, 0.86))), 0.0), 70.0);
+	return mix(col, look, body * 0.96);
+}
+
 void fragment() {
 	vec4 c = texture(portrait, UV);
 	c.rgb = from_image(c.rgb, OUTPUT_IS_SRGB);
@@ -235,6 +344,9 @@ void fragment() {
 		}
 	}
 	vec3 col = with_eyelids(base, uv, p, OUTPUT_IS_SRGB);
+	if (painted) {
+		col = with_makeup(col, uv, p, OUTPUT_IS_SRGB);
+	}
 
 	for (int i = 0; i < spot_count; i++) {
 		vec2 v = p - spots[i].xy;
@@ -281,6 +393,10 @@ void fragment() {
 	float moist = 0.0;
 	if (all(greaterThan(wuv, vec2(0.0))) && all(lessThan(wuv, vec2(1.0)))) {
 		moist = bicubic(moist_map, wuv).r;
+		if (painted) {
+			// Işıltılı bitiş: cilt nemli gibi parlar
+			moist = max(moist, 0.75 * max(finish - 0.35, 0.0) * texture(base_map, wuv).a * on_lid(p).z);
+		}
 	}
 	if (moist > 0.004) {
 		// Su tabakası ince kabartıyı örter: normal, çevresinin ortalamasıdır
@@ -304,6 +420,9 @@ void fragment() {
 		vec2 suv = vec2(seen.x / FRAME + 0.5, 0.5 - seen.y / FRAME);
 		vec3 skin = with_eyelids(from_image(textureLod(portrait, suv, 0.0).rgb, OUTPUT_IS_SRGB), suv, seen, OUTPUT_IS_SRGB);
 		col = mix(col, drop_light(skin, inside, min(drop_d, 1.0)), drop);
+	}
+	if (painted) {
+		col = with_dots(col, p, OUTPUT_IS_SRGB);
 	}
 	col *= dent;
 

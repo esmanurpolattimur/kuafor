@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
-OUT = args[0]
+OUT = os.path.abspath(args[0])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
@@ -652,8 +652,119 @@ for v in notch.verts:
 slot = add("VidaYarigi", notch, mat("Yarik", (0.05, 0.05, 0.05), rough=0.7), shears, smooth=False)
 slot.location, slot.rotation_euler = (0, -0.0135, -PIVOT), (0, 0.5, 0)
 
+# ---------------------------------------------------------------- makyaj aletleri; "Renk" parçasını oyun boyar
+CREAM = mat("Renk", (0.80, 0.80, 0.80), rough=0.34, coat=0.5)
+POWDER = mat("RenkPudra", (0.86, 0.80, 0.75), rough=0.85)
+
+
+def tuft(name, parent, count, root, tip, low, high, flat, seed, thick=0.0022):
+    """Kubbe uçlu, dolgun kıl demeti: kökte root, üçte ikisinde tip yarıçapında."""
+    def width(t):
+        return root + (tip - root) * math.sin(min(t / 0.66, 1.0) * math.pi / 2) - tip * 0.10 * max(t - 0.66, 0) / 0.34
+
+    def crown(q):
+        return high - (high - low) * 0.34 * q ** 2.6
+    rnd = np.random.default_rng(seed)
+    bm = bmesh.new()
+    # İçteki dolu gövde: kıl aralarından boşluk görünmez
+    rings = []
+    for q, t in [(0.0, 1.0), (0.35, 1.0), (0.62, 1.0), (0.84, 1.0), (0.93, 0.9), (0.94, 0.66), (0.92, 0.4), (0.9, 0.0)]:
+        z = low + (crown(q) - low) * t - 0.004
+        rings.append([bm.verts.new((max(q, 0.004) * width(t) * math.cos(c), max(q, 0.004) * width(t) * flat * math.sin(c), z))
+                      for c in np.linspace(0, 2 * math.pi, 28, endpoint=False)])
+    for a_, b_ in zip(rings, rings[1:]):
+        for i in range(28):
+            bm.faces.new((a_[i], a_[(i + 1) % 28], b_[(i + 1) % 28], b_[i]))
+    for _ in range(count):
+        q, a = math.sqrt(rnd.uniform(0.15, 1)), rnd.uniform(0, 2 * math.pi)
+        end = crown(q) + rnd.uniform(-0.004, 0.003)
+        prev = None
+        for t in (0.0, 0.3, 0.66, 0.88, 1.0):
+            cx, cy, cz = q * width(t) * math.cos(a), q * width(t) * flat * math.sin(a), low + (end - low) * t
+            w_ = thick * (1 - 0.7 * t ** 3)
+            ring_ = [bm.verts.new((cx + w_ * math.cos(b), cy + w_ * math.sin(b), cz)) for b in (0.5, 2.6, 4.7)]
+            if prev:
+                for i in range(3):
+                    bm.faces.new((prev[i], prev[(i + 1) % 3], ring_[(i + 1) % 3], ring_[i]))
+            prev = ring_
+        bm.faces.new(prev)
+    return add(name, bm, POWDER, parent)
+
+
+# aplikatör: fondöten, allık ve parlatıcı bununla noktalanır
+wand = tool("aplikator")
+lathe("Renk", [(0.0004, 0.007), (0.008, 0.003), (0.0145, -0.010), (0.0172, -0.030), (0.0162, -0.054), (0.0105, -0.074), (0.0070, -0.084)], CREAM, wand, (1, 0.72), seg=32)
+lathe("Cubuk", [(0.0072, -0.080), (0.0072, -0.30)], GLASS, wand, seg=20)
+handle(wand, -0.27, 1.02, 0.034)
+
+# fondöten fırçası: dolgun ve yuvarlak
+buffer = tool("yayma")
+tuft("Renk", buffer, 700, 0.036, 0.086, -0.130, 0.040, 0.62, 5)
+handle(buffer, -0.105, 1.22, 0.050)
+
+# far fırçası: küçük, yassı
+shade_brush = tool("far")
+tuft("Renk", shade_brush, 420, 0.016, 0.031, -0.078, 0.012, 0.50, 6, 0.0016)
+handle(shade_brush, -0.062, 1.12, 0.028)
+
+# geçiş ve dudak fırçası: daha uzun, yumuşak
+blend_brush = tool("gecis")
+tuft("Renk", blend_brush, 520, 0.016, 0.040, -0.100, 0.018, 0.80, 8, 0.0016)
+handle(blend_brush, -0.082, 1.14, 0.028)
+
+# damla sünger: ucu yukarıda, yuvarlak tabanı aşağıda
+puff = tool("damla")
+bm = bmesh.new()
+bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
+for v in bm.verts:
+    t = (v.co.z + 1) / 2
+    pinch = 1.0 if t > 0.55 else 1.0 - 0.72 * ((0.55 - t) / 0.55) ** 1.35
+    v.co = (v.co.x * 0.088 * pinch, v.co.y * 0.060 * pinch, v.co.z * 0.110 - 0.055)
+add("Renk", bm, mat("DamlaSunger", (0.90, 0.84, 0.90), rough=0.80), puff)
+
+# maskara: burgu kıllı uç, porselen sap
+lash_wand = tool("maskara")
+bm = bmesh.new()
+sweep(bm, [(0, 0.008), (0, -0.20)], [0.0032, 0.0032], flat=1.0)
+add("Tel", bm, STEEL, lash_wand)
+rnd_ = np.random.default_rng(4)
+bm = bmesh.new()
+for k in range(620):
+    t = k / 620
+    a, z_ = t * 46 * math.pi + (math.pi if k % 2 else 0), -0.004 - 0.135 * t
+    q = 0.0175 * (0.62 + 0.38 * math.sin(math.pi * min(t * 1.1 + 0.05, 1.0))) * rnd_.uniform(0.9, 1.05)
+    d_ = Vector((math.cos(a), math.sin(a), 0))
+    n_ = Vector((-d_.y, d_.x, 0)) * 0.0011
+    up_ = Vector((0, 0, 0.0011))
+    base_ = [bm.verts.new(v) for v in (Vector((0, 0, z_)) + n_, Vector((0, 0, z_)) - n_, Vector((0, 0, z_)) + up_)]
+    top_ = bm.verts.new(d_ * q + Vector((0, 0, z_ + 0.002)))
+    for i in range(3):
+        bm.faces.new((base_[i], base_[(i + 1) % 3], top_))
+add("Kil", bm, mat("Siyah", (0.018, 0.015, 0.015), rough=0.45), lash_wand)
+handle(lash_wand, -0.185, 0.98, 0.046)
+
+# ruj: eğik kesik uç, çelik bilezik, porselen gövde
+lipstick = tool("ruj")
+bm = bmesh.new()
+rows = []
+for z_, q in [(-0.16, 0.0270), (-0.05, 0.0270), (-0.030, 0.0268), (-0.012, 0.0250), (0.0, 0.0205), (0.006, 0.0130)]:
+    rows.append([bm.verts.new((q * math.cos(a), q * math.sin(a), z_ - 0.9 * max(0.0, 1 - abs(min(z_, 0)) / 0.10) * (0.027 - q * math.cos(a)) * (1 if z_ > -0.10 else 0))) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)])
+for a, b in zip(rows, rows[1:]):
+    for i in range(40):
+        bm.faces.new((a[i], a[(i + 1) % 40], b[(i + 1) % 40], b[i]))
+bm.faces.new(rows[-1])
+add("Renk", bm, CREAM, lipstick)
+lathe("Bilezik", [(0.0285, -0.125), (0.0315, -0.13), (0.0315, -0.215), (0.0330, -0.22)], STEEL, lipstick, seg=48)
+lathe("Govde", [(0.0330, -0.218), (0.0420, -0.222), (0.0430, -0.230), (0.0430, -0.50), (0.0415, -0.512), (0.0010, -0.512)], WHITE, lipstick, seg=48)
+
+# pamuklu çubuk
+swab = tool("cubuk")
+lathe("Renk", [(0.0006, 0.008), (0.0085, 0.004), (0.0135, -0.008), (0.0145, -0.028), (0.0120, -0.052), (0.0070, -0.074), (0.0046, -0.084)], mat("Pamuk", (0.93, 0.92, 0.90), rough=0.95), swab, seg=32)
+lathe("Cubuk", [(0.0046, -0.075), (0.0046, -0.80)], PAPER, swab, seg=16)
+
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror, "agda": stick, "bant": strip, "agda_kabi": wax_pot, "kalem": pencil, "makas": shears}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror, "agda": stick, "bant": strip, "agda_kabi": wax_pot, "kalem": pencil, "makas": shears,
+         "aplikator": wand, "yayma": buffer, "far": shade_brush, "gecis": blend_brush, "damla": puff, "maskara": lash_wand, "ruj": lipstick, "cubuk": swab}
 
 
 def tree(o):
@@ -692,6 +803,8 @@ scene.view_settings.view_transform = "Standard"
 
 # Elde tutulmayan parçalar yalnızca görüntü olarak kullanılır: çözünürlük ve kadraj genişliği
 FLAT = {"kap": (360, 360, 0.64), "kap_jole": (360, 360, 0.64), "tutkal": (360, 360, 0.64), "tepsi": (1860, 1240, TRAY_W), "buyutec": (520, 520, 0.70), "ayna": (760, 760, 0.70), "agda_kabi": (360, 360, 0.64), "bant": (200, 480, 1.68)}
+TINTS = {"ruj": {"ruj": (0.42, 0.012, 0.030)},
+         "aplikator": {"aplikator": (0.66, 0.40, 0.20), "allik": (0.62, 0.060, 0.085), "parlatici": (0.62, 0.24, 0.035)}}
 for sub in ("models", "icons"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 for name, root in tools.items():
@@ -711,18 +824,24 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45, "agda": 0.10, "kalem": 0.06, "makas": 0.10}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45, "agda": -1.36, "kalem": -1.20, "makas": -0.92}[name]
-        cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
-    r.filepath = os.path.join(OUT, "icons", name + ".png")
-    bpy.ops.render.render(write_still=True)
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45, "agda": 0.10, "kalem": 0.06, "makas": 0.10,
+               "aplikator": 0.06, "yayma": 0.10, "far": 0.06, "gecis": 0.06, "damla": 0.16, "maskara": 0.07, "ruj": 0.10, "cubuk": 0.06}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45, "agda": -1.36, "kalem": -1.20, "makas": -0.92,
+                  "aplikator": -1.36, "yayma": -1.38, "far": -1.22, "gecis": -1.26, "damla": -0.27, "maskara": -1.24, "ruj": -0.62, "cubuk": -0.86}[name]
+        cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, {"damla": 0.30, "ruj": 0.34, "cubuk": 0.40, "aplikator": 0.56, "yayma": 0.62, "far": 0.50, "gecis": 0.52, "maskara": 0.54}.get(name, 0.70) * 480 / 200)
+    # Ürün taşıyan uçlar simgede kendi renginde durur; oyunda renk seçime göre değişir
+    for icon, tone_ in TINTS.get(name, {name: None}).items():
+        if tone_:
+            CREAM.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*tone_, 1)
+        r.filepath = os.path.join(OUT, "icons", icon + ".png")
+        bpy.ops.render.render(write_still=True)
     print("ALET", name, sum(len(o.data.polygons) for o in tree(root) if o.type == "MESH"), "yüz")
 for o in scene.objects:
     o.hide_render = False
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi", "kalem", "makas") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi", "kalem", "makas", "aplikator", "yayma", "far", "gecis", "damla", "maskara", "ruj", "cubuk") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

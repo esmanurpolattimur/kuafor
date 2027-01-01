@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 16 otomatik testteki 443 denetimin hepsi geçti (son çalıştırma 1 Ocak 2027).
+- 17 otomatik testteki 489 denetimin hepsi geçti (son çalıştırma 1 Ocak 2027).
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
@@ -83,6 +83,14 @@ Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_l
 - Web çıktısı Chromium'da 390×844, 820×1180 ve 1180×820 boyutlarında açıldı. Oyun 390×844'te yapay dokunma olaylarıyla oynandı: başlatma, kaba batırma, maske sürme, bölüm değiştirme, duraklatma. Konsolda hata yok.
 - Denenmeyenler: gerçek telefon ve tablet, Safari, tarayıcıdaki kare hızı ve ses.
 - Görüntü çekimlerinden birinde Godot bir kez 3221225477 (erişim ihlali) koduyla kapandı; o sırada iki çizici aynı anda çalışıyordu. Aynı sahnenin sekiz tekrarında yinelenmedi, nedeni bulunamadı.
+
+## Makyaj ve müşteriler (1 Ocak 2027)
+
+- `test_makeup.gd`, 46 denetim: noktaların bırakılması ve yalnız fırçayla yedirilmesi, üç örtme düzeyi, allık, far, geçiş fırçası, maskara, rujun taşması ve çubukla temizlenmesi, parlatıcı, geri alma, süngerle silme, müşteri kartı ve sonuç yorumu.
+- Dışa aktarılan `.exe` görünmeyen masaüstünde 1600×900'de menüden çıkışa kadar oynandı: 89 adım, hepsi tamam. Makyaj aşamalarında karelerin %99'u 9,2 ms ya da daha kısa; en uzun kare 21,3 ms. Görünür ekranda ölçülmedi.
+- İlk tur üç hata verdi: turun ölçüm için bıraktığı 32 serum damlası fondöteni engelliyordu. Tur düzeltildi; ayrıca yanaktaki serum artık göz ve dudak makyajını engellemiyor.
+- Bilgisayarın ve tarayıcının çizicisi makyajlı sahnelerde karşılaştırıldı, gözle görülür fark yok. Web çıktısında 390×844'te ruj sürüldü, konsolda hata yok.
+- Denenmeyenler: fotoğraf kaydetme düğmesi yalnız bilgisayarda sınandı (dosya oluştu); tarayıcıda ve Android'de denenmedi.
 
 ## Diğer denetimler
 

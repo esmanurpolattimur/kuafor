@@ -186,7 +186,6 @@ const ENGLISH := {
 	"emin misin?": "are you sure?",
 	"vazgeç": "cancel",
 	# Sonuç
-	"bakım bitti": "all done",
 	"gözenek temizlendi  ·  toplam %d": "pores cleared  ·  out of %d",
 	"maske soyuldu": "mask peeled",
 	"kil maskesi sürülüp silindi": "clay mask applied and wiped",
@@ -205,6 +204,123 @@ const ENGLISH := {
 	"bakıma dön": "back to session",
 	"önce": "before",
 	"sonra": "after",
+	# Makyaj ve müşteriler
+	"ten": "base",
+	"yanak": "cheeks",
+	"göz": "eyes",
+	"dudak": "lips",
+	"fondöten": "foundation",
+	"Tonunu seç ve yüze nokta nokta bırak. Noktalar yedirilene kadar ciltte durur.":
+		"Pick your shade and dot it over the face. The dots stay put until you blend them.",
+	"yayma": "buff",
+	"yayma fırçası": "buffing brush",
+	"Noktaların üstünde daireler çiz. Ürünü alır, cilde yedirir; çilleri ve kızarıklığı örter.":
+		"Circle over the dots. It picks up the product and works it in, covering freckles and redness.",
+	"allık": "blush",
+	"sıvı allık": "liquid blush",
+	"Elmacık kemiğine üç dört nokta yeter. Sonra damla süngerle yedir.":
+		"Three or four dots on the cheekbone are enough. Then blend them with the teardrop sponge.",
+	"damla": "puff",
+	"damla sünger": "teardrop sponge",
+	"Allığı alıp yumuşak bir renge çevirir. Sert kalan kenarları da dağıtır.":
+		"Turns the dots into a soft flush and diffuses any hard edges.",
+	"far": "shadow",
+	"far fırçası": "shadow brush",
+	"Rengi göz kapağına sür. Üst üste geçtikçe koyulaşır; dış köşeye daha koyu bir ton ekleyebilirsin.":
+		"Sweep colour over the lid. It deepens with every pass; try a darker shade at the outer corner.",
+	"geçiş": "blend",
+	"geçiş fırçası": "blending brush",
+	"Bir rengi ötekine eritir. Her dokunuştan önce temizlenmiş sayılır, renk taşımaz.":
+		"Melts one shade into the next. It starts clean on every touch and carries no colour.",
+	"maskara": "mascara",
+	"Kirpiklerin üstünden uca doğru geç. Her kat biraz daha koyulaştırır ve uzatır.":
+		"Brush from the lash line to the tips. Each coat makes the lashes darker and longer.",
+	"ruj": "lipstick",
+	"Rengini seç ve dudağı doldur. Kenardan taşarsa pamuklu çubukla düzeltirsin.":
+		"Pick a colour and fill the lips. If it goes over the edge, tidy it with the cotton swab.",
+	"parlatıcı": "gloss",
+	"dudak parlatıcısı": "lip gloss",
+	"Dudağa ıslak bir parlaklık verir. Rujun üstüne de tek başına da sürülür.":
+		"Gives the lips a wet shine, over lipstick or on its own.",
+	"çubuk": "swab",
+	"pamuklu çubuk": "cotton swab",
+	"Taşan rujun üstünden geç, dudak çizgisi temizlenir.": "Run it over any smudges to clean up the lip line.",
+	"Fondöteni nokta nokta bırak, yayma fırçasıyla yedir. Çok örtmesini istemiyorsan hafif seç.":
+		"Dot on foundation and blend it with the buffing brush. Choose sheer for a lighter veil.",
+	"Yanağa birkaç nokta allık bırak, damla süngerle dağıt.":
+		"Place a few dots of blush on the cheek and blend with the teardrop sponge.",
+	"Kapağa farı sür, renkleri geçiş fırçasıyla erit, maskarayla bitir.":
+		"Sweep shadow over the lid, melt the shades with the blending brush and finish with mascara.",
+	"Ruj ya da parlatıcı sür, fırçayla dağıt, kenarını pamuklu çubukla temizle.":
+		"Apply lipstick or gloss, spread it with the brush and clean the edge with the swab.",
+	"dudak fırçası": "lip brush",
+	"Ruju dudağa eşit dağıtır, boş kalan yerleri doldurur.": "Spreads lipstick evenly and fills the gaps.",
+	"Göz çevresine dökülen farı alır.": "Lifts stray shadow from around the eye.",
+	"örtücülük": "coverage",
+	"bitiş": "finish",
+	"hafif": "sheer",
+	"tam": "full",
+	"mat": "matte",
+	"doğal": "natural",
+	"ışıltılı": "dewy",
+	"açık soğuk": "light cool",
+	"açık sıcak": "light warm",
+	"orta soğuk": "medium cool",
+	"orta nötr": "medium neutral",
+	"orta sıcak": "medium warm",
+	"koyu sıcak": "deep warm",
+	"gül": "rose",
+	"şeftali": "peach",
+	"mercan": "coral",
+	"erik": "plum",
+	"pembe": "pink",
+	"tarçın": "cinnamon",
+	"ela": "hazel",
+	"koyu kahve": "deep brown",
+	"bakır": "copper",
+	"gül kurusu": "dusty rose",
+	"altın": "gold",
+	"füme": "smoke",
+	"kiraz": "cherry",
+	"böğürtlen": "blackberry",
+	"ten rengi": "nude",
+	"saydam": "clear",
+	"başlayalım": "let's begin",
+	"başka müşteri": "another client",
+	"Kaşlarım derli toplu olsun, göz kapağıma da ela bir gölge isterim.":
+		"I'd like tidy brows and a touch of hazel on the lids.",
+	"Akşam yemeğe çıkıyorum. Kiraz kırmızısı bir dudak yeter bana.":
+		"I'm going out to dinner. Cherry red lips are all I need.",
+	"Çillerim biraz yumuşasın, yanaklarımda da gül rengi bir canlılık olsun.":
+		"Soften my freckles a little and give my cheeks a rosy glow.",
+	"Cildim yorgun. Güzel bir maske yap, kirpiklerim de belli olsun.":
+		"My skin is tired. I'd love a good mask, and lashes that stand out.",
+	"Göz kapağıma koyu kahve, dudağıma yalnızca bal parlatıcı.":
+		"Deep brown on my lids and nothing but honey gloss on my lips.",
+	"Bugün canın ne isterse onu yap, sana bırakıyorum.": "Do whatever you feel like today. I'm in your hands.",
+	"Tam istediğim gibi olmuş. Bir dahaki sefere yine sana gelirim.": "Exactly what I wanted. I'll be back to see you.",
+	"Çok güzel olmuş, bir iki isteğim eksik kalsa da.": "It looks lovely, even if a wish or two was missed.",
+	"Ellerine sağlık. İstediğimi bir dahaki sefere deneriz.": "Thank you. Let's try what I asked for next time.",
+	"Bunu ben de seçerdim. Aynaya bakmaya doyamıyorum.":
+		"I'd have picked this myself. I can't stop looking in the mirror.",
+	"Yalnızca oturup dinlenmek de iyi geldi.": "Just sitting here and resting did me good too.",
+	"fondöten yedirildi": "foundation blended",
+	"allık sürüldü": "blush applied",
+	"far sürüldü": "eyeshadow applied",
+	"maskara sürüldü": "mascara applied",
+	"ruj sürüldü": "lipstick applied",
+	"parlatıcı sürüldü": "gloss applied",
+	"fotoğrafı kaydet": "save photo",
+	"indirildi": "downloaded",
+	"Resimler'e kaydedildi": "saved to Pictures",
+	"kaydedilemedi": "could not save",
+	"önce makyajı nemli süngerle sil": "wipe the makeup off with the damp sponge first",
+	"önce serumu ruloyla yedir ya da süngerle sil": "roll the serum in or wipe it off first",
+	"noktaları cilde bırak": "place the dots on the skin",
+	"önce nokta nokta fondöten bırak": "dot on some foundation first",
+	"önce yanağa birkaç nokta allık bırak": "place a few dots of blush on the cheek first",
+	"farı göz kapağına sür": "apply shadow to the eyelid",
+	"dudağın üstünde gezdir": "glide it over the lips",
 }
 
 static var _english: Translation

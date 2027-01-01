@@ -29,18 +29,18 @@ var reach := 1                    ## REACH sırası
 
 
 func _init() -> void:
-	if Layout.on_web():
+	if Layout.on_the_go():
 		quality = 1
 
 
 func load_file() -> void:
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
-		if Layout.on_web() and OS.get_locale_language() != "tr":
+		if Layout.on_the_go() and OS.get_locale_language() != "tr":
 			language = 1              # Bağlantıyı açan herkes Türkçe bilmez
 		return
 	language = clampi(int(file.get_value("genel", "dil", language)), 0, Language.CODES.size() - 1)
-	if not Layout.on_web():           # Tarayıcı tam ekranı yalnızca dokunuşla açar
+	if not Layout.on_the_go():           # Tarayıcı tam ekranı yalnızca dokunuşla açar
 		fullscreen = bool(file.get_value("goruntu", "tam_ekran", fullscreen))
 	reach = clampi(int(file.get_value("dokunma", "alet_mesafesi", reach)), 0, REACH.size() - 1)
 	vsync = bool(file.get_value("goruntu", "dikey_esitleme", vsync))
@@ -73,7 +73,7 @@ func apply(view: Viewport) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = LIMITS[limit]
 	view.scaling_3d_scale = QUALITY[quality][0]
-	if Layout.on_web():               # Telefon ekranları çok sık pikselli; yük sabit kalsın
+	if Layout.on_the_go():               # Telefon ekranları çok sık pikselli; yük sabit kalsın
 		var pixels := Vector2(DisplayServer.window_get_size())
 		view.scaling_3d_scale = clampf(sqrt(WEB_PIXELS[quality] / maxf(pixels.x * pixels.y, 1.0)), 0.4, 1.0)
 	view.msaa_3d = QUALITY[quality][1]
@@ -82,7 +82,7 @@ func apply(view: Viewport) -> void:
 
 ## Parmakla aletin ucu arasındaki uzaklık, arayüz birimiyle.
 func touch_offset(view: Viewport) -> Vector2:
-	var points := DisplayServer.window_get_size().x / maxf(DisplayServer.screen_get_scale(), 1.0)
+	var points := DisplayServer.window_get_size().x / Layout.density()
 	return REACH[reach] * view.get_visible_rect().size.x / maxf(points, 1.0)
 
 

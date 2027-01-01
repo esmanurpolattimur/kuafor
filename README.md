@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: 1384 telin her biri ayrı ayrı taranıyor, makasla kısaltılıyor, cımbızla alınıyor; biçimi beyaz kalemle oyuncu çiziyor, çizginin dışı ağda ve bantla topluca temizleniyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
+**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde yedi sekme var. Kaş: 1384 telin her biri ayrı ayrı taranıyor, makasla kısaltılıyor, cımbızla alınıyor; biçimi beyaz kalemle oyuncu çiziyor, çizginin dışı ağda ve bantla topluca temizleniyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Bakımın ardından makyaj geliyor: fondöten nokta nokta bırakılıp yayma fırçasıyla yediriliyor, allık damla süngerle dağıtılıyor, far sürülüp geçiş fırçasıyla eritiliyor; maskara, ruj, parlatıcı ve taşanı alan pamuklu çubuk da var. Her bakımın bir müşterisi, bir isteği ve sonunda bir yorumu oluyor.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -32,6 +32,14 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 |---|---|---|
 | ![Ağda sürme](docs/gorseller/26_agda.png) | ![Bandı çekme](docs/gorseller/27_bant.png) | ![Bandın arkasındaki tüyler](docs/gorseller/28_bant_arkasi.png) |
 
+| Müşteri | Fondöten | Allık |
+|---|---|---|
+| ![Müşteri kartı](docs/gorseller/35_musteri.png) | ![Nokta nokta fondöten](docs/gorseller/36_fondoten.png) | ![Allığı yedirme](docs/gorseller/37_allik.png) |
+
+| Far ve maskara | Ruj ve parlatıcı | Sonuç |
+|---|---|---|
+| ![Far ve maskara](docs/gorseller/38_goz.png) | ![Ruj ve parlatıcı](docs/gorseller/39_dudak.png) | ![Makyajlı sonuç ekranı](docs/gorseller/40_makyaj_sonuc.png) |
+
 | Telefon | Tablet, dik | Tablet, yatay |
 |---|---|---|
 | ![Telefonda](docs/gorseller/32_telefon.png) | ![Dik tablette](docs/gorseller/33_tablet_dik.png) | ![Yatay tablette](docs/gorseller/34_tablet_yatay.png) |
@@ -57,7 +65,7 @@ Bütün sürümler: [Releases](https://github.com/esmanurpolattimur/kuafor/relea
 |---|---|
 | Sol tuşla sürükle | Seçili aleti kullan |
 | Maske kabına / tutkala tıkla | Spatulayı doldur / kirpik demetini batır |
-| cilt · kaş · kirpik | Aşama değiştir |
+| cilt · kaş · kirpik · ten · yanak · göz · dudak | Aşama değiştir |
 | Aynaya tıkla | Büyüt / küçült |
 | Merceğin dışına tıkla / Esc | Tepsi ekranını kapat |
 | Esc / üç nokta | Duraklat, devam et |
@@ -87,6 +95,15 @@ python -m http.server 8765 --directory build/web
 
 Ardından `http://localhost:8765` adresini aç. Sayfanın kalıbı `game/web/sayfa.html` dosyasıdır. Tarayıcının çizicisi renkleri çevirmediği için gölgelendiriciler `game/shaders/color.gdshaderinc` içindeki işlevleri kullanır.
 
+## Android sürümü
+
+Android SDK, JDK 17 ve Godot'nun Android şablonu kurulu olmalı. İmza anahtarı ortam değişkenleriyle verilir:
+
+```
+GODOT_ANDROID_KEYSTORE_RELEASE_PATH, GODOT_ANDROID_KEYSTORE_RELEASE_USER, GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+godot --headless --path game --export-release Android ../build/Atelier.apk
+```
+
 ## Testler
 
 ```
@@ -106,6 +123,7 @@ godot --headless --path game --script res://tests/test_wax.gd
 godot --headless --path game --script res://tests/test_language.gd
 godot --headless --path game --script res://tests/test_mirror.gd
 godot --headless --path game --script res://tests/test_touch.gd
+godot --headless --path game --script res://tests/test_makeup.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):
@@ -124,6 +142,12 @@ Aletler:
 
 ```
 blender -b --factory-startup -P blender/build_tools.py -- game/assets blender/aletler.blend
+```
+
+Rujun oturduğu dudak haritası portreden çıkarılır:
+
+```
+python blender/dudak_haritasi.py
 ```
 
 Karakter için Blender 5.3 ve CC0 lisanslı [Human Base Meshes](https://www.blender.org/download/demo-files/) paketi gerekir:

@@ -30,6 +30,16 @@
 [ext_resource type="PackedScene" path="res://assets/models/kalem.glb" id="29"]
 [ext_resource type="PackedScene" path="res://assets/models/makas.glb" id="30"]
 [ext_resource type="Script" path="res://scripts/brow_line.gd" id="31"]
+[ext_resource type="PackedScene" path="res://assets/models/aplikator.glb" id="40"]
+[ext_resource type="PackedScene" path="res://assets/models/yayma.glb" id="41"]
+[ext_resource type="PackedScene" path="res://assets/models/damla.glb" id="42"]
+[ext_resource type="PackedScene" path="res://assets/models/far.glb" id="43"]
+[ext_resource type="PackedScene" path="res://assets/models/gecis.glb" id="44"]
+[ext_resource type="PackedScene" path="res://assets/models/maskara.glb" id="45"]
+[ext_resource type="PackedScene" path="res://assets/models/ruj.glb" id="46"]
+[ext_resource type="PackedScene" path="res://assets/models/cubuk.glb" id="47"]
+[ext_resource type="Script" path="res://scripts/makeup.gd" id="50"]
+[ext_resource type="Texture2D" path="res://assets/textures/dudak.png" id="51"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.95, 0.95, 0.94, 1)
@@ -61,6 +71,7 @@ shader = ExtResource("4")
 shader_parameter/portrait = ExtResource("6")
 shader_parameter/eyes_closed = ExtResource("8")
 shader_parameter/face_normal = ExtResource("9")
+shader_parameter/lip_map = ExtResource("51")
 
 [sub_resource type="ShaderMaterial" id="peel_mat"]
 render_priority = 1
@@ -98,7 +109,7 @@ cast_shadow = 0
 [node name="Camera" type="Camera3D" parent="."]
 script = ExtResource("1")
 
-[node name="Treatment" type="Node3D" parent="." node_paths=PackedStringArray("camera", "character", "peel_quad", "spatula", "jelly_spatula", "clay_brush", "sponge", "comb_brush", "picker", "eye_pad", "wax_stick", "wax", "pencil", "scissors", "line", "brows", "lashes", "fan", "tweezers", "dropper", "roller")]
+[node name="Treatment" type="Node3D" parent="." node_paths=PackedStringArray("camera", "character", "peel_quad", "spatula", "jelly_spatula", "clay_brush", "sponge", "comb_brush", "picker", "eye_pad", "wax_stick", "wax", "pencil", "scissors", "line", "brows", "lashes", "fan", "tweezers", "dropper", "roller", "makeup")]
 script = ExtResource("11")
 camera = NodePath("../Camera")
 character = NodePath("../Character")
@@ -121,6 +132,7 @@ fan = NodePath("Fan")
 tweezers = NodePath("Tweezers")
 dropper = NodePath("Dropper")
 roller = NodePath("Roller")
+makeup = NodePath("Makeup")
 
 [node name="Spatula" parent="Treatment" instance=ExtResource("13")]
 
@@ -161,6 +173,25 @@ script = ExtResource("31")
 [node name="Dropper" parent="Treatment" instance=ExtResource("17")]
 
 [node name="Roller" parent="Treatment" instance=ExtResource("18")]
+
+[node name="Makeup" type="Node3D" parent="Treatment"]
+script = ExtResource("50")
+
+[node name="Aplikator" parent="Treatment/Makeup" instance=ExtResource("40")]
+
+[node name="Yayma" parent="Treatment/Makeup" instance=ExtResource("41")]
+
+[node name="Damla" parent="Treatment/Makeup" instance=ExtResource("42")]
+
+[node name="Far" parent="Treatment/Makeup" instance=ExtResource("43")]
+
+[node name="Gecis" parent="Treatment/Makeup" instance=ExtResource("44")]
+
+[node name="Maskara" parent="Treatment/Makeup" instance=ExtResource("45")]
+
+[node name="Ruj" parent="Treatment/Makeup" instance=ExtResource("46")]
+
+[node name="Cubuk" parent="Treatment/Makeup" instance=ExtResource("47")]
 
 [node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("treatment", "camera", "character", "inspection")]
 script = ExtResource("12")

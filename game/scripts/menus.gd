@@ -15,6 +15,11 @@ enum Screen { NONE, MAIN, PAUSE, SETTINGS, CONFIRM, RESULT }
 
 const FADE := 0.22
 
+const MAKEUP_STEPS := [[Treatment.Tool.DOTS, "fondöten yedirildi"], [Treatment.Tool.BLUSH, "allık sürüldü"],
+	[Treatment.Tool.SHADOW, "far sürüldü"], [Treatment.Tool.MASCARA, "maskara sürüldü"],
+	[Treatment.Tool.LIPSTICK, "ruj sürüldü"], [Treatment.Tool.GLOSS, "parlatıcı sürüldü"]]
+
+var photo_folder := ""            ## Boşsa kullanıcının Resimler klasörü
 var screen := Screen.NONE
 var settings: Settings
 var compare: Compare
@@ -32,6 +37,11 @@ var _sliders: Dictionary[String, HSlider] = {}
 var _score: Label
 var _score_note: Label
 var _steps: VBoxContainer
+var _fitting := false
+var _client_name: Label
+var _comment: Label
+var _shades: Label
+var _photo_button: Button
 var _time: Label
 var _tween: Tween
 var _main: VBoxContainer
@@ -72,11 +82,11 @@ func _ready() -> void:
 ## Bulunulan cihazda karşılığı olmayan seçenekler görünmez.
 func _hide_missing() -> void:
 	_rows["reach"].visible = DisplayServer.is_touchscreen_available()
-	if Layout.on_web():
+	if Layout.on_the_go():
 		for key: String in ["vsync", "limit"]:
 			_rows[key].visible = false
 		_settings_note.visible = false
-		_rows["fullscreen"].visible = bool(JavaScriptBridge.eval("!!document.fullscreenEnabled", true))
+		_rows["fullscreen"].visible = Layout.on_web() and bool(JavaScriptBridge.eval("!!document.fullscreenEnabled", true))
 	_rows["quit"].visible = not Layout.on_web()
 
 
@@ -115,6 +125,14 @@ func _fit_result() -> void:
 	var k := minf(1.0, room.y / _result_card.get_combined_minimum_size().y)
 	_result_card.pivot_offset = _result_card.size * 0.5
 	_result_card.scale = Vector2(k, k)
+
+
+func _fit_later() -> void:
+	if screen == Screen.RESULT and not _fitting:
+		_fitting = true
+		await get_tree().process_frame
+		_fit_result()
+		_fitting = false
 
 
 func show_screen(next: Screen) -> void:
@@ -182,6 +200,19 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	_step("kaş telleri kısaltıldı", cut, tr("%d tel") % cut)
 	var lashes := care.lashes.count()
 	_step("ipek kirpik takıldı", lashes, tr("%d demet") % lashes)
+	var worn := care.makeup.worn()
+	for entry: Array in MAKEUP_STEPS:
+		if worn.has(entry[0]):            # Makyaj istenirse yapılır; yapılmayan eksik gibi durmasın
+			_step(entry[1], 1, "")
+	_client_name.text = Clients.current()[0]
+	_comment.text = Clients.comment(care)
+	var shades := PackedStringArray()
+	for tool: int in worn:
+		if Makeup.PALETTES.has(tool):
+			shades.append(tr(Makeup.PALETTES[tool][worn[tool]][0]))
+	_shades.text = "  ·  ".join(shades)
+	_shades.visible = not shades.is_empty()
+	_photo_button.text = "fotoğrafı kaydet"
 	_time.text = tr("süre  %d dk %02d sn") % [int(seconds) / 60, int(seconds) % 60]
 	if not care.mask.is_empty():
 		_time.text += "\n" + tr("yüzde hâlâ maske var; bakıma dönüp temizleyebilirsin")
@@ -190,6 +221,22 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	get_tree().process_frame.connect(_fit_result, CONNECT_ONE_SHOT)      # Satır sayısı bir kare sonra belli olur
 	compare.split = 1.0
 	_tween.tween_property(compare, "split", 0.5, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+## Bakımın sonundaki yüzü resim olarak kaydeder; tarayıcıda indirir.
+func save_photo() -> void:
+	var image := compare.photo()
+	if image == null:
+		return
+	var file := "atelier_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
+	if Layout.on_web():
+		JavaScriptBridge.download_buffer(image.save_png_to_buffer(), file, "image/png")
+		_photo_button.text = "indirildi"
+		return
+	var folder := photo_folder if photo_folder != "" else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Atelier")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var saved := image.save_png(folder.path_join(file)) == OK
+	_photo_button.text = "Resimler'e kaydedildi" if saved else "kaydedilemedi"
 
 
 # ------------------------------------------------------------ ekranlar
@@ -260,6 +307,7 @@ func _build_result() -> void:
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	page.add_child(card)
 	_result_card = card
+	card.minimum_size_changed.connect(_fit_later)         # Satırlar sarılınca boy sonradan değişir
 	var row := BoxContainer.new()
 	_result = row
 	card.add_child(row)
@@ -269,8 +317,14 @@ func _build_result() -> void:
 	column.custom_minimum_size.x = 470
 	column.add_theme_constant_override("separation", 14)
 	row.add_child(column)
-	column.add_child(Hud._label("bakım bitti", 44, Hud.INK))
-	column.add_child(Hud._gap(12))
+	_client_name = Hud._label("", 44, Hud.INK)
+	column.add_child(_client_name)
+	_comment = Hud._label("", 21, Hud.INK_SOFT.darkened(0.3))
+	_comment.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_comment)
+	_shades = Hud._label("", 18, Hud.INK_SOFT.darkened(0.15))
+	_shades.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_shades)
 	_score = Hud._label("", 96, Hud.INK)
 	column.add_child(_score)
 	_score_note = Hud._label("", 21, Hud.INK_SOFT.darkened(0.25))
@@ -293,7 +347,8 @@ func _build_result() -> void:
 	_result_extras = BoxContainer.new()
 	_result_extras.add_theme_constant_override("separation", 14)
 	column.add_child(_result_extras)
-	for b in [_button(_result_extras, "bakıma dön", back_to_care_pressed.emit), _button(_result_extras, "ana menü", home_pressed.emit)]:
+	_photo_button = _button(_result_extras, "fotoğrafı kaydet", save_photo)
+	for b in [_photo_button, _button(_result_extras, "bakıma dön", back_to_care_pressed.emit), _button(_result_extras, "ana menü", home_pressed.emit)]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 

@@ -35,6 +35,11 @@ func show_photos(before: Texture2D, after: Texture2D, care: Treatment) -> void:
 	queue_redraw()
 
 
+## Bakım sonrası kare, noktasız.
+func photo() -> Image:
+	return _after.get_image() if _after else null
+
+
 ## Maskeyle ulaşılabilen gözenek sayısı
 func total() -> int:
 	return _points.size() - _left.count(-1)

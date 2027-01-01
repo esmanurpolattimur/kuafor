@@ -108,11 +108,11 @@ func pan_pixels(relative: Vector2) -> void:
 	_clamp_center()
 
 
-## Bir bölgeye yakınlaşır; sağdaki panel için yer bırakır.
-func focus(where: Vector2, factor: float) -> void:
+## Bir bölgeye yakınlaşır; sağdaki panel için yer bırakır. wide: dik ekranda görünmesi gereken en.
+func focus(where: Vector2, factor: float, wide := BROWS) -> void:
 	if Layout.portrait:
 		var view := _viewport_size()
-		factor = minf(factor, base_height * view.x / view.y / BROWS)
+		factor = minf(factor, base_height * view.x / view.y / wide)
 	zoom = clampf(factor, MIN_ZOOM, MAX_ZOOM)
 	center = where + lean / zoom
 	_clamp_center()

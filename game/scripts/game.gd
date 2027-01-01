@@ -46,7 +46,7 @@ func _ready() -> void:
 
 func _on_resized() -> void:
 	Layout.fit(get_window())
-	if Layout.on_web():
+	if Layout.on_the_go():
 		settings.apply(get_viewport())
 	treatment.touch_offset = settings.touch_offset(get_viewport())
 
@@ -57,20 +57,30 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel") or _moving:
-		return
+	if event.is_action_pressed("ui_cancel") and not _moving:
+		_step_back()
+		get_viewport().set_input_as_handled()
+
+
+func _step_back() -> void:
 	if menus.go_back():
 		pass
 	elif state == State.CARE:
 		pause()
 	elif state == State.PAUSED:
 		resume()
-	get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_game()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and not _moving:      # Android'in geri tuşu
+		if hud and hud.inspection.is_open():
+			hud.inspection.close()
+		elif state == State.MENU and not menus.go_back():
+			quit_game()
+		elif state != State.MENU:
+			_step_back()
 
 
 func quit_game() -> void:
@@ -104,6 +114,8 @@ func start() -> void:
 func restart() -> void:
 	if _moving:
 		return
+	if state == State.RESULT:
+		Clients.turn += 1
 	_fresh_studio()
 	await start()
 

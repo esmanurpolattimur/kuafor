@@ -71,8 +71,11 @@ func has_pads() -> bool:
 
 ## Kirpik dibi; lids 0 açık, 1 kapalı.
 static func root_at(slot: int, lids: float) -> Vector2:
-	var side := -1.0 if slot < PER_EYE else 1.0
-	var out := lerpf(-10.0, 13.5, float(slot % PER_EYE) / (PER_EYE - 1))
+	return lid_at(lerpf(-10.0, 13.5, float(slot % PER_EYE) / (PER_EYE - 1)), -1.0 if slot < PER_EYE else 1.0, lids)
+
+
+## Kapak kenarında bir nokta; out: göz ortasından dışa doğru uzaklık (mm).
+static func lid_at(out: float, side: float, lids: float) -> Vector2:
 	var k := clampf((out + 18.0) / 3.0, 0.0, 11.999)
 	var i := int(k)
 	var y := lerpf(lerpf(LID_OPEN[i], LID_OPEN[i + 1], k - i), lerpf(LID_SHUT[i], LID_SHUT[i + 1], k - i), lids)

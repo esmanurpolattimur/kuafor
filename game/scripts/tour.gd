@@ -67,6 +67,7 @@ func run() -> void:
 	await _serum()
 	await _brows()
 	await _lashes()
+	await _makeup()
 	await _screens()
 	print("TUR ekran belleği %.0f MB, pencere öndeyken geçen kare %%%.0f" % [
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 100.0 - 100.0 * _unfocused / maxi(_frames, 1)])
@@ -94,6 +95,69 @@ func _mirror() -> void:
 		_check(m.large == big and is_equal_approx(m.size.x, Mirror.LARGE if big else Mirror.SMALL), "ayna büyüdü" if big else "ayna küçüldü")
 		if big:
 			await _shot("5_ayna")
+
+
+## Makyaj: fondöten, allık, far, maskara, ruj ve parlatıcı.
+func _makeup() -> void:
+	var m := _t.makeup
+	_start()
+	await _tab(3)
+	await _pick(Treatment.Tool.DOTS)
+	for y: float in [0.72, 0.25, 0.05, -0.12, -0.55]:
+		for side: float in [-1.0, 1.0]:
+			await _sweep([Vector2(0.08 * side, y), Vector2(0.44 * side, y)], 0.12)
+	_check(m.dot_count() > 20, "%d nokta fondöten" % m.dot_count())
+	await _shot("8_fondoten")
+	await _pick(Treatment.Tool.BUFF)
+	for side: float in [-1.0, 1.0]:
+		for i in 9:
+			var y := 0.84 - 0.18 * i
+			await _sweep([Vector2(0.0, y), Vector2(0.56 * side, y - 0.06), Vector2(0.0, y - 0.10)], 0.14)
+	_check(m.base_share() > 0.4, "fondöten yüzün %%%.0f'ini örttü" % (m.base_share() * 100.0))
+	_report("fondöten")
+	_start()
+	await _tab(4)
+	await _pick(Treatment.Tool.BLUSH)
+	for side: float in [-1.0, 1.0]:
+		await _sweep([Vector2(0.32 * side, 0.03), Vector2(0.48 * side, 0.14)], 0.15)
+	await _pick(Treatment.Tool.PUFF)
+	for side: float in [-1.0, 1.0]:
+		for i in 4:
+			await _sweep([Vector2(0.30 * side, 0.02), Vector2(0.50 * side, 0.15), Vector2(0.40 * side, 0.02)], 0.12)
+	await _tab(5)
+	await _pick(Treatment.Tool.SHADOW)
+	for side: float in [-1.0, 1.0]:
+		for i in 4:
+			await _sweep([Vector2(0.20 * side, 0.39), Vector2(0.48 * side, 0.40)], 0.15)
+	await _pick(Treatment.Tool.BLEND)
+	for side: float in [-1.0, 1.0]:
+		await _sweep([Vector2(0.20 * side, 0.45), Vector2(0.48 * side, 0.45), Vector2(0.20 * side, 0.45)], 0.15)
+	await _pick(Treatment.Tool.MASCARA)
+	for side: float in [-1.0, 1.0]:
+		for i in 12:
+			await _sweep([Vector2((0.20 + i * 0.026) * side, 0.34), Vector2((0.20 + i * 0.026) * side, 0.27)], 0.07)
+	await _shot("8_goz")
+	_report("allık, far ve maskara")
+	_start()
+	await _tab(6)
+	await _pick(Treatment.Tool.LIPSTICK)
+	for y: float in [-0.262, -0.29, -0.33, -0.36, -0.395]:
+		var half := 0.23 - absf(y + 0.31) * 1.2
+		await _sweep([Vector2(-half, y), Vector2(half, y)], 0.25)
+	await _pick(Treatment.Tool.BLEND)
+	await _sweep([Vector2(-0.2, -0.29), Vector2(0.2, -0.29), Vector2(0.15, -0.38), Vector2(-0.15, -0.38)], 0.25)
+	await _pick(Treatment.Tool.GLOSS)
+	await _sweep([Vector2(-0.16, -0.36), Vector2(0.16, -0.36), Vector2(0.10, -0.27), Vector2(-0.10, -0.27)], 0.25)
+	await _shot("8_dudak")
+	_report("ruj ve parlatıcı")
+	_check(m.worn().size() == 6, "altı makyaj ürünü de yüzde: %s" % [m.worn()])
+
+
+func _sweep(points: Array, seconds: float) -> void:
+	await _press(points[0])
+	for i in range(1, points.size()):
+		await _glide(points[i - 1], points[i], seconds)
+	await _release(points[-1])
 
 
 ## Kaş: tara, iki kaşı beyaz kalemle çevir, kısalt, ağda yap, kalan tüyleri çek.
@@ -406,6 +470,7 @@ func _serum() -> void:
 	await _shot("4_nem")
 	_cam.reset_view()
 	await _wait(0.8)
+	var few := _t.drops.snapshot()
 	while _t.drops.count() < SerumDrops.MAX:
 		var i := _t.drops.count()
 		_t.drops.add(Vector2(-0.5 + 0.14 * (i % 8), 0.75 - 0.2 * (i / 8)))
@@ -413,6 +478,7 @@ func _serum() -> void:
 	_start()
 	await _wait(1.0)
 	_report("32 damla")
+	_t.drops.restore(few)
 
 
 # ------------------------------------------------------------ ölçüm

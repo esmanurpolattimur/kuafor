@@ -222,9 +222,7 @@ C: sürücüsünde yaklaşık 23 GB, D: sürücüsünde 527 GB boş yer var. Ara
 - Kaş ve kirpik sekmeleri (aşağıda)
 
 **Sürüm 2**
-- Complexion, cheeks, eyes, lips
-
-Makyaj sekmelerinin içi videoda hiç görünmüyor. Sürüm 1'de çalışmayan sekme gösterilmeyecek; her sekme, işlevi tamamlandığında eklenecek.
+- Ten, yanak, göz ve dudak sekmeleri, müşteriler (aşağıda "Makyaj")
 
 ### Kaş ve kirpik aşamaları [T]
 
@@ -246,6 +244,22 @@ Videoda bu iki sekmenin yalnızca adı var; oynanışları bu projenin kendi tas
 3. **Çek:** Bant çekildiği yöne göre karşı ucundan kalkar, geriye katlanır; arkasında ağda ve çıkan tüyler görünür. Yavaş çekişte (4,5 cm/sn altı) her üç tüyden biri kalabilir. Yarıda bırakılan bant kalktığı yerde durur, ucundan yeniden tutulur.
 
 Bant çıkınca ciltte 11 saniyede sönen hafif bir pembelik kalır. Tüylerin önce taranması gerekmez. Ağda ya da bant yüzdeyken o tüylere cımbız değmez, sekme de değişmez; bakım bitirilirse kalan ağda temizlenir. Her sürme, bant koyma ve çekiş tek adımda geri alınır.
+
+### Makyaj
+
+İkinci referans video (aynı oyunun makyaj bölümü, 36,7 sn) bu sekmeleri gösteriyor.
+
+| Sekme | Videoda görülen **[V]** | Bizdeki karşılığı |
+|---|---|---|
+| ten | Ton seçimi, sheer / medium / full örtme, bitiş; yüze sarımsı noktalar, yumuşak fırçayla yedirme, çillerin kapanması | 6 ton, 3 örtme, 3 bitiş. Nokta yalnız fırça üstünden geçince yedirilir; bir nokta sınırlı bir alanı örter **[T]** |
+| yanak | Kırmızı sıvı allık noktaları, beyaz damla sünger | 6 renk, aynı sistem |
+| göz | Kapağa far, dış köşeye koyu ton, geçiş fırçası, maskara | 6 renk, üst üste koyulaşır; geçiş fırçası komşu renkleri karıştırır; maskara her gözde 26 kirpiği ayrı ayrı uzatır |
+| dudak | Ruj, renkli parlatıcılar, dağıtma fırçası, kenarı temizleyen çubuk | 6 ruj, 6 parlatıcı. Ruj kenardan taşabilir; çubuk yalnız dudağın dışını siler |
+
+- Makyaj cildin ışığını ve dokusunu değiştirmez, rengini değiştirir. Göz açılınca kapağın boyası kapakla birlikte toplanır.
+- Maske ve serum makyajlı cilde sürülmez; nemli sünger makyajı siler. Islak serumun ya da maskenin üstüne makyaj yapılmaz. **[T]**
+- **Müşteri:** Videonun başında adı ve isteği, sonunda yorumu, kullanılan renkler ve "photograph / next client" düğmeleri var **[V]**. Bizde altı müşteri kendi metinleriyle gelir; istek zorunlu değildir, yalnız yorumu değiştirir. Fotoğraf bilgisayarda ve Android'de Resimler/Atelier klasörüne kaydedilir, tarayıcıda indirilir.
+- Videodaki dudak ve göz kalemi, kirpik tarağı ve taçlı (ödüllü) renkler alınmadı. **[T]**
 
 ### Ayna
 
