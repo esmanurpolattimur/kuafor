@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 15 otomatik testteki 352 denetimin hepsi geçti.
+- 15 otomatik testteki 378 denetimin hepsi geçti.
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
@@ -69,6 +69,12 @@ Yukarıdaki tablo ayna eklenmeden önce ölçüldü. Aynalı sürüm yalnızca g
 ## Ağda
 
 Son eklenen aşama. test_wax 32 denetimle sürmeyi, bandı, hızlı ve yavaş çekişi, geri almayı ve kaşın korunmasını sınıyor; bütün taşan tüyler beş bantla alınabiliyor. `.exe` görünmeyen masaüstünde 2880×1920'de baştan sona oynandı: ölçülen 26 aşamanın hiçbirinde 33 ms'yi aşan kare yok; ağda sürme ortalama 118, bant 109 FPS. Görünür ekranda ölçülmedi.
+
+## Tel tel kaş, beyaz kalem, makas (1 Ocak 2027)
+
+Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_lash 68, test_wax 37 denetimle bunları sınıyor: kaşın her yerinden seçilen 154 telin 154'ü de tek tek alınabiliyor, 104 dağınık tüyün hepsi temizlenebiliyor.
+
+`.exe` görünmeyen masaüstünde 2880×1920'de baştan sona oynandı, sonuç başarılı. Ortalama FPS: tarama 106, kalem 102, makas 96, ağda 98, bant 89, cımbız 82. Ölçülen 28 aşamadaki karelerden biri 33 ms'yi aştı (yüz rulosunda tek kare, 44,7 ms). Görünür ekranda ölçülmedi.
 
 ## Diğer denetimler
 

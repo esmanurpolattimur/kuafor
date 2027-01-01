@@ -588,8 +588,72 @@ add("Agda", bm, AMBER, wax_pot)
 for o in wax_pot.children:
     o.rotation_euler = (math.pi / 2, 0, 0)
 
+# ---------------------------------------------------------------- beyaz kalem ve kaş makası
+CHALK = mat("Tebesir", (0.96, 0.94, 0.90), rough=0.70)
+pencil = tool("kalem")
+lathe("Uc", [(0.0015, 0.0), (0.0060, -0.006), (0.0150, -0.050), (0.0155, -0.056)], CHALK, pencil)
+lathe("Ahsap", [(0.0155, -0.054), (0.0340, -0.150), (0.0345, -0.153)], WOOD, pencil, seg=48)
+lathe("Govde", [(0.0330, -0.148), (0.0365, -0.155), (0.0365, -1.02), (0.0350, -1.03)], WHITE, pencil, seg=48)
+lathe("Halka", [(0.0350, -1.005), (0.0385, -1.01), (0.0385, -1.06), (0.0350, -1.065)], STEEL, pencil, seg=48)
+lathe("Kapak", [(0.0365, -1.06), (0.0365, -1.13), (0.0300, -1.155), (0.0020, -1.165)], WHITE, pencil, seg=48)
+
+shears = tool("makas")
+PIVOT = 0.235
+
+
+def sweep(bm, path, radii, closed=False, flat=0.75, seg=14):
+    """x-z düzlemindeki yol boyunca oval kesitli çubuk."""
+    n, rings = len(path), []
+    for i, ((x, z), q) in enumerate(zip(path, radii)):
+        a = path[(i - 1) % n] if closed or i else path[0]
+        b = path[(i + 1) % n] if closed or i < n - 1 else path[-1]
+        t = math.atan2(b[1] - a[1], b[0] - a[0])
+        rings.append([bm.verts.new((x - math.sin(t) * q * math.cos(c), q * flat * math.sin(c), z + math.cos(t) * q * math.cos(c)))
+                      for c in np.linspace(0, 2 * math.pi, seg, endpoint=False)])
+    for i in range(n if closed else n - 1):
+        a, b = rings[i], rings[(i + 1) % n]
+        for k in range(seg):
+            bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    if not closed:
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1][::-1])
+
+
+for name, side in (("BicakA", 1), ("BicakB", -1)):
+    # Ağız: kesen kenar ortada, sırt dışarıda; uca doğru incelir
+    bm = bmesh.new()
+    outline = [(-0.003, PIVOT), (0.0035, PIVOT - 0.004), (0.014, 0.13), (0.021, 0.04), (0.024, -0.02), (0.016, -0.07), (-0.014, -0.07), (-0.016, -0.01), (-0.004, 0.03)]
+    front = [bm.verts.new((side * x, -0.0045, z)) for x, z in outline]
+    back = [bm.verts.new((side * x, 0.0045, z)) for x, z in outline]
+    bm.faces.new(front)
+    bm.faces.new(back[::-1])
+    for i in range(len(outline)):
+        k = (i + 1) % len(outline)
+        bm.faces.new((front[k], front[i], back[i], back[k]))
+    blade = add(name, bm, STEEL, shears, smooth=False)
+    bv = blade.modifiers.new("Pah", "BEVEL")
+    bv.width, bv.segments, bv.limit_method = 0.0022, 2, "ANGLE"
+    blade.location = (0, side * 0.0050, -PIVOT)
+    # Sap öbür yana geçer, parmak halkasıyla biter
+    bm = bmesh.new()
+    path = [(-side * (0.002 + 0.070 * (3 * t * t - 2 * t ** 3)), -0.05 - 0.33 * t) for t in np.linspace(0, 1, 18)]
+    sweep(bm, path, [0.0165 - 0.0045 * math.sin(math.pi * t) for t in np.linspace(0, 1, 18)])
+    ring = [(-side * 0.098 + 0.066 * math.cos(a), -0.465 + 0.090 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 56, endpoint=False)]
+    sweep(bm, ring, [0.0135] * 56, closed=True, flat=0.9)
+    grip = add("Sap" + name[-1], bm, STEEL, blade)
+    grip.location = (0, 0, 0)
+lathe("Vida", [(0.0005, 0.0135), (0.0120, 0.0130), (0.0150, 0.0100), (0.0150, -0.010)], RIM, shears, seg=40)
+shears.children[-1].rotation_euler = (math.pi / 2, 0, 0)
+shears.children[-1].location = (0, 0, -PIVOT)
+notch = bmesh.new()
+bmesh.ops.create_cube(notch, size=1.0)
+for v in notch.verts:
+    v.co = (v.co.x * 0.021, v.co.y * 0.002, v.co.z * 0.0032)
+slot = add("VidaYarigi", notch, mat("Yarik", (0.05, 0.05, 0.05), rough=0.7), shears, smooth=False)
+slot.location, slot.rotation_euler = (0, -0.0135, -PIVOT), (0, 0.5, 0)
+
 # ---------------------------------------------------------------- çıktılar
-tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror, "agda": stick, "bant": strip, "agda_kabi": wax_pot}
+tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror, "agda": stick, "bant": strip, "agda_kabi": wax_pot, "kalem": pencil, "makas": shears}
 
 
 def tree(o):
@@ -647,8 +711,8 @@ for name, root in tools.items():
         cam.location = (0, -5, 0)
     else:
         r.resolution_x, r.resolution_y = 200, 480
-        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45, "agda": 0.10}[name]
-        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45, "agda": -1.36}[name]
+        top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45, "agda": 0.10, "kalem": 0.06, "makas": 0.10}[name]
+        bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45, "agda": -1.36, "kalem": -1.20, "makas": -0.92}[name]
         cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, 0.70 * 480 / 200)
     r.filepath = os.path.join(OUT, "icons", name + ".png")
     bpy.ops.render.render(write_still=True)
@@ -658,7 +722,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi", "kalem", "makas") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

@@ -125,6 +125,7 @@ func finish() -> void:
 		return
 	treatment.lashes.wrap_up()
 	treatment.wax.clear()
+	treatment.line.clear()
 	treatment.advance(1.0)                    # Pedler ve kapanan çizgiler yerine otursun
 	state = State.RESULT
 	hud.visible = false

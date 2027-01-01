@@ -5,8 +5,8 @@ extends Node
 
 signal played(name: String)
 
-const LOOPS: PackedStringArray = ["surme", "firca", "yelpaze", "soyma", "sunger", "rulo"]
-const SHOTS: PackedStringArray = ["batir", "damla", "emilme", "tut", "kopma", "kopma_jole", "tepsi", "temiz", "tik", "bitis", "cek", "yapis", "ped", "bant"]
+const LOOPS: PackedStringArray = ["surme", "firca", "yelpaze", "soyma", "sunger", "rulo", "kalem"]
+const SHOTS: PackedStringArray = ["batir", "damla", "emilme", "tut", "kopma", "kopma_jole", "tepsi", "temiz", "tik", "bitis", "cek", "yapis", "ped", "bant", "makas"]
 const VOICES := 8                 ## Aynı anda çalabilen tek seferlik ses
 const FULL_SPEED := 1.8           ## Sesin tam açıldığı işaretçi hızı (birim/sn)
 const PEEL_FULL := 0.9            ## Sesin tam açıldığı soyma hızı (maske oranı/sn)

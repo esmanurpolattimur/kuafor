@@ -23,69 +23,151 @@ func _initialize() -> void:
 
 	# --- sekmeler
 	check(shelf() == Hud.ON_SHELF[0], "cilt sekmesinde bakım aletleri")
-	check(not t.brows._hairs.visible, "aşamaya girmeden yüzde fazladan tüy yok")
 	await click(hud._tabs[1])
 	check(t.section == Treatment.Section.BROWS and shelf() == Hud.ON_SHELF[1] and cam.zoom == Treatment.CLOSE_UP, "kaş sekmesi: aletler ve yakınlaşma")
 	for i in 5:
 		await process_frame
-	check(hud._next.disabled and hud._previous.disabled, "az aletli sekmede oklar kapalı")
+	check(not hud._next.disabled and hud._previous.disabled, "altı aletli sekmede sağ ok açık")
 	check(hud._tabs[1].button_pressed and not hud._tabs[0].button_pressed, "seçili sekme işaretli")
 	await click(hud._tabs[1])
 	check(hud._tabs[1].button_pressed, "aynı sekmeye basmak seçimi bozmuyor")
 
-	# --- yerleşim: tüyler kaşın dışında, birbirinden ayırt edilebilir
+	# --- teller: kaşın tamamı tek tek tellerden oluşuyor
 	var b := t.brows
-	var outside := true
-	for p in b.roots:
-		outside = outside and not Brows.in_shape(p)
-	check(outside and b.total() == 34, "taşan tüylerin hepsi çizginin dışında (%d)" % b.total())
+	var right := true
+	for i in b.total():
+		right = right and Brows.in_shape(b.roots[i]) == (b.stray[i] == 0)
+	check(right and b.total() == 2 * (Brows.FULL + Brows.LOOSE) and b.strays_total() == 2 * Brows.LOOSE, "%d telin %d'i kaşın dışında" % [b.total(), b.strays_total()])
+	check(b._mesh.instance_count == b.total(), "her tel ayrı çiziliyor")
 
-	# --- kaş
+	var untouched := b.snapshot()
+
+	# --- cımbız: istenen tel, kaşın içinden de
 	await click(hud._slots[Treatment.Tool.PLUCK])
-	check(t.tool == Treatment.Tool.PLUCK and t.tweezers.visible and b.guide, "cımbız ve şekil çizgisi görünüyor")
-	var c := b.curve(20)
-	t.press(c[4])
-	check(not t._pressed and "önce kaşı fırçayla tara" in _hints, "taranmamış tüy çekilmiyor")
-	t.press(Vector2(0.34, 0.655))
-	check(not t._pressed and "kaşın kendi şekli bozulmasın" in _hints, "kaşın kendisi korunuyor")
+	check(t.tool == Treatment.Tool.PLUCK and t.tweezers.visible, "cımbız elde")
 	t.press(Vector2(0.0, 0.85))
-	check(not t._pressed and "çizginin dışındaki bir tüyü tut" in _hints, "boş cilde basınca yol gösteriyor")
-	t.select(Treatment.Tool.BRUSH)
-	for side: float in [-1.0, 1.0]:
-		t.press(Vector2(0.02 * side, 0.58))
-		for i in 60:
-			t.move(Vector2((0.02 + 0.0095 * i) * side, 0.62 + 0.06 * sin(i * 0.8)))
-		t.release()
-	check(Array(b._combed).min() >= Brows.COMBED, "fırça bütün tüyleri kaldırıyor (%.2f)" % Array(b._combed).min())
-	t.select(Treatment.Tool.PLUCK)
-	c = b.curve(20)
-	var way := (c[6] - c[0]).normalized()
-	t.press(c[4])
-	check(b.held >= 0, "tüy tutuluyor")
-	t.move(c[4] + way * 0.02)
+	check(not t._pressed and "bir kaş telini ucundan tut" in _hints, "boş cilde basınca yol gösteriyor")
+	t.set_process(false)
+	var inner := b.nearest(Vector2(0.34, 0.655))
+	t.move(Vector2(0.34, 0.655))
+	for i in 30:
+		t.advance(0.05)
+	check(b._aimed.size() == 1 and b._aimed[0] == inner, "cımbızın ucundaki tel parlıyor")
+	t.press(Vector2(0.34, 0.655))
+	check(b.held == inner and b.stray[inner] == 0, "kaşın içindeki tel de tutuluyor")
+	var way := (b.curve(inner)[6] - b.curve(inner)[0]).normalized()
+	t.move(Vector2(0.34, 0.655) + way * 0.02)
 	check(b.plucked() == 0, "az çekince kopmuyor")
 	t.release()
-	check(b.held < 0 and b.plucked() == 0, "bırakınca tüy yerinde kalıyor")
+	check(b.held < 0 and b.plucked() == 0 and not b.is_gone(inner), "bırakınca tel yerinde kalıyor")
 	var steps := t._undo.size()
-	pull(b, 20)
+	pull(b, inner)
 	check(b.plucked() == 1 and t._undo.size() == steps + 1, "çekince kopuyor, tek geri alma adımı")
-	await create_timer(0.2).timeout
+	t.advance(0.02)
 	check(face.get_shader_parameter("spot_count") == 1, "çekilen yer hafif pembeleşiyor")
 	t.undo()
-	check(b.plucked() == 0, "geri alınca tüy geri geliyor")
+	check(b.plucked() == 0, "geri alınca tel geri geliyor")
 	t.redo()
 	check(b.plucked() == 1, "yinele çalışıyor")
+	t.undo()
 	var missed := 0
-	for i in b.total():
-		if b._gone[i] == 0:
-			pull(b, i)
-			missed += int(b._gone[i] == 0)
-	check(missed == 0, "cımbız hep nişan alınan tüyü alıyor (%d kaçtı)" % missed)
-	check(b.plucked() == b.total() and "kaşlar tertemiz" in _hints, "bütün tüyler alınabiliyor (%d / %d)" % [b.plucked(), b.total()])
+	for i in range(0, b.total(), 9):
+		if not pull(b, i):
+			missed += 1
+	check(missed == 0, "kaşın her yerinden tek tek tel alınıyor (%d denemede %d kaçtı)" % [ceili(b.total() / 9.0), missed])
+	var last := b.plucked()
+	for i in Treatment.HISTORY:
+		t.undo()
+	check(b.plucked() == last - Treatment.HISTORY, "son %d işlem geri alınabiliyor" % Treatment.HISTORY)
+	b.restore(untouched)
+	t._undo.clear()
+
+	# --- tarama: teller fırçanın yönüne yatar
+	t.select(Treatment.Tool.BRUSH)
+	var before_ := b._angle.duplicate()
+	brush(1.0, 0.13)
+	var up := lean(b)
+	check(up > 1.1 and before_ != b._angle, "yukarı tarayınca teller kalkıyor (%.2f)" % up)
+	steps = t._undo.size()
+	brush(1.0, -0.13)
+	check(lean(b) < up - 0.5, "aşağı tarayınca yatıyor (%.2f)" % lean(b))
+	var made := 0
+	while made < 24 and not is_equal_approx(lean(b), up):
+		t.undo()
+		made += 1
+	check(is_equal_approx(lean(b), up), "tarama geri alınıyor")
+
+	# --- makas
+	t.select(Treatment.Tool.SCISSORS)
+	check(t.scissors.visible and t._blades.size() == 2, "makas elde")
+	var spot := Vector2(0.33, Brows.edges(0.33).x + 0.010)
+	t.move(spot)
+	for i in 40:
+		t.advance(0.05)
+	var marked := b._aimed.duplicate()
+	check(marked.size() >= 3 and absf(t._blades[0].rotation.z) > 0.1, "kesilecek teller parlıyor (%d), ağız açık" % marked.size())
+	steps = t._undo.size()
+	t.press(spot)
+	t.advance(0.01)
+	check(b.trimmed() == marked.size() and absf(t._blades[0].rotation.z) < 0.05, "parlayan teller kesiliyor, ağız kapanıyor")
+	var short := true
+	for i: int in marked:
+		short = short and b._kept[i] < 1.0 and b._kept[i] > Brows.STUB - 0.001
+	check(short and b.plucked() == 0, "teller kökünde kalıyor, yalnız kısalıyor")
+	check(b._falling.size() == marked.size(), "kesilen uçlar düşüyor")
+	t.release()
+	check(t._undo.size() == steps + 1, "kesim tek geri alma adımı")
+	t.undo()
+	check(b.trimmed() == 0, "kesim geri alınıyor")
+	t.press(spot)
+	for i in 40:
+		t.move(spot + Vector2(0.004 * i, 0.0))
+		t.advance(0.02)
+	t.release()
+	check(b.trimmed() > marked.size(), "basılı tutup ilerleyince kesmeyi sürdürüyor (%d)" % b.trimmed())
+	t.undo()
+
+	# --- beyaz kalem
+	await click(hud._slots[Treatment.Tool.PENCIL])
+	check(t.pencil.visible and hud._line_box.visible and hud._erase.disabled and t.line.is_empty(), "kalem elde, hazır çizgi yok")
+	t.press(Vector2(0.3, 0.2))
+	check(not t._pressed and "çizgiyi kaşın çevresine çek" in _hints, "kalem yalnız kaş çevresinde çiziyor")
+	draw(1.0, 60)
+	check(t.line._strokes.size() == 1 and t.line.closed == 0 and not hud._erase.disabled, "yarım çizgi kalıyor, bir yeri çevirmiyor")
+	check(t.wax.allows(Vector2(0.34, 0.655)), "açık çizgi kaşı korumuyor")
+	t.undo()
+	check(t.line.is_empty(), "çizgi geri alınıyor")
+	draw(1.0, 80)
+	check(t.line.closed > 300 and "çizgi kapandı, içi ağdadan korunur" in _hints, "çizgi kapanınca içi korunuyor (%d)" % t.line.closed)
+	check(not t.wax.allows(Vector2(0.34, 0.655)) and t.wax.allows(Vector2(-0.34, 0.655)) and t.wax.allows(Vector2(0.34, 0.58)), "koruma yalnız çevrilen kaşta")
+	await click(hud._erase)
+	check(t.line.is_empty() and t.wax.allows(Vector2(0.34, 0.655)), "çizgiyi sil düğmesi çalışıyor")
+	t.undo()
+	check(not t.line.is_empty() and not t.wax.allows(Vector2(0.34, 0.655)), "silme geri alınıyor")
+
+	# --- çevre temizliği
+	t.select(Treatment.Tool.PLUCK)
+	for round_ in 3:
+		for i in b.total():
+			if b.stray[i] == 1 and not b.is_gone(i):
+				pull(b, i)
+	check(b.is_clean() and "kaşların çevresi tertemiz" in _hints, "bütün dağınık tüyler alınabiliyor (%d / %d)" % [b.strays_gone(), b.strays_total()])
+	var clock_ := Time.get_ticks_usec()
+	for i in 30:
+		b.nearest(Vector2(0.3, 0.65))
+	var find_ms := (Time.get_ticks_usec() - clock_) / 30000.0
+	clock_ = Time.get_ticks_usec()
+	for i in 30:
+		b.comb(Vector2(0.3, 0.62), Vector2(0.302, 0.64 + 0.001 * (i % 2)))
+	var comb_ms := (Time.get_ticks_usec() - clock_) / 30000.0
+	print("       en yakın teli bulma %.2f ms, tarama %.2f ms" % [find_ms, comb_ms])
+	check(find_ms < 5.0 and comb_ms < 5.0, "tellerle uğraşmak akıcı")
+	t.set_process(true)
+	t._undo.clear()
 
 	# --- kirpik: sıra
 	await click(hud._tabs[2])
-	check(shelf() == Hud.ON_SHELF[2] and not b.guide, "kirpik sekmesi: ped, ipek, yelpaze, fırça")
+	check(shelf() == Hud.ON_SHELF[2], "kirpik sekmesi: ped, ipek, yelpaze, fırça")
 	var l := t.lashes
 	var left := Lashes.root_at(5, 1.0)
 	await click(hud._slots[Treatment.Tool.LASH])
@@ -200,10 +282,53 @@ func _initialize() -> void:
 const PER := Lashes.PER_EYE
 
 
-func pull(b: Brows, i: int) -> void:
+## İstenen teli ucundan tutup çeker; o tel koptuysa true.
+func pull(b: Brows, i: int) -> bool:
+	if b.is_gone(i):
+		return true
 	var c := b.curve(i)
-	t.press(c[4])
-	t.move(c[4] + (c[6] - c[0]).normalized() * 0.08)
+	for at: Vector2 in [c[6], c[5], c[4], c[2], c[1], c[3], c[0]]:     # Tellerin üst üste bindiği yerde görünen ucu ara
+		if b.nearest(at) == i:
+			t.press(at)
+			t.move(at + (c[6] - c[0]).normalized() * 0.08)
+			t.release()
+			return b.is_gone(i)
+	return false
+
+
+func brush(side: float, rise: float) -> void:
+	t.select(Treatment.Tool.BRUSH)
+	var y := 0.625 - rise * 0.5
+	t.press(Vector2(0.13 * side, y))
+	for k in 24:
+		t.move(Vector2((0.13 + 0.018 * k) * side, y + rise))
+		t.release()
+		t.press(Vector2((0.13 + 0.018 * k) * side, y))
+		if k == 23:
+			t.release()
+
+
+## Sağ kaşın gövdesindeki tellerin ortalama açısı.
+func lean(b: Brows) -> float:
+	var sum := 0.0
+	var n := 0
+	for i in b.total():
+		if b.stray[i] == 0 and b.roots[i].x > 0.25 and b.roots[i].x < 0.42:
+			sum += b._angle[i]
+			n += 1
+	return sum / n
+
+
+func draw(side: float, count: int) -> void:
+	t.select(Treatment.Tool.PENCIL)
+	for k in count + 1:
+		var a := TAU * k / 80.0
+		var x := lerpf(0.120, 0.580, 0.5 - 0.5 * cos(a))
+		var e := Brows.edges(x)
+		var p := Vector2(x * side, (e.x + e.y) * 0.5 + ((e.x - e.y) * 0.5 + 0.007) * pow(absf(sin(a)), 0.45) * signf(sin(a)))
+		if k == 0:
+			t.press(p)
+		t.move(p)
 	t.release()
 
 

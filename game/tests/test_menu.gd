@@ -113,7 +113,7 @@ func _initialize() -> void:
 	check(game.state == Game.State.RESULT and paused and menus.screen == Menus.Screen.RESULT, "bakımı bitir sonuç ekranını açıyor")
 	check(expected > 0 and menus._score.text == str(expected), "temizlenen gözenek sayısı doğru (%s)" % menus._score.text)
 	var marks := menus._steps.get_children().map(func(row: Node) -> String: return row.get_child(0).icon_name)
-	check(marks == ["check", "dash", "dash", "dash", "dash"], "yalnızca yapılan adım işaretli")
+	check(marks == ["check", "dash", "dash", "dash", "dash", "dash"], "yalnızca yapılan adım işaretli")
 	check(Array(menus.compare._left).count(0) == expected, "sonra karesinde temizlenen noktalar yok")
 	var full := MaskLayer.new()
 	for y in range(-9, 10):

@@ -27,9 +27,15 @@ func _initialize() -> void:
 	t.sounded.connect(func(name: String) -> void: _sounds.append(name))
 	t.open_section(Treatment.Section.BROWS)
 
+	# --- kalem çizgisi kaşı korur
+	for side: float in [1.0, -1.0]:
+		outline(side)
+	check(t.line.closed > 600, "iki kaş da beyaz kalemle çevrildi")
+	t._undo.clear()
+
 	# --- sürme
 	t.select(Treatment.Tool.WAX)
-	check(hud._pot.visible and hud._pot.texture_normal.resource_path.ends_with("agda_kabi.png") and t.wax_stick.visible and b.guide, "ağda kabı, çubuk ve şekil çizgisi görünüyor")
+	check(hud._pot.visible and hud._pot.texture_normal.resource_path.ends_with("agda_kabi.png") and t.wax_stick.visible, "ağda kabı ve çubuk görünüyor")
 	t.press(under(0.3, 1.0))
 	check(not t._pressed or w.is_clean(), "batırmadan sürülmüyor")
 	check("çubuğu ağdaya batır" in _hints, "batırması söyleniyor")
@@ -38,7 +44,7 @@ func _initialize() -> void:
 	check(w.coat_at(under(0.35, 1.0)) >= Wax.COATED and t._undo.size() == 1, "ağda sürülüyor, tek geri alma adımı")
 	var hit := 0
 	for i in 200:
-		var x := lerpf(Brows.SHAPE[0][0], Brows.SHAPE[-1][0], i / 199.0)
+		var x := lerpf(0.15, 0.54, i / 199.0)
 		var e := Brows.edges(x)
 		hit += int(w.coat_at(Vector2(x, (e.x + e.y) * 0.5)) > 0.0)
 	t.press(Vector2(0.2, 0.62))
@@ -48,7 +54,7 @@ func _initialize() -> void:
 		var x := lerpf(0.15, 0.54, i / 199.0)
 		var e := Brows.edges(x)
 		hit += int(w.coat_at(Vector2(x, (e.x + e.y) * 0.5)) > 0.0)
-	check(hit == 0, "kaşın üstünden geçince bile kaşa bulaşmıyor")
+	check(hit == 0, "çevrilen kaşın üstünden geçince bile kaşa bulaşmıyor")
 	t.undo()
 
 	# --- ağda dururken
@@ -108,7 +114,7 @@ func _initialize() -> void:
 	check(b.plucked() < expected and b.plucked() > expected / 3 and "daha hızlı çekersen tüy kalmaz" in _hints, "yavaş çekince bazı tüyler kalıyor (%d / %d)" % [b.plucked(), expected])
 	var left_one := -1
 	for i in b.total():
-		if not b.is_gone(i) and b.roots[i].x > 0.17 and Brows.edges(b.roots[i].x).y > b.roots[i].y:
+		if b.stray[i] == 1 and not b.is_gone(i) and b.roots[i].x > 0.17 and Brows.edges(b.roots[i].x).y > b.roots[i].y:
 			left_one = i
 	t.select(Treatment.Tool.BRUSH)
 	t.press(Vector2(0.15, 0.58))
@@ -117,9 +123,12 @@ func _initialize() -> void:
 	t.release()
 	t.select(Treatment.Tool.PLUCK)
 	var c := b.curve(left_one)
-	t.press(c[4])
-	t.move(c[4] + (c[6] - c[0]).normalized() * 0.08)
-	t.release()
+	for grip in c:
+		if b.nearest(grip) == left_one:
+			t.press(grip)
+			t.move(grip + (c[6] - c[0]).normalized() * 0.08)
+			t.release()
+			break
 	check(b.is_gone(left_one), "kalan tüy cımbızla alınıyor")
 
 	# --- küçük artık kilitlemiyor
@@ -160,7 +169,27 @@ func _initialize() -> void:
 	t.move(Vector2(-0.11, 0.61))
 	t.release()
 	strip_off(Vector2(0.0, 0.595))
-	check(b.plucked() == b.total() and "kaşlar tertemiz" in _hints, "beş bantla bütün taşan tüyler alınabiliyor (%d / %d)" % [b.plucked(), b.total()])
+	var inside := 0
+	for i in b.total():
+		inside += int(b.stray[i] == 0 and b.is_gone(i))
+	check(b.strays_gone() >= b.strays_total() * 0.85, "beş bantla dağınık tüylerin çoğu alınıyor (%d / %d)" % [b.strays_gone(), b.strays_total()])
+	check(inside <= b.total() * 0.02, "çevrilen kaşın kendisi yerinde (%d tel gitti)" % inside)
+
+	# --- çizgi yoksa kaşın kendisi de alınabilir
+	t.clear_line()
+	_hints.clear()
+	var full := b.plucked()
+	t.select(Treatment.Tool.WAX)
+	t.dip()
+	t.press(Vector2(0.28, 0.645))
+	t.move(Vector2(0.40, 0.658))
+	t.release()
+	check("kaşı beyaz kalemle çevirirsen içi korunur" in _hints, "çizgi yokken uyarıyor")
+	strip_off(Vector2(0.34, 0.65))
+	check(b.plucked() > full + 30, "çevrilmeyen kaştan ağda tel alıyor (%d)" % (b.plucked() - full))
+	t.undo()
+	check(b.plucked() == full, "o da geri alınıyor")
+	w.clear()
 
 	# --- hız
 	var clock := Time.get_ticks_usec()
@@ -179,6 +208,19 @@ func _initialize() -> void:
 
 func under(x: float, side: float) -> Vector2:
 	return Vector2(x * side, Brows.edges(x).y - 0.032)
+
+
+func outline(side: float) -> void:
+	t.select(Treatment.Tool.PENCIL)
+	for k in 81:
+		var a := TAU * k / 80.0
+		var x := lerpf(0.122, 0.575, 0.5 - 0.5 * cos(a))
+		var e := Brows.edges(x)
+		var p := Vector2(x * side, (e.x + e.y) * 0.5 + ((e.x - e.y) * 0.5 + 0.002) * pow(absf(sin(a)), 0.45) * signf(sin(a)))
+		if k == 0:
+			t.press(p)
+		t.move(p)
+	t.release()
 
 
 func spread(side: float) -> void:

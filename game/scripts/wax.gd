@@ -1,7 +1,7 @@
 class_name Wax
 extends Node3D
 ## Ağda: çubukla sürülen tabaka, üstüne bastırılan bez bant ve bandın hızla çekilmesi.
-## Kaşın korunan biçimine ağda bulaşmaz.
+## Beyaz kalemle çevrilen yere ağda bulaşmaz.
 
 const COAT_Z := 5.5
 const STRIP_Z := 5.65
@@ -55,14 +55,7 @@ var _strip_material := ShaderMaterial.new()
 func _ready() -> void:
 	_coat.resize(GRID.x * GRID.y)
 	_allowed.resize(GRID.x * GRID.y)
-	for x in GRID.x:
-		var px := absf(REGION.position.x + (x + 0.5) * TEXEL)
-		var e := Brows.edges(px)
-		for y in GRID.y:
-			var py := REGION.end.y - (y + 0.5) * TEXEL
-			# Kaşın korunan biçimine uzaklık; ağda kenarda kademeli incelir
-			var out := maxf(maxf(py - e.x, e.y - py), maxf(Brows.SHAPE[0][0] - 0.006 - px, px - Brows.SHAPE[-1][0] - 0.010))
-			_allowed[y * GRID.x + x] = int(255.0 * smoothstep(0.0, 0.008, out))
+	_allowed.fill(255)
 	_texture = ImageTexture.create_from_image(_image())
 	var plane := QuadMesh.new()
 	plane.size = REGION.size
@@ -84,10 +77,10 @@ func _ready() -> void:
 	for material: ShaderMaterial in [_coat_material, _strip_material]:
 		material.set_shader_parameter("coat", _texture)
 		material.set_shader_parameter("region", Vector4(REGION.position.x, REGION.end.y, REGION.size.x, REGION.size.y))
-	# Saydam yüzeylerin sırası: kaş tüyleri, ağda, bant, bandın arkasındaki tüyler
-	_coat_material.render_priority = 1
-	_strip_material.render_priority = 2
-	_hairs.material.render_priority = 3
+	# Saydam yüzeylerin sırası: kaş telleri, kalem izi, ağda, bant, bandın arkasındaki tüyler
+	_coat_material.render_priority = 5
+	_strip_material.render_priority = 6
+	_hairs.material.render_priority = 7
 	_hairs.position.z = 0.02
 	_strip.add_child(_hairs)
 	_coat_mesh.visible = false
@@ -96,9 +89,14 @@ func _ready() -> void:
 
 # ------------------------------------------------------------ ağda tabakası
 
+## Beyaz kalemin çevirdiği yeri korur.
+func protect(area: PackedByteArray) -> void:
+	_allowed = area
+
+
 func allows(p: Vector2) -> bool:
 	var i := _index(p)
-	return i >= 0 and _allowed[i] > 0
+	return i >= 0 and _allowed[i] > 127
 
 
 func coat_at(p: Vector2) -> float:

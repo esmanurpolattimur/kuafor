@@ -13,6 +13,16 @@ func _initialize() -> void:
 	t = studio.get_node("Treatment")
 	studio.get_node("Character").hold_blink()
 	studio.get_node("Hud")._tabs[1].pressed.emit()
+	t.select(Treatment.Tool.PENCIL)
+	for k in 81:
+		var a := TAU * k / 80.0
+		var x := lerpf(0.122, 0.575, 0.5 - 0.5 * cos(a))
+		var e := Brows.edges(x)
+		var p := Vector2(x, (e.x + e.y) * 0.5 + ((e.x - e.y) * 0.5 + 0.005) * pow(absf(sin(a)), 0.45) * signf(sin(a)))
+		if k == 0:
+			t.press(p)
+		t.move(p)
+	t.release()
 	t.select(Treatment.Tool.WAX)
 	t.dip()
 	t.press(Vector2(0.17, 0.555))

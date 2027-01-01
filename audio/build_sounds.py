@@ -162,3 +162,9 @@ rn = int(0.24 * SR)
 rt = np.arange(rn) / SR
 tear = np.diff(rip.standard_normal(rn + 1)) * (0.35 + 0.65 * (rip.random(rn // 60 + 1).repeat(60)[:rn] > 0.45)) * np.minimum(rt / 0.02, 1) * np.exp(-np.maximum(rt - 0.15, 0) / 0.022)
 save("bant", mix(0.34, (0, 0.5, tear), (0.15, 1.0, chirp(230, 90, 0.14, 0.035))), peak=-12)
+
+# Beyaz kalem: ciltte ince, kuru sürtünme (döngü). Makas: iki ağzın kayması ve kapanış tıkırtısı
+rng = np.random.default_rng(91)
+save("kalem", band(N, 1800, 6200, -0.4) * sway(N, 18, 46, 0.45) + 0.30 * band(N, 400, 1100), rms=-34)
+slide = np.diff(rng.standard_normal(int(0.07 * SR) + 1)) * np.linspace(0.15, 1, int(0.07 * SR)) ** 2
+save("makas", mix(0.20, (0, 0.16, slide), (0.062, 1.0, bell(3150, 0.10, 0.016)), (0.062, 0.6, bell(4700, 0.08, 0.010)), (0.064, 0.7, chirp(900, 420, 0.04, 0.008))), peak=-17)

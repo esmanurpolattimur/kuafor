@@ -190,7 +190,7 @@ Böylece tümleşik grafikte gerçek zamanlı saç ve cilt hesaplamadan referans
 | Damla / rulo | Yüz gölgelendiricisinde altındaki cildi büyüten damlalar (en çok 32); rulo çevresinde yerel doku kaydırma |
 
 ### Blender modelleri
-Baş ve saç, tokalar, maske kabı, spatula, jöle spatulası, kil fırçası, yelpaze, cımbız, sünger, damlalık, rulo, tepsi, büyüteç çerçevesi, ayna, ağda çubuğu, bez bant, ağda kabı.
+Baş ve saç, tokalar, maske kabı, spatula, jöle spatulası, kil fırçası, yelpaze, cımbız, sünger, damlalık, rulo, tepsi, büyüteç çerçevesi, ayna, ağda çubuğu, bez bant, ağda kabı, beyaz kalem, kaş makası.
 
 ### Klasörler
 ```
@@ -230,13 +230,18 @@ Makyaj sekmelerinin içi videoda hiç görünmüyor. Sürüm 1'de çalışmayan 
 
 Videoda bu iki sekmenin yalnızca adı var; oynanışları bu projenin kendi tasarımıdır.
 
-**Kaş:** 34 taşan tüy, kaşın korunan çizgisinin dışında durur ve ancak sekme açılınca görünür. Fırça tüyleri kaldırır; taranmamış tüy çekilemez. Cımbızla tutulan tüy gerilir, çıkma yönünde daha kısa çekişte kopar, yerinde 9 saniyede sönen bir pembelik kalır. Çizginin içindeki kıllar çekilemez.
+**Kaş:** İki kaş toplam 1280 kaş teli ve çevrelerinde 104 dağınık tüyden oluşur; hepsi ayrı ayrı işlenir, kaşın içi de serbesttir. Yüz resminde kaş yoktur, teller oyunda çizilir.
+
+- **Fırça:** Teller sürülen yöne yatar; yukarı taranınca uzun olanlar belli olur.
+- **Beyaz kalem:** Hazır çizgi yoktur, biçimi oyuncu çizer. Uçlar birleşince içi ağdadan korunur. Çizgi tek düğmeyle silinir, bakım bitince kaybolur.
+- **Kaş makası:** Ağza gelen teller parlar ve oradan kesilir; basılı tutulunca kesmeyi sürdürür. Kesilen uç düşer, dipte en az %12 kalır.
+- **Cımbız:** Ucundaki tel parlar. Tutulan tel gerilir, çıkma yönünde daha kısa çekişte kopar, yerinde 9 saniyede sönen bir pembelik kalır.
 
 **Kirpik:** Göz pedi → boy seçimi (8, 10, 12, 14 mm) → tutkal (bir batırma 8 demet) → her gözde 15 yer → yelpazeyle kurutma → tarama → pedleri çıkarma → gözleri açma. Tutkal yaşken ya da ped takılıyken gözler açılmaz. Kirpikler göz kapağını izler: kapalıyken aşağı, açıkken yukarı kıvrılır.
 
 **Ağda:** Tüylerin çoğunu bir seferde alan ikinci yol; cımbızın yerine geçmez, ondan önce gelir.
 
-1. **Sür:** Çubuk ılık ağda kabına batırılır, çizginin dışına sürülür. Bir daldırma 26 cm yola yeter. Kaşın korunan biçimine ağda bulaşmaz.
+1. **Sür:** Çubuk ılık ağda kabına batırılır, alınacak tüylerin üstüne sürülür. Bir daldırma 26 cm yola yeter. Beyaz kalemle çevrilen yere ağda bulaşmaz; çizgi yoksa kaşın kendi telleri de çıkar.
 2. **Bastır:** 4 × 1,3 cm bez bant ağdanın üstüne konur, kaşın eğimine kendisi uyar. Gezdirerek bastırınca yapışır; yapıştıkça ağda bezden görünür.
 3. **Çek:** Bant çekildiği yöne göre karşı ucundan kalkar, geriye katlanır; arkasında ağda ve çıkan tüyler görünür. Yavaş çekişte (4,5 cm/sn altı) her üç tüyden biri kalabilir. Yarıda bırakılan bant kalktığı yerde durur, ucundan yeniden tutulur.
 

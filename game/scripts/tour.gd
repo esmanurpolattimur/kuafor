@@ -96,34 +96,72 @@ func _mirror() -> void:
 			await _shot("5_ayna")
 
 
-## Kaş: tara, bütün taşan tüyleri çek.
+## Kaş: tara, iki kaşı beyaz kalemle çevir, kısalt, ağda yap, kalan tüyleri çek.
 func _brows() -> void:
 	await _tab(1)
+	var b := _t.brows
 	await _pick(Treatment.Tool.BRUSH)
 	_start()
 	for side: float in [-1.0, 1.0]:
-		await _press(Vector2(0.02 * side, 0.58))
-		for i in 10:
-			var x := 0.02 + 0.055 * i
-			await _glide(Vector2(x * side, 0.56), Vector2((x + 0.03) * side, 0.69), 0.09)
-			await _glide(Vector2((x + 0.03) * side, 0.69), Vector2((x + 0.055) * side, 0.56), 0.06)
-		await _release(Vector2(0.57 * side, 0.56))
+		for i in 9:
+			var x := 0.13 + 0.05 * i
+			await _press(Vector2(x * side, 0.56))
+			await _glide(Vector2(x * side, 0.56), Vector2((x + 0.02) * side, 0.70), 0.10)
+			await _release(Vector2((x + 0.02) * side, 0.70))
 	_report("kaş tarama")
+	await _pick(Treatment.Tool.PENCIL)
+	_start()
+	for side: float in [-1.0, 1.0]:
+		await _press(_outline(0, side))
+		for k in range(1, 41):
+			await _glide(_outline(k - 1, side), _outline(k, side), 0.04)
+			if k == 30 and side > 0.0:
+				await _shot("7_kalem")
+		await _release(_outline(40, side))
+	_report("beyaz kalem")
+	_check(_t.line.closed > 600, "iki kaş da çevrildi")
+	await _pick(Treatment.Tool.SCISSORS)
+	_start()
+	for side: float in [-1.0, 1.0]:
+		for i in 6:
+			var x := 0.20 + 0.05 * i
+			var p := Vector2(x * side, Brows.edges(x).x + 0.014)
+			await _move(p)
+			await _wait(0.25)
+			if i == 3 and side > 0.0:
+				await _shot("7_makas")
+			await _press(p)
+			await _wait(0.1)
+			await _release(p)
+	_report("kaş makası")
+	_check(b.trimmed() >= 20, "makas %d teli kısalttı" % b.trimmed())
 	await _wax()
 	await _pick(Treatment.Tool.PLUCK)
 	_start()
-	for i in _t.brows.total():
-		if _t.brows._gone[i] == 1:
+	var left := 0
+	for i in b.total():
+		if b.stray[i] == 0 or b.is_gone(i) or i % 3:
 			continue
-		var c := _t.brows.curve(i)
-		var way := (c[6] - c[0]).normalized()
-		await _press(c[4])
-		await _glide(c[4], c[4] + way * 0.09, 0.08)
-		if i == 2:
-			await _shot("7_kas")
-		await _release(c[4] + way * 0.09)
+		var c := b.curve(i)
+		for at: Vector2 in [c[5], c[3], c[1], c[6]]:
+			if b.nearest(at) == i:
+				await _press(at)
+				var way := (c[6] - c[0]).normalized()
+				await _glide(at, at + way * 0.09, 0.08)
+				if left == 8:
+					await _shot("7_kas")
+				await _release(at + way * 0.09)
+				left += int(b.is_gone(i))
+				break
 	_report("kaş alma")
-	_check(_t.brows.plucked() == _t.brows.total(), "bütün taşan tüyler alındı (%d / %d)" % [_t.brows.plucked(), _t.brows.total()])
+	_check(left >= 15, "cımbız %d tüyü tek tek aldı" % left)
+
+
+func _outline(k: int, side: float) -> Vector2:
+	var a := TAU * k / 40.0
+	var x := lerpf(0.122, 0.575, 0.5 - 0.5 * cos(a))
+	var e := Brows.edges(x)
+	return Vector2(x * side, (e.x + e.y) * 0.5 + ((e.x - e.y) * 0.5 + 0.005) * pow(absf(sin(a)), 0.45) * signf(sin(a)))
 
 
 ## Ağda: sağ kaşın altına sür, bandı bastır, hızla çek.

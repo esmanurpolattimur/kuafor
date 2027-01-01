@@ -114,8 +114,10 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	_step("maske soyuldu", done.peel, tr("%d kez") % done.peel)
 	_step("kil maskesi sürülüp silindi", done.clay, tr("%d kez") % done.clay)
 	_step("serum ciltte yedirildi", done.serum, "")
-	var hairs := care.brows.plucked()
-	_step("taşan kaş tüyleri alındı", hairs, "%d / %d" % [hairs, care.brows.total()])
+	var hairs := care.brows.strays_gone()
+	_step("taşan kaş tüyleri alındı", hairs, "%d / %d" % [hairs, care.brows.strays_total()])
+	var cut := care.brows.trimmed()
+	_step("kaş telleri kısaltıldı", cut, tr("%d tel") % cut)
 	var lashes := care.lashes.count()
 	_step("ipek kirpik takıldı", lashes, tr("%d demet") % lashes)
 	_time.text = tr("süre  %d dk %02d sn") % [int(seconds) / 60, int(seconds) % 60]

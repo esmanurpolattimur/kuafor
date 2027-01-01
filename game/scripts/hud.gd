@@ -26,10 +26,12 @@ const TOOLS := [
 	[Treatment.Tool.PEEL, "soy", "cimbiz", "cımbız", "Kuruyan maskeyi kenarından tut ve karşı yöne doğru yavaşça çek."],
 	[Treatment.Tool.SPONGE, "sünger", "sunger", "nemli sünger", "Kili birkaç geçişte siler. Islak maskeyi ve fazla serumu da alır; kuruyan kömür ve jöle soyulur."],
 	[Treatment.Tool.SERUM, "serum", "damlalik", "serum damlalığı", "Cilde dokunup saydam bir damla bırak. Basılı tutarsan damla büyür, değen damlalar birleşir."],
-	[Treatment.Tool.BRUSH, "fırça", "tarak", "kaş fırçası", "Kaşları yukarı doğru tara; çizgiden taşan tüyler ayağa kalkar."],
-	[Treatment.Tool.WAX, "ağda", "agda", "ağda çubuğu", "Çubuğu ılık ağdaya batır, çizginin dışındaki tüylerin üstüne sür. Kaşın kendisine bulaşmaz."],
+	[Treatment.Tool.BRUSH, "fırça", "tarak", "kaş fırçası", "Teller fırçayı sürdüğün yöne yatar. Yukarı tararsan uzun olanlar belli olur."],
+	[Treatment.Tool.PENCIL, "kalem", "kalem", "beyaz kalem", "Kaşın biçimini sen çiz. Uçlarını birleştirirsen çizginin içine ağda bulaşmaz."],
+	[Treatment.Tool.SCISSORS, "makas", "makas", "kaş makası", "Parlayan teller kesilir. Telleri yukarı tara, sonra istediğin boydan kısalt."],
+	[Treatment.Tool.PLUCK, "cımbız", "cimbiz", "kaş cımbızı", "Cımbızın ucundaki tel parlar. İstediğin teli tut ve çıktığı yöne doğru çek."],
+	[Treatment.Tool.WAX, "ağda", "agda", "ağda çubuğu", "Çubuğu ılık ağdaya batır, almak istediğin tüylerin üstüne sür. Beyaz kalemle çevirdiğin yere bulaşmaz."],
 	[Treatment.Tool.STRIP, "bant", "bant", "ağda bandı", "Bandı ağdanın üstüne koy ve gezdirerek bastır. Yapışınca tek hamlede hızla çek."],
-	[Treatment.Tool.PLUCK, "cımbız", "cimbiz", "kaş cımbızı", "Beyaz çizginin dışındaki tüyü tut ve çıktığı yöne doğru çek. Kaşın kendi şekli korunur."],
 	[Treatment.Tool.ROLLER, "rulo", "rulo", "yüz rulosu", "Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır."],
 ]
 
@@ -37,12 +39,12 @@ const SECTIONS := ["cilt", "kaş", "kirpik"]
 const ON_SHELF := [
 	[Treatment.Tool.CHARCOAL, Treatment.Tool.JELLY, Treatment.Tool.CLAY, Treatment.Tool.FAN, Treatment.Tool.PEEL,
 		Treatment.Tool.SPONGE, Treatment.Tool.SERUM, Treatment.Tool.ROLLER],
-	[Treatment.Tool.BRUSH, Treatment.Tool.WAX, Treatment.Tool.STRIP, Treatment.Tool.PLUCK],
+	[Treatment.Tool.BRUSH, Treatment.Tool.PENCIL, Treatment.Tool.SCISSORS, Treatment.Tool.PLUCK, Treatment.Tool.WAX, Treatment.Tool.STRIP],
 	[Treatment.Tool.PAD, Treatment.Tool.LASH, Treatment.Tool.FAN, Treatment.Tool.BRUSH],
 ]
 const WELCOME := [
 	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.",
-	"Tüyleri fırçayla kaldır. Çoğunu ağdayla bir seferde, kalanları cımbızla tek tek al.",
+	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla ya da ağdayla al.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.",
 ]
 ## Kirpik sekmesinde farklı iş gören ortak aletlerin açıklaması
@@ -72,6 +74,8 @@ var _color_box: VBoxContainer
 var _color_name: Label
 var _size_box: VBoxContainer
 var _length_box: VBoxContainer
+var _line_box: VBoxContainer
+var _erase: Button
 var _lengths: Array[Button] = []
 var _tabs: Array[Button] = []
 var _swatches: Array[Button] = []
@@ -153,6 +157,7 @@ func _on_tool(tool: Treatment.Tool) -> void:
 	_pot.visible = treatment.paints() or lash or waxing
 	_pot.texture_normal = load("res://assets/icons/%s.png" % ("tutkal" if lash else "agda_kabi" if waxing else "kap"))
 	_length_box.visible = lash
+	_line_box.visible = tool == Treatment.Tool.PENCIL
 	_size_box.visible = treatment.paints()
 	_color_box.visible = tool == Treatment.Tool.JELLY
 	_gel.visible = tool in [Treatment.Tool.JELLY, Treatment.Tool.CLAY]
@@ -165,6 +170,7 @@ func _on_options() -> void:
 		_swatches[i].set_pressed_no_signal(i == treatment.jelly_color)
 	for i in _sizes.size():
 		_sizes[i].set_pressed_no_signal(i == treatment.brush_size)
+	_erase.disabled = treatment.line.is_empty()
 	for i in _lengths.size():
 		_lengths[i].set_pressed_no_signal(i == treatment.lash_size)
 	_color_name.text = Jelly.COLORS[treatment.jelly_color][0]
@@ -306,6 +312,19 @@ func _build_options(parent: Control) -> void:
 			_on_options())
 		lengths.add_child(b)
 		_lengths.append(b)
+
+
+	_line_box = VBoxContainer.new()
+	parent.add_child(_line_box)
+	_line_box.add_child(_gap(8))
+	_erase = _choice(Vector2(150, 44), PANEL, 16)
+	_erase.toggle_mode = false
+	_erase.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_erase.text = "çizgiyi sil"
+	_erase.add_theme_stylebox_override("disabled", _box(SLOT, 16, SLOT, 2, 0, 0))
+	_erase.add_theme_color_override("font_disabled_color", INK_SOFT)
+	_erase.pressed.connect(treatment.clear_line)
+	_line_box.add_child(_erase)
 
 
 ## Bölüm sekmesi: seçili olanın altı çizilidir.

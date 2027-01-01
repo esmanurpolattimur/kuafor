@@ -49,15 +49,24 @@ const ENGLISH := {
 		"Touch the skin to leave a clear drop. Hold to make it grow; drops that touch will merge.",
 	"fırça": "brush",
 	"kaş fırçası": "brow brush",
-	"Kaşları yukarı doğru tara; çizgiden taşan tüyler ayağa kalkar.":
-		"Brush the brows upwards. The hairs outside the line will stand up.",
+	"Teller fırçayı sürdüğün yöne yatar. Yukarı tararsan uzun olanlar belli olur.":
+		"Hairs lie the way you brush them. Brush upwards and the long ones will show.",
+	"kalem": "pencil",
+	"beyaz kalem": "white pencil",
+	"Kaşın biçimini sen çiz. Uçlarını birleştirirsen çizginin içine ağda bulaşmaz.":
+		"Draw the brow shape yourself. Join the ends and wax will not touch the inside.",
+	"çizgiyi sil": "erase the line",
+	"makas": "scissors",
+	"kaş makası": "brow scissors",
+	"Parlayan teller kesilir. Telleri yukarı tara, sonra istediğin boydan kısalt.":
+		"The glowing hairs get cut. Brush the hairs up, then trim them to the length you like.",
 	"kaş cımbızı": "brow tweezers",
-	"Beyaz çizginin dışındaki tüyü tut ve çıktığı yöne doğru çek. Kaşın kendi şekli korunur.":
-		"Grip a hair outside the white line and pull the way it grows. The brow shape itself stays protected.",
+	"Cımbızın ucundaki tel parlar. İstediğin teli tut ve çıktığı yöne doğru çek.":
+		"The hair at the tip glows. Grip any hair you like and pull the way it grows.",
 	"ağda": "wax",
 	"ağda çubuğu": "wax stick",
-	"Çubuğu ılık ağdaya batır, çizginin dışındaki tüylerin üstüne sür. Kaşın kendisine bulaşmaz.":
-		"Dip the stick in warm wax and spread it over the hairs outside the line. It will not touch the brow itself.",
+	"Çubuğu ılık ağdaya batır, almak istediğin tüylerin üstüne sür. Beyaz kalemle çevirdiğin yere bulaşmaz.":
+		"Dip the stick in warm wax and spread it over the hairs you want gone. It will not touch what you outlined in white.",
 	"bant": "strip",
 	"ağda bandı": "wax strip",
 	"Bandı ağdanın üstüne koy ve gezdirerek bastır. Yapışınca tek hamlede hızla çek.":
@@ -72,8 +81,8 @@ const ENGLISH := {
 	"bir alet seç": "choose a tool",
 	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.":
 		"Spread the mask, dry it and peel it. Then add serum drops and roll them in.",
-	"Tüyleri fırçayla kaldır. Çoğunu ağdayla bir seferde, kalanları cımbızla tek tek al.":
-		"Lift the hairs with the brush. Wax most of them off at once, then tweeze the rest one by one.",
+	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla ya da ağdayla al.":
+		"Draw the shape with the white pencil. Trim long hairs with the scissors, then tweeze or wax what is outside.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.":
 		"Place the pads, apply the silk lashes, dry them with the fan and brush. Then open the eyes.",
 	# Seçenekler ve düğmeler
@@ -110,7 +119,10 @@ const ENGLISH := {
 	"kuruyan maskeyi cımbızla soy": "peel the dry mask with the tweezers",
 	"silinecek bir şey yok": "there is nothing to wipe",
 	"taranacak ipek kirpik yok": "there are no silk lashes to brush",
-	"kaşlar tertemiz": "the brows are perfectly clean",
+	"kaşların çevresi tertemiz": "the skin around the brows is perfectly clean",
+	"kaşı beyaz kalemle çevirirsen içi korunur": "outline the brow in white to protect it",
+	"çizgiyi kaşın çevresine çek": "draw the line around the brow",
+	"çizgi kapandı, içi ağdadan korunur": "line closed, wax will stay off the inside",
 	"pedi kirpiklerin altına yerleştir": "place the pad under the lashes",
 	"demeti kirpik dibine yaklaştır": "bring the cluster closer to the lash line",
 	"önce göz pedini yerleştir": "place the eye pad first",
@@ -123,9 +135,7 @@ const ENGLISH := {
 	"henüz kurumadı": "it is not dry yet",
 	"serumu cilde damlat": "drop the serum on the skin",
 	"ciltte yeterince serum var": "there is enough serum on the skin",
-	"kaşın kendi şekli bozulmasın": "that hair belongs to the brow shape",
-	"çizginin dışındaki bir tüyü tut": "grip a hair outside the line",
-	"önce kaşı fırçayla tara": "brush the brow first",
+	"bir kaş telini ucundan tut": "grip a brow hair near its tip",
 	"çubuğu ağdaya batır": "dip the stick in the wax",
 	"önce ağdayı sür": "spread the wax first",
 	"önce ağdayı bantla al": "lift the wax with a strip first",
@@ -177,6 +187,8 @@ const ENGLISH := {
 	"kil maskesi sürülüp silindi": "clay mask applied and wiped",
 	"serum ciltte yedirildi": "serum worked into the skin",
 	"taşan kaş tüyleri alındı": "stray brow hairs removed",
+	"kaş telleri kısaltıldı": "brow hairs trimmed",
+	"%d tel": "%d hairs",
 	"ipek kirpik takıldı": "silk lashes applied",
 	"%d kez": "%d times",
 	"%d demet": "%d clusters",

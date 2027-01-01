@@ -25,7 +25,7 @@ uniform vec4 roller = vec4(0.0);                     // xy: yer, z: taşın aç�
 uniform sampler2D moist_map : filter_linear, repeat_disable, hint_default_black;
 
 uniform vec2 pads = vec2(0.0);                        // göz pedleri: sol ve sağ, 0..1
-uniform vec4 spots[12];                              // alınan tüylerin yerindeki pembelik: xy yer, z tazelik
+uniform vec4 spots[24];                              // alınan tüylerin yerindeki pembelik: xy yer, z tazelik
 uniform int spot_count = 0;
 uniform vec4 flushes[4];                             // ağda bandının yeri: xy orta, z açı, w tazelik
 uniform int flush_count = 0;

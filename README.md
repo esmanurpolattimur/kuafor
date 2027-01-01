@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: taşan tüyler ağda ve bantla topluca, cımbızla tek tek alınıyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
+**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde iki sekme daha var. Kaş: 1384 telin her biri ayrı ayrı taranıyor, makasla kısaltılıyor, cımbızla alınıyor; biçimi beyaz kalemle oyuncu çiziyor, çizginin dışı ağda ve bantla topluca temizleniyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Makyaj sekmeleri henüz yok.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -16,13 +16,17 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 |---|---|---|
 | ![Islak kil](docs/gorseller/15_kil.png) | ![Kuruyup çatlayan kil](docs/gorseller/16_kil_kuru.png) | ![Süngerle silme](docs/gorseller/17_sunger.png) |
 
-| Kaş alma | İpek kirpik takma | Gözler açık |
+| Doğal kaş | İpek kirpik takma | Gözler açık |
 |---|---|---|
-| ![Kaş alma](docs/gorseller/21_kas.png) | ![İpek kirpik takma](docs/gorseller/22_kirpik.png) | ![Takılmış ipek kirpikler](docs/gorseller/23_kirpik_acik.png) |
+| ![Doğal kaş](docs/gorseller/21_kas.png) | ![İpek kirpik takma](docs/gorseller/22_kirpik.png) | ![Takılmış ipek kirpikler](docs/gorseller/23_kirpik_acik.png) |
 
 | Ana menü | Ayarlar | Sonuç |
 |---|---|---|
 | ![Ana menü](docs/gorseller/18_menu.png) | ![Ayarlar](docs/gorseller/19_ayarlar.png) | ![Sonuç ekranı](docs/gorseller/20_sonuc.png) |
+
+| Beyaz kalem | Kaş makası | Cımbız |
+|---|---|---|
+| ![Beyaz kalemle biçim çizme](docs/gorseller/29_kalem.png) | ![Kaş makası](docs/gorseller/30_makas.png) | ![Cımbız](docs/gorseller/31_cimbiz.png) |
 
 | Ağda sürme | Bandı çekme | Bandın arkası |
 |---|---|---|
@@ -92,6 +96,13 @@ Karakter için Blender 5.3 ve CC0 lisanslı [Human Base Meshes](https://www.blen
 
 ```
 blender -b --factory-startup -P blender/build_head.py -- --bundle human_base_meshes_bundle.blend --out portre.png
+```
+
+Oyundaki yüz kareleri kaşsızdır; kaşın bölgesi şöyle hazırlanır:
+
+```
+blender -b blender/karakter.blend --factory-startup -P blender/kassiz_alin.py -- alin.png
+python blender/kassiz_birlestir.py alin.png game/assets/textures/yuz_acik.png game/assets/textures/goz_kapali.png
 ```
 
 ## Belgeler
