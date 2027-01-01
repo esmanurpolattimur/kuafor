@@ -14,6 +14,8 @@ const SLOT_STEP := 100.0          ## Yuva eni ve aralığı; panelde dört yuva 
 
 const SLOT_HEIGHT := 292.0
 const PAGE := 4
+const WHOLE: PackedStringArray = ["yelpaze", "sunger", "ped", "makas", "bant"]      ## Simgesi ortada, bütün görünenler
+const SHORT_SLOT := 176.0         ## Dik ekranda yuva yüksekliği
 const CLAY := Color("a9b096")
 
 const TOOLS := [
@@ -86,6 +88,15 @@ var _redo_button: IconButton
 var _eye_button: IconButton
 var _menu_button: IconButton
 var _finish_button: Button
+var _panel: PanelContainer
+var _top: HBoxContainer
+var _head: HBoxContainer
+var _card_box: BoxContainer
+var _column: VBoxContainer
+var _card: PanelContainer
+var _bar: HBoxContainer
+var _spot: Control                ## Aynanın paneldeki yeri
+var _corner: Control              ## Aynanın dik ekrandaki yeri
 
 
 func _ready() -> void:
@@ -107,6 +118,8 @@ func _ready() -> void:
 	treatment.history_changed.connect(_on_history)
 	treatment.load_changed.connect(_on_load)
 	character.eyes_changed.connect(func(closed: bool) -> void: _eye_button.icon_name = "eye" if closed else "eye_closed")
+	get_window().size_changed.connect(_arrange)
+	_arrange()
 	inspection.opened.connect(_fade.bind(0.0))
 	inspection.closed.connect(_fade.bind(1.0))
 	_on_section(treatment.section)
@@ -121,6 +134,49 @@ func show_hint(text: String, seconds := 1.6) -> void:
 	_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.12)
 	_hint_tween.tween_interval(seconds)
 	_hint_tween.tween_property(_hint, "modulate:a", 0.0, 0.4)
+
+
+## Yatay ekranda panel sağda, dik ekranda altta durur.
+func _arrange() -> void:
+	Layout.fit(get_window())
+	var up := Layout.portrait
+	_panel.add_theme_stylebox_override("panel", _box(PANEL, 0 if up else 34, Color.WHITE, 0 if up else 2, 18, 20 if up else 30))
+	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE if up else Control.PRESET_RIGHT_WIDE)
+	_panel.offset_left = 0.0 if up else -PANEL_WIDTH - 36
+	_panel.offset_right = 0.0 if up else -36.0
+	_panel.offset_top = -Layout.SHEET if up else 32.0
+	_panel.offset_bottom = 0.0 if up else -32.0
+	_column.add_theme_constant_override("separation", 12 if up else 18)
+	_card.add_theme_stylebox_override("panel", _box(SLOT.lightened(0.25), 22, SLOT.darkened(0.06), 2, 0, 14 if up else 20))
+	_top.visible = not up
+	_menu_button.reparent(_head if up else _top, false)
+	_card_box.vertical = not up
+	_card_box.add_theme_constant_override("separation", 28 if up else 10)
+	for id: int in _slots:
+		_slots[id].custom_minimum_size.y = SHORT_SLOT if up else SLOT_HEIGHT
+		# Kısa yuvada aletin sapı değil ucu görünür
+		var icon: TextureRect = _slots[id].get_node("Icon")
+		icon.texture = icon.get_meta("tip" if up else "whole")
+		icon.offset_top = 10.0 if up else 18.0
+		icon.offset_bottom = -54.0 if up else -62.0
+	_shelf.custom_minimum_size.y = SHORT_SLOT if up else SLOT_HEIGHT
+	_spot.visible = not up
+	mirror.spot = _corner if up else _spot
+	mirror.hangs = up
+	mirror.small = _corner.size.x if up else Mirror.SMALL
+	var aside := 0.0 if up else -156.0
+	for node: Control in [_bar, _hint]:
+		node.offset_left = aside
+		node.offset_right = aside
+	_bar.offset_bottom = -Layout.SHEET - 18 if up else -36.0
+	_hint.offset_top = 170.0 if up else 48.0
+	var bowl := 150.0 if up else 200.0
+	_pot.offset_left = 20.0 if up else 56.0
+	_pot.offset_right = _pot.offset_left + bowl
+	_pot.offset_bottom = -Layout.SHEET - 100 if up else -56.0
+	_pot.offset_top = _pot.offset_bottom - bowl
+	_pot.pivot_offset = Vector2.ONE * bowl * 0.5
+	_update_arrows.call_deferred()
 
 
 ## Tepsi ekranı açıkken arayüz geri çekilir.
@@ -188,18 +244,14 @@ func _on_load(amount: float) -> void:
 
 func _build_panel(root: Control) -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _box(PANEL, 34, Color.WHITE, 2, 18, 30))
-	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	panel.offset_left = -PANEL_WIDTH - 36
-	panel.offset_right = -36
-	panel.offset_top = 32
-	panel.offset_bottom = -32
+	_panel = panel
 	root.add_child(panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
+	_column = column
 	panel.add_child(column)
 	var top := HBoxContainer.new()
 	column.add_child(top)
+	_top = top
 	var logo := _label("atelier", 34, INK)
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(logo)
@@ -207,6 +259,7 @@ func _build_panel(root: Control) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	column.add_child(head)
+	_head = head
 	for i in SECTIONS.size():
 		var tab := _tab(SECTIONS[i])
 		tab.pressed.connect(func() -> void:
@@ -237,23 +290,34 @@ func _build_panel(root: Control) -> void:
 		row.add_child(_slot(entry))
 
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _box(SLOT.lightened(0.25), 22, SLOT.darkened(0.06), 2, 0, 20))
+	_card = card
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(card)
+	_card_box = BoxContainer.new()
+	card.add_child(_card_box)
 	var text := VBoxContainer.new()
 	text.add_theme_constant_override("separation", 10)
-	card.add_child(text)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_card_box.add_child(text)
 	_title = _label("", 24, INK)
 	text.add_child(_title)
 	_body = _label("", 19, INK_SOFT.darkened(0.2))
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(_body)
-	_build_options(text)
+	var options := VBoxContainer.new()
+	options.add_theme_constant_override("separation", 10)
+	_card_box.add_child(options)
+	_build_options(options)
 
-	var spot := _gap(Mirror.SMALL)
-	column.add_child(spot)
+	_spot = _gap(Mirror.SMALL)
+	column.add_child(_spot)
+	_corner = Control.new()
+	_corner.position = Vector2(20, 20)
+	_corner.size = Vector2(130, 130)
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_corner)
 	mirror = Mirror.new()
-	mirror.spot = spot
+	mirror.spot = _spot
 	mirror.tooltip_text = "aynayı büyüt / küçült"
 	root.add_child(mirror)
 
@@ -376,7 +440,7 @@ func _update_arrows() -> void:
 	var bar := _shelf.get_h_scroll_bar()
 	_previous.disabled = bar.value <= 1.0
 	# Gizli çubuğun boyu sekme değişince geç güncellenir; aletleri saymak kesin sonuç verir
-	var few: bool = ON_SHELF[treatment.section].size() <= PAGE
+	var few: bool = ON_SHELF[treatment.section].size() * SLOT_STEP - 10.0 <= _shelf.size.x + 2.0
 	_next.disabled = few or bar.value >= bar.max_value - bar.page - 1.0
 
 
@@ -385,6 +449,7 @@ func _slot(entry: Array) -> Button:
 	b.toggle_mode = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(SLOT_STEP - 10.0, SLOT_HEIGHT)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS        # Rafı parmakla kaydırmak için
 	b.tooltip_text = entry[3]
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		var on: bool = state.contains("pressed")
@@ -393,7 +458,15 @@ func _slot(entry: Array) -> Button:
 		box.expand_margin_bottom = -44
 		b.add_theme_stylebox_override(state, box)
 	var icon := TextureRect.new()
-	icon.texture = load("res://assets/icons/%s.png" % entry[2])
+	icon.name = "Icon"
+	icon.clip_contents = true
+	var whole: Texture2D = load("res://assets/icons/%s.png" % entry[2])
+	var tip := AtlasTexture.new()
+	tip.atlas = whole
+	tip.region = Rect2(0, 100, 200, 273) if entry[2] in WHOLE else Rect2(20, 10, 160, 218)
+	icon.set_meta("whole", whole)
+	icon.set_meta("tip", whole if entry[2] == "yelpaze" else tip)
+	icon.texture = whole
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	# İnce aletler yuvayı boydan doldurur; yelpaze enine sığmalı
 	var wide: bool = entry[0] == Treatment.Tool.FAN
@@ -420,6 +493,7 @@ func _slot(entry: Array) -> Button:
 func _build_toolbar(root: Control) -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 14)
+	_bar = bar
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN

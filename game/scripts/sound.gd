@@ -139,5 +139,5 @@ func _looped(name_: String) -> AudioStreamWAV:
 
 ## Bütün düğmeler aynı tık sesini verir; maske kabının kendi sesi var.
 func _on_node_added(node: Node) -> void:
-	if node is Button:
+	if node is Button and not node.pressed.is_connected(play.bind("tik")):      # Yeri değişen düğme yeniden eklenir
 		node.pressed.connect(play.bind("tik"))

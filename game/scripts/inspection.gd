@@ -128,7 +128,7 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _to_tray(screen: Vector2) -> Vector2:
-	return screen - _tray.global_position
+	return (screen - _tray.global_position) / _tray.get_global_transform().get_scale().x
 
 
 func _place_lens() -> void:
@@ -183,7 +183,13 @@ func _build() -> void:
 	var middle := Control.new()
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(middle)
-	var center := func() -> void: middle.position = _root.size * 0.5
+	var center := func() -> void:
+		middle.position = _root.size * 0.5
+		var k := minf(1.0, _root.size.x / (TRAY.x + 24.0))
+		middle.scale = Vector2(k, k)
+		for line: Label in [_count, _exit]:          # Küçülen tepside yazı okunur kalsın
+			if line:
+				line.scale = Vector2.ONE * minf(1.5, 1.0 / k)
 	_root.resized.connect(center)
 	center.call()
 
@@ -214,6 +220,7 @@ func _build() -> void:
 	_exit = _line(21, Color(0.97, 0.95, 0.93, 0.72), 434)
 	_exit.text = "kapatmak için merceğin dışına dokun"
 	middle.add_child(_exit)
+	center.call()
 
 
 func _rect(shader: String, size: Vector2, tray_texture: Texture2D) -> ColorRect:
@@ -235,5 +242,6 @@ func _line(size: int, color: Color, y: float) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size = Vector2(1000, 50)
 	label.position = Vector2(-500, y)
+	label.pivot_offset = Vector2(500, 0)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

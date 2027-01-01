@@ -32,11 +32,17 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 |---|---|---|
 | ![Ağda sürme](docs/gorseller/26_agda.png) | ![Bandı çekme](docs/gorseller/27_bant.png) | ![Bandın arkasındaki tüyler](docs/gorseller/28_bant_arkasi.png) |
 
+| Telefon | Tablet, dik | Tablet, yatay |
+|---|---|---|
+| ![Telefonda](docs/gorseller/32_telefon.png) | ![Dik tablette](docs/gorseller/33_tablet_dik.png) | ![Yatay tablette](docs/gorseller/34_tablet_yatay.png) |
+
 | İngilizce arayüz | Ayna, büyütülmüş |
 |---|---|
 | ![İngilizce arayüz](docs/gorseller/24_ingilizce.png) | ![Büyütülmüş ayna](docs/gorseller/25_ayna.png) |
 
 ## Oyna
+
+**[Tarayıcıda oyna](https://esmanurpolattimur.github.io/kuafor/)**: telefon, tablet ve bilgisayar için; indirme ya da kurulum yok.
 
 **[Atelier.exe'yi indir](https://github.com/esmanurpolattimur/kuafor/releases/latest/download/Atelier.exe)** (Windows, yaklaşık 114 MB). Kurulum gerekmez. Dosya imzalı olmadığı için Windows ilk açılışta uyarı gösterebilir: "Ek bilgi" → "Yine de çalıştır".
 
@@ -60,6 +66,27 @@ Bütün sürümler: [Releases](https://github.com/esmanurpolattimur/kuafor/relea
 | Tekerlek / iki parmak | Yakınlaş |
 | Orta veya sağ tuşla sürükle | Kaydır |
 
+Dokunmatik ekranda:
+
+| Girdi | İşlev |
+|---|---|
+| Tek parmak | Seçili aleti kullan; ince aletlerin ucu parmağın biraz üstünde durur (ayarlardan değişir) |
+| Cımbızla bir telin üstünde bekle, sonra çek | Teli al |
+| Makasla kısa dokunuş / bekletme | Bir kez kes / kesmeye devam et |
+| İki parmak | Yakınlaş ve kaydır |
+| Alet seçili değilken tek parmak | Kaydır |
+
+## Web sürümü
+
+Oyun tarayıcıda da çalışır; telefon ve dik tablette panel alta iner. Godot'nun web dışa aktarma şablonu (`web_nothreads_release.zip`) kurulu olmalı:
+
+```
+godot --headless --path game --export-release Web ../build/web/index.html
+python -m http.server 8765 --directory build/web
+```
+
+Ardından `http://localhost:8765` adresini aç. Sayfanın kalıbı `game/web/sayfa.html` dosyasıdır. Tarayıcının çizicisi renkleri çevirmediği için gölgelendiriciler `game/shaders/color.gdshaderinc` içindeki işlevleri kullanır.
+
 ## Testler
 
 ```
@@ -78,6 +105,7 @@ godot --headless --path game --script res://tests/test_brow_lash.gd
 godot --headless --path game --script res://tests/test_wax.gd
 godot --headless --path game --script res://tests/test_language.gd
 godot --headless --path game --script res://tests/test_mirror.gd
+godot --headless --path game --script res://tests/test_touch.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):

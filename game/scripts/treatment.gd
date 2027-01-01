@@ -46,6 +46,11 @@ const MIN_ROUGHNESS := 0.42       ## Daha parlak yüzeylerde Mobile çizici alet
 const STONE_RADIUS := 0.085
 const SERUM_REACH := 16.0         ## Emilen 1 birim yarıçap kaç birim yolu nemlendirir
 
+const SETTLE := 0.20              ## Parmak bu kadar durunca cımbız ve makas işe başlar (sn)
+const SECOND_FINGER := 0.45       ## İkinci parmak bu süre içinde gelirse başlayan iş geri alınır (sn)
+## Parmakla kullanırken ucu parmağın biraz üstünde duran aletler
+const FINE: PackedInt32Array = [Tool.CHARCOAL, Tool.JELLY, Tool.CLAY, Tool.BRUSH, Tool.PLUCK, Tool.LASH, Tool.WAX, Tool.PENCIL, Tool.SCISSORS, Tool.SERUM]
+
 @export var camera: CameraRig
 @export var character: Character
 @export var peel_quad: MeshInstance3D
@@ -88,6 +93,13 @@ var busy := false                 ## Kopan parça düşerken girdi kapalı
 var _pointer := Vector2.ZERO
 var _last := Vector2.ZERO
 var _pressed := false
+var touch_offset := Vector2.ZERO  ## Parmak ile aletin ucu arasındaki uzaklık (arayüz birimi)
+var _fingers: Dictionary[int, bool] = {}
+var _aiming := false              ## Parmak nişan alıyor, alet henüz işlemiyor
+var _still := 0.0                 ## Parmağın kıpırdamadan durduğu süre
+var _still_at := Vector2.ZERO
+var _held_for := 0.0              ## Bu basışın süresi
+var _recorded := false            ## Bu basış geri alma geçmişine yazıldı
 var _speed := 0.0
 var _fan_time := 0.0
 var _grab := Vector2.INF
@@ -158,22 +170,41 @@ func _process(delta: float) -> void:
 
 ## Sürükleme başladıysa fare panelin üstüne geçse de izlenir ve bırakma kaçırılmaz.
 func _input(event: InputEvent) -> void:
-	if not _pressed:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_fingers[event.index] = true
+			if _fingers.size() > 1:
+				_stop_touch()
+		else:
+			_fingers.erase(event.index)
+	if not _pressed and not _aiming:
 		return
 	if event is InputEventMouseMotion:
-		move(camera.screen_to_plane(event.position))
+		move(_under(event))
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if _aiming:
+			_tap()
 		release()
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		move(camera.screen_to_plane(event.position))
+		if _fingers.size() < 2:
+			move(_under(event))
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			press(camera.screen_to_plane(event.position))
+			if _fingers.size() > 1:
+				return
+			var at := _under(event)
+			if event.device == InputEvent.DEVICE_ID_EMULATION and tool in [Tool.PLUCK, Tool.SCISSORS] and not busy:
+				_aiming = true
+				_still = 0.0
+				_still_at = at
+				move(at)
+			else:
+				press(at)
 		else:
 			release()
 	elif event.is_action_pressed("undo"):
@@ -182,13 +213,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		redo()
 
 
+# ------------------------------------------------------------ parmakla kullanım
+
+## Olayın yüzdeki yeri. Parmak, ince işte aletin sapındadır; ucu görünür kalır.
+func _under(event: InputEventMouse) -> Vector2:
+	var at := event.position
+	if event.device == InputEvent.DEVICE_ID_EMULATION and tool in FINE:
+		at += touch_offset
+	return camera.screen_to_plane(at)
+
+
+## İkinci parmak görüntüyü yakınlaştırmak içindir; yeni başlamış darbe silinir.
+func _stop_touch() -> void:
+	_aiming = false
+	if not _pressed:
+		return
+	var slip := _held_for < SECOND_FINGER and not detached
+	release()
+	if slip and _recorded and not busy:
+		undo()
+		_redo.clear()
+		history_changed.emit(not _undo.is_empty(), false)
+
+
+## Nişan alırken parmak kalktı: makas bir kez keser, cımbız bekler.
+func _tap() -> void:
+	_aiming = false
+	if tool == Tool.SCISSORS:
+		press(_pointer)
+		_snip()
+	elif tool == Tool.PLUCK and brows.nearest(_pointer) >= 0:
+		hint.emit("teli tutmak için parmağını üstünde beklet")
+
+
+func _take_aim(delta: float) -> void:
+	_still = _still + delta if _pointer.distance_to(_still_at) < 0.006 else 0.0
+	if _still == 0.0:
+		_still_at = _pointer
+	if _still < SETTLE or (tool == Tool.PLUCK and brows.nearest(_pointer) < 0):
+		return
+	_aiming = false
+	press(_pointer)
+
+
 # ------------------------------------------------------------ dışarıdan kullanılan işlemler
 
 func select(next: Tool) -> void:
 	if busy:
 		return
 	release()
+	_aiming = false
 	tool = next
+	camera.free_hand = tool == Tool.NONE
 	spatula.visible = tool == Tool.CHARCOAL
 	jelly_spatula.visible = tool == Tool.JELLY
 	clay_brush.visible = tool == Tool.CLAY
@@ -334,6 +410,8 @@ func press(p: Vector2) -> void:
 		return
 	_pointer = p
 	_last = p
+	_held_for = 0.0
+	_recorded = false
 	match tool:
 		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY:
 			var kind := PRODUCTS[tool]
@@ -702,6 +780,9 @@ func release() -> void:
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	_held_for += delta
+	if _aiming:
+		_take_aim(delta)
 	_speed = lerpf(_speed, _pointer.distance_to(_shown) / maxf(delta, 0.001) if tool != Tool.FAN else _fan_speed(delta), 1.0 - exp(-10.0 * delta))
 	if tool == Tool.FAN and _pressed:
 		_fan_time += delta
@@ -1015,6 +1096,7 @@ func _remember(state := {}) -> void:
 	if _undo.size() > HISTORY:
 		_undo.pop_front()
 	_redo.clear()
+	_recorded = true
 	history_changed.emit(true, false)
 
 

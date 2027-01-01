@@ -8,10 +8,19 @@ const MAX_ZOOM := 4.0
 const WHEEL_STEP := 1.15
 const SMOOTHING := 12.0
 
+const FACE := Vector2(0.0, 0.29)
+const TALL := 2.9                 ## Genel planda görünen en az yükseklik
+const HEAD := Vector2(1.80, 2.15)       ## Dik ekranda panelin üstünde kalan yere sığması gereken baş
+const BROWS := 1.34               ## Dik ekranda yakın planda görünen en az en: iki kaş
+
 ## Yakınlaştırma 1 iken görünen yükseklik (1 birim = 10 cm).
-@export var base_height := 2.9
-## Genel planın ortası; sağdaki panele yer açmak için yüz biraz solda durur.
-@export var home := Vector2(0.42, 0.29)
+var base_height := TALL
+## Panele yer açmak için görüntünün kayması: yatayda yüz biraz solda, dikeyde yukarıda durur.
+var lean := Vector2(0.42, 0.0)
+## Genel planın ortası
+var home := FACE + lean
+## Elde alet yokken tek parmak görüntüyü kaydırır
+var free_hand := true
 ## Kameranın görebileceği alan. Alt sınır, portrenin omuzdan kesildiği yeri gizler.
 @export var bounds := Rect2(-2.6, -1.16, 5.9, 2.9)
 
@@ -27,7 +36,35 @@ var _touches: Dictionary[int, Vector2] = {}
 func _ready() -> void:
 	projection = Camera3D.PROJECTION_ORTHOGONAL
 	keep_aspect = Camera3D.KEEP_HEIGHT
+	get_window().size_changed.connect(_fit)
+	_fit()
 	reset_view(true)
+
+
+## Ekran döndüğünde genel plan yeniden hesaplanır.
+func _fit() -> void:
+	Layout.fit(get_window())
+	var tall := TALL
+	var shift := Vector2(0.42, 0.0)
+	if Layout.portrait:
+		var view := _viewport_size()
+		var open := 1.0 - Layout.SHEET / view.y
+		tall = maxf(HEAD.x * view.y / view.x, HEAD.y / open)
+		shift = Vector2(0.0, -0.5 * tall * (1.0 - open))
+	if is_equal_approx(tall, base_height) and shift.is_equal_approx(lean):
+		return
+	base_height = tall
+	lean = shift
+	home = FACE + lean
+	reset_view(true)
+
+
+## Parmaklar arayüzün üstüne kaysa da izlenir.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not event.pressed:
+		_touches.erase(event.index)
+	elif event is InputEventScreenDrag and _touches.has(event.index):
+		_drag_touch(event)
 
 
 func _process(delta: float) -> void:
@@ -49,13 +86,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		pan_pixels(event.relative)
 	elif event is InputEventMagnifyGesture:
 		zoom_at(event.position, event.factor)
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			_touches[event.index] = event.position
-		else:
-			_touches.erase(event.index)
-	elif event is InputEventScreenDrag:
-		_drag_touch(event)
+	elif event is InputEventScreenTouch and event.pressed:
+		_touches[event.index] = event.position
 
 
 ## Ekrandaki bir noktanın yüz düzlemindeki karşılığı.
@@ -78,8 +110,11 @@ func pan_pixels(relative: Vector2) -> void:
 
 ## Bir bölgeye yakınlaşır; sağdaki panel için yer bırakır.
 func focus(where: Vector2, factor: float) -> void:
+	if Layout.portrait:
+		var view := _viewport_size()
+		factor = minf(factor, base_height * view.x / view.y / BROWS)
 	zoom = clampf(factor, MIN_ZOOM, MAX_ZOOM)
-	center = where + Vector2(home.x / zoom, 0.0)
+	center = where + lean / zoom
 	_clamp_center()
 
 
@@ -103,6 +138,8 @@ func _drag_touch(event: InputEventScreenDrag) -> void:
 		var old_gap := maxf(old_pos.distance_to(other), 1.0)
 		zoom_at((event.position + other) * 0.5, event.position.distance_to(other) / old_gap)
 		pan_pixels((event.position - old_pos) * 0.5)
+	elif _touches.size() == 1 and free_hand:
+		pan_pixels(event.relative)
 	_touches[event.index] = event.position
 
 
@@ -115,8 +152,10 @@ func _to_plane(pos: Vector2, at_zoom: float, at_center: Vector2) -> Vector2:
 func _clamp_center() -> void:
 	var view := _viewport_size()
 	var half := Vector2(view.x / view.y, 1.0) * base_height / zoom * 0.5
-	var mid := bounds.get_center()
-	var room := (bounds.size * 0.5 - half).max(Vector2.ZERO)
+	# Panelin arkasında kalan yer sınırdan sayılmaz
+	var area := bounds.grow_side(SIDE_TOP, -2.0 * minf(lean.y, 0.0) / zoom)
+	var mid := area.get_center()
+	var room := (area.size * 0.5 - half).max(Vector2.ZERO)
 	center = center.clamp(mid - room, mid + room)
 
 

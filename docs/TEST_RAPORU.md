@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 15 otomatik testteki 378 denetimin hepsi geçti.
+- 16 otomatik testteki 443 denetimin hepsi geçti (son çalıştırma 1 Ocak 2027).
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
@@ -76,6 +76,14 @@ Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_l
 
 `.exe` görünmeyen masaüstünde 2880×1920'de baştan sona oynandı, sonuç başarılı. Ortalama FPS: tarama 106, kalem 102, makas 96, ağda 98, bant 89, cımbız 82. Ölçülen 28 aşamadaki karelerden biri 33 ms'yi aştı (yüz rulosunda tek kare, 44,7 ms). Görünür ekranda ölçülmedi.
 
+## Web ve dokunmatik (1 Ocak 2027)
+
+- `test_touch.gd`: beş ekran biçiminde (telefon, kısa telefon, dik ve yatay tablet, bilgisayar) panelin, düğmelerin ve sonuç kartının sığması; tek parmakla sürme, iki parmakla yakınlaştırma, cımbız ve makasla nişan alma. 65 denetim, hepsi geçti. Bütün testler: 16 betik, 443 denetim.
+- Bilgisayarın ve tarayıcının çizicisi 15 sahnede yan yana karşılaştırıldı. Kaş, kil, göz pedi, ağda ve bant tarayıcıda koyu çıkıyordu; düzeltmeden sonra gözle görülür fark kalmadı.
+- Web çıktısı Chromium'da 390×844, 820×1180 ve 1180×820 boyutlarında açıldı. Oyun 390×844'te yapay dokunma olaylarıyla oynandı: başlatma, kaba batırma, maske sürme, bölüm değiştirme, duraklatma. Konsolda hata yok.
+- Denenmeyenler: gerçek telefon ve tablet, Safari, tarayıcıdaki kare hızı ve ses.
+- Görüntü çekimlerinden birinde Godot bir kez 3221225477 (erişim ihlali) koduyla kapandı; o sırada iki çizici aynı anda çalışıyordu. Aynı sahnenin sekiz tekrarında yinelenmedi, nedeni bulunamadı.
+
 ## Diğer denetimler
 
 | Denetim | Sonuç |
@@ -94,7 +102,7 @@ Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_l
 ## Otomatik testlerin göremedikleri
 
 - Seslerin kulağa nasıl geldiği dinlenmedi; yalnızca çaldıkları ve patlamadıkları ölçüldü.
-- Başka bir bilgisayarda, kalem ya da dokunmatikle denenmedi.
+- Başka bir bilgisayarda, kalemle ya da gerçek dokunmatik ekranda denenmedi; dokunma yalnızca yapay olaylarla sınandı.
 
 ## Yineleme
 

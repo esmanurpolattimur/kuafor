@@ -38,8 +38,17 @@ func _ready() -> void:
 	menus.sample_requested.connect(sound.play.bind("damla"))
 	menus.settings_changed.connect(func() -> void:
 		settings.apply(get_viewport())
+		treatment.touch_offset = settings.touch_offset(get_viewport())
 		settings.save_file())
+	get_window().size_changed.connect(_on_resized)
 	home()
+
+
+func _on_resized() -> void:
+	Layout.fit(get_window())
+	if Layout.on_web():
+		settings.apply(get_viewport())
+	treatment.touch_offset = settings.touch_offset(get_viewport())
 
 
 func _process(delta: float) -> void:
@@ -144,6 +153,7 @@ func _fresh_studio() -> void:
 	move_child(studio, 0)
 	treatment = studio.get_node("Treatment")
 	hud = studio.get_node("Hud")
+	treatment.touch_offset = settings.touch_offset(get_viewport())
 	sound.follow(treatment, studio.get_node("Inspection"))
 	hud.pause_requested.connect(pause)
 	hud.finish_requested.connect(finish)

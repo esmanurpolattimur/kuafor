@@ -12,6 +12,8 @@ const VIEW_CENTER := Vector2(0.0, 0.24)
 
 var spot: Control                 ## Paneldeki yeri
 var large := false
+var small := SMALL
+var hangs := false                ## Üst köşede asılı: aşağı doğru büyür
 
 var _shown := 0.0                 ## 0 küçük, 1 büyük
 var _wait := 0.0
@@ -81,9 +83,9 @@ func _layer(texture: Texture2D) -> TextureRect:
 
 ## Aynayı paneldeki yerine oturtur; büyürken alt kenarı sabit kalır.
 func _place() -> void:
-	var side := lerpf(SMALL, LARGE, smoothstep(0.0, 1.0, _shown))
+	var side := lerpf(small, LARGE, smoothstep(0.0, 1.0, _shown))
 	var home := spot.get_global_rect()
-	var at := Vector2(home.get_center().x - side * 0.5, home.end.y - side)
+	var at := home.position if hangs else Vector2(home.get_center().x - side * 0.5, home.end.y - side)
 	if global_position != at or size.x != side:
 		size = Vector2(side, side)
 		global_position = at
@@ -92,7 +94,7 @@ func _place() -> void:
 		_glass.position = size * (1.0 - GLASS) * 0.5
 		queue_redraw()
 	# Görüntü ekrandaki gerçek piksel sayısında çizilir
-	var pixels := maxi(int(lerpf(SMALL, LARGE, ceilf(_shown)) * GLASS * get_viewport().get_screen_transform().get_scale().x), 64)
+	var pixels := maxi(int(lerpf(small, LARGE, ceilf(_shown)) * GLASS * get_viewport().get_screen_transform().get_scale().x), 64)
 	# Ana görüntüyle aynı kenar yumuşatma: ekran kartı malzemeleri ikinci kez derlemesin
 	if _view.msaa_3d != get_viewport().msaa_3d:
 		_view.msaa_3d = get_viewport().msaa_3d

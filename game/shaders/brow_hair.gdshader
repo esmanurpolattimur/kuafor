@@ -5,6 +5,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, blend_m
 //   INSTANCE_CUSTOM: açı, boy, adım başına kıvrım, yarıçap
 //   COLOR: ton, kesildikten sonra kalan pay, opaklık, vurgu
 #include "mask_common.gdshaderinc"
+#include "color.gdshaderinc"
 
 uniform bool shadow = false;            // aynı tellerin ciltteki yumuşak gölgesi
 uniform sampler2D mask_map : filter_linear, repeat_disable, hint_default_black;
@@ -44,8 +45,8 @@ void fragment() {
 	float way = UV.y * hair.g;
 	if (shadow) {
 		float soft = 1.0 - d / edge;
-		ALBEDO = vec3(0.115, 0.035, 0.016);
-		ALPHA = 0.17 * soft * soft * hair.b * seen * (1.0 - 0.6 * way);
+		ALBEDO = shown_color(vec3(0.115, 0.035, 0.016), OUTPUT_IS_SRGB);
+		ALPHA = dark_alpha(0.17 * soft * soft * hair.b * seen * (1.0 - 0.6 * way), OUTPUT_IS_SRGB);
 	} else {
 		float f = max(fwidth(d), 0.001);
 		// Bir pikselden ince tel kalınlaşmaz, soluklaşır
@@ -53,9 +54,9 @@ void fragment() {
 		vec3 c = mix(vec3(0.013, 0.0075, 0.0055), vec3(0.090, 0.036, 0.018), hair.r);
 		// Silindir ışığı ve telin sırtındaki ince parıltı
 		c *= 0.75 + 0.5 * (1.0 - min(d, 1.0) * min(d, 1.0));
-		c += vec3(0.090, 0.050, 0.030) * exp(-pow((way - 0.42) * 4.5, 2.0)) * smoothstep(0.8, 0.1, abs(UV.x - 0.25)) * (0.4 + hair.r);
+		c += vec3(0.090, 0.050, 0.030) * exp(-20.25 * (way - 0.42) * (way - 0.42)) * smoothstep(0.8, 0.1, abs(UV.x - 0.25)) * (0.4 + hair.r);
 		c = mix(c, vec3(0.90, 0.36, 0.10), hair.a * 0.85);
-		ALBEDO = c;
-		ALPHA = cover * hair.b * seen * mix(1.0, 0.70, smoothstep(0.55, 1.0, way));
+		ALBEDO = shown_color(c, OUTPUT_IS_SRGB);
+		ALPHA = dark_alpha(cover * hair.b * seen * mix(1.0, 0.70, smoothstep(0.55, 1.0, way)), OUTPUT_IS_SRGB);
 	}
 }

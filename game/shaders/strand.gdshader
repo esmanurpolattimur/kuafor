@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, blend_mix;
 // İnce tüyler: kaş ve kirpik. Kirpikler göz kapağıyla birlikte açık ve kapalı biçimleri arasında geçer.
+#include "color.gdshaderinc"
 
 uniform float lids = 0.0;
 uniform float fade = 1.0;
@@ -31,5 +32,9 @@ void fragment() {
 		float grain = 0.6 * noise(at * 620.0) + 0.4 * noise(at * 1500.0);
 		ALPHA *= smoothstep(0.12, 0.50, grain + 0.55 * (1.0 - d));
 	}
-	ALBEDO = COLOR.rgb;
+	if (OUTPUT_IS_SRGB) {
+		float light = dot(COLOR.rgb, vec3(0.33));
+		ALPHA = mix(dark_alpha(ALPHA, true), ALPHA, smoothstep(0.03, 0.4, light));
+	}
+	ALBEDO = shown_color(COLOR.rgb, OUTPUT_IS_SRGB);
 }

@@ -11,6 +11,8 @@ func _initialize() -> void:
 	root.add_child(studio)
 	for i in 5:
 		await process_frame
+	root.size = Vector2i(1920, 1080)          # Penceresiz modda sahne yüklenince sıfırlanıyor
+	await process_frame
 	var t: Treatment = studio.get_node("Treatment")
 	var view: Inspection = studio.get_node("Inspection")
 	var play := TestPlayer.new(t)

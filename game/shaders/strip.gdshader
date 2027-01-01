@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, depth_draw_never, cull_disabled, blend_mix;
 // Ağda bandı. x ekseni tutulan uçtan öbür uca gider. Kat çizgisine (lift) kadar olan bölüm
 // ters dönüp geriye katlanır ve ağdalı arka yüzünü gösterir.
+#include "color.gdshaderinc"
 
 uniform sampler2D coat : filter_linear, repeat_disable;
 uniform vec4 region;
@@ -55,6 +56,8 @@ void fragment() {
 	float gap = length(max(box, vec2(0.0)));
 	a = (0.26 + 0.16 * held) * smoothstep(0.016 + 0.020 * held, 0.0, gap);
 
+	a = dark_alpha(a, OUTPUT_IS_SRGB);
+
 	if (at.x >= lift && at.x <= size.x + 0.002) {
 		vec4 k = cloth(at, pixel);
 		// Bastırdıkça ağda bezden görünür
@@ -74,10 +77,10 @@ void fragment() {
 		k.rgb = mix(k.rgb * 0.95, honey, w * 0.90);
 		// Kıvrım yuvarlaktır: ortası parlak, kendisi koyu
 		float bend = (at.x - lift) / 0.030;
-		k.rgb *= mix(0.62, 1.0, smoothstep(0.0, 0.8, bend)) + 0.18 * exp(-pow((bend - 0.55) * 3.5, 2.0));
+		k.rgb *= mix(0.62, 1.0, smoothstep(0.0, 0.8, bend)) + 0.18 * exp(-12.25 * (bend - 0.55) * (bend - 0.55));
 		c = mix(c, k.rgb, k.a);
 		a = max(a, k.a);
 	}
-	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	ALBEDO = shown_color(pow(clamp(c, 0.0, 1.0), vec3(2.2)), OUTPUT_IS_SRGB);
 	ALPHA = a * fade;
 }

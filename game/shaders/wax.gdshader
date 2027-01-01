@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, depth_draw_never, blend_mix;
 // Ciltteki ılık ağda: bal renginde, yarı saydam, parlak. Bandın aldığı yer görünmez.
+#include "color.gdshaderinc"
 
 uniform sampler2D coat : filter_linear, repeat_disable;
 uniform vec4 region;                    // xy: sol üst köşe, zw: boy (yüz düzleminde)
@@ -44,6 +45,6 @@ void fragment() {
 	if (q.x > 0.0 && q.x < strip_size.z && abs(q.y) < strip_size.y * 0.5) {
 		a = 0.0;
 	}
-	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	ALBEDO = shown_color(pow(clamp(c, 0.0, 1.0), vec3(2.2)), OUTPUT_IS_SRGB);
 	ALPHA = clamp(a, 0.0, 1.0);
 }

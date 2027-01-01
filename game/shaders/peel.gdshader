@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_never;
 // Katlanan maske parçası: kat çizgisinin ötesine yansıtılmış arka yüz ve altındaki gölge.
 #include "mask_common.gdshaderinc"
+#include "color.gdshaderinc"
 
 uniform sampler2D mask_map : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D pore_map : filter_linear_mipmap, repeat_disable, hint_default_black;
@@ -67,6 +68,7 @@ void fragment() {
 	if (jelly) {
 		// Arka yüz: ışığı geçiren, saten parlaklıkta renkli jel. Gerildikçe incelir.
 		vec4 tint = texture(tint_map, mask_uv(p));
+		tint.rgb = from_image(tint.rgb, OUTPUT_IS_SRGB);
 		float edge = 1.0 - smoothstep(0.5, 0.95, bicubic(mask_map, mask_uv(p)).r);
 		c = tint.rgb * (0.70 + 0.16 * grain + 0.28 * edge);
 		c += vec3(0.22) * smoothstep(0.62, 0.95, vnoise(q * 7.0 + 3.0)) + vec3(1.0, 0.95, 0.82) * glitter(p) * tint.a * 0.5;
@@ -84,7 +86,8 @@ void fragment() {
 	float rim = coverage(q + vec2(0.0, 0.008));
 	c += vec3(0.16) * a * (1.0 - rim);
 	a *= solid;
+	shadow = dark_alpha(shadow, OUTPUT_IS_SRGB);
 	float alpha = a + shadow * (1.0 - a);
-	ALBEDO = c * a / max(alpha, 0.001);
+	ALBEDO = OUTPUT_IS_SRGB ? shown_color(c, true) * a / max(alpha, 0.001) : c * a / max(alpha, 0.001);
 	ALPHA = alpha * fade;
 }

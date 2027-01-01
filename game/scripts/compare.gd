@@ -40,8 +40,9 @@ func total() -> int:
 	return _points.size() - _left.count(-1)
 
 
-static func to_pixel(p: Vector2) -> Vector2:
-	return Vector2(SHOT) * 0.5 + Vector2(p.x - VIEW_CENTER.x, VIEW_CENTER.y - p.y) * (SHOT.y / VIEW_HEIGHT)
+## Gözeneğin çizim alanındaki yeri; alan karenin oranını korur.
+func to_pixel(p: Vector2) -> Vector2:
+	return size.x / SHOT.x * (Vector2(SHOT) * 0.5 + Vector2(p.x - VIEW_CENTER.x, VIEW_CENTER.y - p.y) * (SHOT.y / VIEW_HEIGHT))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -63,13 +64,13 @@ func _draw() -> void:
 		return
 	var x := split * size.x
 	draw_texture_rect(_after, Rect2(Vector2.ZERO, size), false)
-	draw_texture_rect_region(_before, Rect2(0, 0, x, size.y), Rect2(0, 0, x, size.y))
+	draw_texture_rect_region(_before, Rect2(0, 0, x, size.y), Rect2(0, 0, split * SHOT.x, SHOT.y))
 	for i in _points.size():
 		if _left[i] < 0:
 			continue
 		var at := to_pixel(_points[i])
 		if at.x < x or _left[i] == 1:
-			draw_circle(at, 2.1, DOT, true, -1.0, true)
+			draw_circle(at, 2.1 * size.x / SHOT.x, DOT, true, -1.0, true)
 	draw_line(Vector2(x, 0), Vector2(x, size.y), Color.WHITE, 3.0)
 	var c := Vector2(x, size.y * 0.80)
 	draw_circle(c, 25.0, Color(0, 0, 0, 0.14), true, -1.0, true)

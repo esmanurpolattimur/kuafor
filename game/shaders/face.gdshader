@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_mix, depth_draw_opaque;
 // Işığı Blender'da işlenmiş portre + üstüne sürülen maske.
 #include "mask_common.gdshaderinc"
+#include "color.gdshaderinc"
 
 uniform sampler2D portrait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D eyes_closed : source_color, filter_linear_mipmap, repeat_disable;
@@ -134,11 +135,11 @@ float crumbs(vec2 p) {
 	return smoothstep(r + 0.018, r - 0.018, edge);
 }
 
-vec3 eye_frame(vec2 uv) {
-	return texture(eyes_closed, clamp((uv - eye_rect.xy) / eye_rect.zw, 0.0, 1.0)).rgb;
+vec3 eye_frame(vec2 uv, bool srgb) {
+	return from_image(texture(eyes_closed, clamp((uv - eye_rect.xy) / eye_rect.zw, 0.0, 1.0)).rgb, srgb);
 }
 
-vec3 with_eyelids(vec3 base, vec2 uv, vec2 p) {
+vec3 with_eyelids(vec3 base, vec2 uv, vec2 p, bool srgb) {
 	if (lids <= 0.001) {
 		return base;
 	}
@@ -150,8 +151,8 @@ vec3 with_eyelids(vec3 base, vec2 uv, vec2 p) {
 	float line_y = mix(open_y, shut_y, lids);
 	// Kapağın üstü: kapalı kare, kenarı o anki çizgiye gelecek kadar yukarı kaydırılır.
 	float pull = (line_y - shut_y) * smoothstep(16.0, 1.0, d.y - line_y);
-	vec3 lid = eye_frame(uv + vec2(0.0, pull / 100.0 / FRAME));
-	vec3 shut = eye_frame(uv);
+	vec3 lid = eye_frame(uv + vec2(0.0, pull / 100.0 / FRAME), srgb);
+	vec3 shut = eye_frame(uv, srgb);
 	float above = smoothstep(-0.25, 0.25, d.y - line_y + 0.5);
 	above *= smoothstep(19.0, 15.0, abs(d.x)) * smoothstep(17.0, 10.0, d.y) * smoothstep(0.0, 0.25, lids);
 	vec3 c = mix(base, lid, above);
@@ -184,6 +185,7 @@ vec3 drop_light(vec3 skin, vec2 v, float d) {
 
 void fragment() {
 	vec4 c = texture(portrait, UV);
+	c.rgb = from_image(c.rgb, OUTPUT_IS_SRGB);
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * FRAME;
 	float pixel = fwidth(p.y);
 
@@ -204,7 +206,7 @@ void fragment() {
 		uv = vec2(p.x / FRAME + 0.5, 0.5 - p.y / FRAME);
 		// Yüzün dışına taşan okuma siyah kenar bırakmasın
 		vec4 pulled = textureGrad(portrait, uv, dFdx(UV), dFdy(UV));
-		base = mix(c.rgb, pulled.rgb, smoothstep(0.90, 1.0, pulled.a));
+		base = mix(c.rgb, from_image(pulled.rgb, OUTPUT_IS_SRGB), smoothstep(0.90, 1.0, pulled.a));
 	}
 
 	// Damlalar: gölge ciltte kalır, damlanın içi altındaki cildi büyüterek gösterir
@@ -232,7 +234,7 @@ void fragment() {
 			seen = w.xy + (p - w.xy) * mix(0.70, 1.0, d * d * d);
 		}
 	}
-	vec3 col = with_eyelids(base, uv, p);
+	vec3 col = with_eyelids(base, uv, p, OUTPUT_IS_SRGB);
 
 	for (int i = 0; i < spot_count; i++) {
 		vec2 v = p - spots[i].xy;
@@ -300,7 +302,7 @@ void fragment() {
 	col *= mix(vec3(1.0), vec3(0.66, 0.56, 0.53), drop_shadow * 0.75);
 	if (drop > 0.0) {
 		vec2 suv = vec2(seen.x / FRAME + 0.5, 0.5 - seen.y / FRAME);
-		vec3 skin = with_eyelids(textureLod(portrait, suv, 0.0).rgb, suv, seen);
+		vec3 skin = with_eyelids(from_image(textureLod(portrait, suv, 0.0).rgb, OUTPUT_IS_SRGB), suv, seen, OUTPUT_IS_SRGB);
 		col = mix(col, drop_light(skin, inside, min(drop_d, 1.0)), drop);
 	}
 	col *= dent;
@@ -333,7 +335,7 @@ void fragment() {
 		float shade = smoothstep(0.16, 0.5, t) * (1.0 - cover) * (1.0 - lifted);
 		if (jelly) {
 			// Jel ışığı geçirir: gölgesi hafif ve kendi renginde
-			col *= mix(vec3(1.0), 0.80 + 0.20 * texture(tint_map, muv).rgb, shade * 0.8);
+			col *= mix(vec3(1.0), 0.80 + 0.20 * from_image(texture(tint_map, muv).rgb, OUTPUT_IS_SRGB), shade * 0.8);
 		} else if (clay) {
 			// Eşiğin altında kalan sulu kil izi
 			float film = smoothstep(0.10, 0.5, t) * (0.40 + 0.35 * bristle) * (1.0 - cover);
@@ -367,7 +369,9 @@ void fragment() {
 					+ 0.055 * pow(lit, 14.0) + 0.012 * (vnoise(p * 210.0) - 0.4);
 			vec3 look = mix(wet_c, max(dry_c, vec3(0.0)), dry);
 			if (jelly) {
-				look = jelly_look(col, texture(tint_map, muv), n, t, dry, wet, rim, lit, p);
+				vec4 tint = texture(tint_map, muv);
+				tint.rgb = from_image(tint.rgb, OUTPUT_IS_SRGB);
+				look = jelly_look(col, tint, n, t, dry, wet, rim, lit, p);
 			}
 			if (clay) {
 				look = clay_look(col, t, dry, wet, lit, bristle, p);
@@ -375,6 +379,6 @@ void fragment() {
 			col = mix(col, look, cover);
 		}
 	}
-	ALBEDO = col;
+	ALBEDO = shown_color(col, OUTPUT_IS_SRGB);
 	ALPHA = c.a;
 }

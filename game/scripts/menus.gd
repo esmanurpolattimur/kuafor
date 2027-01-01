@@ -34,6 +34,15 @@ var _score_note: Label
 var _steps: VBoxContainer
 var _time: Label
 var _tween: Tween
+var _main: VBoxContainer
+var _main_sheet: Panel
+var _main_title: Label
+var _cards: Array[PanelContainer] = []
+var _result: BoxContainer
+var _result_card: PanelContainer
+var _result_extras: BoxContainer
+var _rows: Dictionary[String, Control] = {}
+var _settings_note: Label
 
 
 func _ready() -> void:
@@ -55,6 +64,57 @@ func _ready() -> void:
 	_build_confirm()
 	_build_result()
 	_root.visible = false
+	_hide_missing()
+	get_window().size_changed.connect(_arrange)
+	_arrange()
+
+
+## Bulunulan cihazda karşılığı olmayan seçenekler görünmez.
+func _hide_missing() -> void:
+	_rows["reach"].visible = DisplayServer.is_touchscreen_available()
+	if Layout.on_web():
+		for key: String in ["vsync", "limit"]:
+			_rows[key].visible = false
+		_settings_note.visible = false
+		_rows["fullscreen"].visible = bool(JavaScriptBridge.eval("!!document.fullscreenEnabled", true))
+	_rows["quit"].visible = not Layout.on_web()
+
+
+func _arrange() -> void:
+	Layout.fit(get_window())
+	var up := Layout.portrait
+	var view := get_viewport().get_visible_rect().size
+	_main.set_anchors_preset(Control.PRESET_BOTTOM_WIDE if up else Control.PRESET_CENTER_RIGHT)
+	_main.grow_vertical = Control.GROW_DIRECTION_BEGIN if up else Control.GROW_DIRECTION_BOTH
+	var side := maxf((view.x - 560.0) * 0.5, 40.0)
+	_main.offset_left = side if up else -560.0
+	_main.offset_right = -side if up else -150.0
+	_main.offset_top = -46.0 if up else 0.0
+	_main.offset_bottom = -46.0 if up else 0.0
+	_main_title.add_theme_font_size_override("font_size", 72 if up else 104)
+	_main_sheet.visible = up
+	for card in _cards:
+		card.custom_minimum_size.x = minf(card.get_meta("width"), view.x - 32.0)
+	_result.vertical = up
+	_result.add_theme_constant_override("separation", 20 if up else 48)
+	_result_card.add_theme_stylebox_override("panel", Hud._box(Hud.PANEL, 34, Color.WHITE, 2, 18, 26 if up else 36))
+	_result_extras.vertical = not up
+	_fit_result()
+	compare.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_score.add_theme_font_size_override("font_size", 56 if up else 96)
+
+
+## Dik ekranda fotoğraf, yazılardan kalan yere göre büyür; yer hiç yetmezse kart bütünüyle küçülür.
+func _fit_result() -> void:
+	var tall := float(Compare.SHOT.y)
+	var room := get_viewport().get_visible_rect().size - Vector2(24, 24)
+	if Layout.portrait:
+		tall = clampf(compare.custom_minimum_size.y + room.y - _result_card.get_combined_minimum_size().y, 300.0, minf(tall, (room.x - 52.0) * Compare.SHOT.y / Compare.SHOT.x))
+	compare.custom_minimum_size = Vector2(Compare.SHOT) * tall / Compare.SHOT.y
+	_result_card.reset_size()
+	var k := minf(1.0, room.y / _result_card.get_combined_minimum_size().y)
+	_result_card.pivot_offset = _result_card.size * 0.5
+	_result_card.scale = Vector2(k, k)
 
 
 func show_screen(next: Screen) -> void:
@@ -79,6 +139,8 @@ func show_screen(next: Screen) -> void:
 
 
 func open_settings() -> void:
+	if Layout.on_web():             # Tarayıcıda tam ekrandan Esc ile de çıkılır
+		settings.fullscreen = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	_behind = screen
 	_mark_options()
 	show_screen(Screen.SETTINGS)
@@ -124,6 +186,8 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	if not care.mask.is_empty():
 		_time.text += "\n" + tr("yüzde hâlâ maske var; bakıma dönüp temizleyebilirsin")
 	show_screen(Screen.RESULT)
+	_fit_result()
+	get_tree().process_frame.connect(_fit_result, CONNECT_ONE_SHOT)      # Satır sayısı bir kare sonra belli olur
 	compare.split = 1.0
 	_tween.tween_property(compare, "split", 0.5, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
@@ -132,20 +196,24 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 
 func _build_main() -> void:
 	var page := _page(Screen.MAIN)
+	_main_sheet = Panel.new()
+	_main_sheet.add_theme_stylebox_override("panel", Hud._box(Hud.PANEL, 0, Color.WHITE, 0, 18, 0))
+	_main_sheet.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_main_sheet.offset_top = -Layout.SHEET
+	_main_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(_main_sheet)
 	var column := VBoxContainer.new()
-	column.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	column.grow_vertical = Control.GROW_DIRECTION_BOTH
-	column.offset_left = -560
-	column.offset_right = -150
+	_main = column
 	column.add_theme_constant_override("separation", 16)
 	page.add_child(column)
 	var title := Hud._label("atelier", 104, Hud.INK)
+	_main_title = title
 	column.add_child(title)
 	column.add_child(Hud._label("sakin bir güzellik stüdyosu", 24, Hud.INK_SOFT.darkened(0.25)))
 	column.add_child(Hud._gap(34))
 	_first[Screen.MAIN] = _button(column, "bakıma başla", start_pressed.emit, true)
 	_button(column, "ayarlar", open_settings)
-	_button(column, "çıkış", quit_pressed.emit)
+	_rows["quit"] = _button(column, "çıkış", quit_pressed.emit)
 
 
 func _build_pause() -> void:
@@ -161,12 +229,14 @@ func _build_settings() -> void:
 	_option(column, "language", "dil  ·  language", Language.NAMES)     # İki dilde de aynı: yanlış dilde kalan bulabilsin
 	_slider(column, "effects", "efekt sesi")
 	_slider(column, "ambience", "ortam sesi")
+	_option(column, "reach", "parmakta alet mesafesi", ["yok", "yakın", "uzak"])
 	_option(column, "fullscreen", "görünüm", ["pencere", "tam ekran"])
 	_option(column, "quality", "görüntü kalitesi", ["düşük", "orta", "yüksek"])
 	_option(column, "vsync", "dikey eşitleme", ["kapalı", "açık"])
 	_option(column, "limit", "kare hızı sınırı", ["30", "60", "sınırsız"])
 	var note := Hud._label("Bilgisayar ısınıyor ya da pil hızlı bitiyorsa kareyi 60'la sınırla, kaliteyi düşür.", 18, Hud.INK_SOFT.darkened(0.2))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_settings_note = note
 	column.add_child(note)
 	column.add_child(Hud._gap(4))
 	_first[Screen.SETTINGS] = _button(column, "tamam", go_back, true)
@@ -189,8 +259,9 @@ func _build_result() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	page.add_child(card)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 48)
+	_result_card = card
+	var row := BoxContainer.new()
+	_result = row
 	card.add_child(row)
 	compare = Compare.new()
 	row.add_child(compare)
@@ -219,8 +290,11 @@ func _build_result() -> void:
 	column.add_child(key)
 	column.add_child(Hud._gap(4))
 	_first[Screen.RESULT] = _button(column, "yeni bakım", restart_pressed.emit, true)
-	_button(column, "bakıma dön", back_to_care_pressed.emit)
-	_button(column, "ana menü", home_pressed.emit)
+	_result_extras = BoxContainer.new()
+	_result_extras.add_theme_constant_override("separation", 14)
+	column.add_child(_result_extras)
+	for b in [_button(_result_extras, "bakıma dön", back_to_care_pressed.emit), _button(_result_extras, "ana menü", home_pressed.emit)]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 # ------------------------------------------------------------ parçalar
@@ -241,7 +315,8 @@ func _card(id: Screen, title: String, width: float) -> VBoxContainer:
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	card.custom_minimum_size.x = width
+	card.set_meta("width", width)
+	_cards.append(card)
 	_page(id).add_child(card)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
@@ -280,6 +355,7 @@ func _option(parent: Control, key: String, title: String, names: Array) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	parent.add_child(row)
+	_rows[key] = row
 	var label := Hud._label(title, 22, Hud.INK)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
