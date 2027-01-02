@@ -66,7 +66,7 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 
 **[Tarayıcıda oyna](https://esmanurpolattimur.github.io/kuafor/)**: telefon, tablet ve bilgisayar için; indirme ya da kurulum yok.
 
-**[Atelier.exe'yi indir](https://github.com/esmanurpolattimur/kuafor/releases/latest/download/Atelier.exe)** (Windows, yaklaşık 114 MB). Kurulum gerekmez. Dosya imzalı olmadığı için Windows ilk açılışta uyarı gösterebilir: "Ek bilgi" → "Yine de çalıştır".
+**[Atelier.exe'yi indir](https://github.com/esmanurpolattimur/kuafor/releases/latest/download/Atelier.exe)** (Windows, yaklaşık 122 MB). Kurulum gerekmez. Dosya imzalı olmadığı için Windows ilk açılışta uyarı gösterebilir: "Ek bilgi" → "Yine de çalıştır".
 
 Bütün sürümler: [Releases](https://github.com/esmanurpolattimur/kuafor/releases)
 
