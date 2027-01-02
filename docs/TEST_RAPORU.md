@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 19 otomatik testteki 628 denetimin hepsi geçti (son çalıştırma 2 Ocak 2027).
+- 19 otomatik testteki 630 denetimin hepsi geçti (son çalıştırma 2 Ocak 2027).
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).

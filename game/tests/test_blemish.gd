@@ -147,6 +147,22 @@ func _initialize() -> void:
 	glide_nose(1.0)
 	check(b.plugs_out() == b.plug_at.size(), "gezdirince hepsi boşalıyor (%d / %d)" % [b.plugs_out(), b.plug_at.size()])
 
+	# --- çubuktan alete dönünce
+	t.select(Treatment.Tool.NONE)
+	t.select(Treatment.Tool.EXTRACT)
+	var seen := t._sought
+	t.select(Treatment.Tool.SWAB)
+	t.select(Treatment.Tool.EXTRACT)
+	check(t._sought == seen, "bakılan yerde iş kaldıysa kamera kıpırdamıyor")
+	for i in b.count():
+		if b.at[i].distance_to(seen) < 0.35:
+			while b.core[i] > 0.0:
+				squeeze_once(i)
+	t.select(Treatment.Tool.SWAB)
+	t._sought = seen                 # kamera kendiliğinden ilerlemeden çubuğa geçilmiş gibi
+	t.select(Treatment.Tool.EXTRACT)
+	check(b.nearest(seen, 0.35) < 0 and t._sought != seen and b.nearest(t._sought, 0.35) >= 0, "iş bittiyse sıradaki sivilceye gidiyor")
+
 	# --- hepsi
 	for i in b.count():
 		while b.core[i] > 0.0:

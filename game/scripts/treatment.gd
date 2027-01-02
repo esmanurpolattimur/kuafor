@@ -150,6 +150,7 @@ var _aim_at := Vector2.INF
 var _aim_turn := 0.0
 var _tidy := false                ## Çevre temizliği bu bakımda kutlandı
 var _near := false                ## Kamera sivilceye yaklaştı
+var _sought := Vector2.ZERO       ## Kameranın en son gittiği yer
 var _seek_wait := 0.0             ## Sıradaki sivilceye geçmeden önceki bekleme
 var _pulling := false             ## Bant çekiliyor (bastırılmıyor)
 
@@ -339,7 +340,10 @@ func select(next: Tool) -> void:
 	_seek_wait = 0.0
 	if tool == Tool.EXTRACT:
 		if not _near:
-			_seek_blemish(Vector2(0.0, 0.1))
+			_sought = Vector2(0.0, 0.1)
+		# Bakılan yerde iş kaldıysa kamera yerinde durur
+		if not _near or (blemishes.nearest(_sought, 0.35) < 0 and not blemishes.over_plugs(_sought, 0.25)):
+			_seek_blemish(_sought)
 	elif _near and tool != Tool.SWAB:
 		_near = false
 		camera.reset_view()
@@ -1048,7 +1052,8 @@ func _seek_blemish(p: Vector2) -> void:
 	if i < 0 and blemishes.plugs_out() == blemishes.plug_at.size():
 		return
 	_near = true
-	camera.focus(blemishes.at[i] * Vector2(0.85, 0.95) if i >= 0 else Vector2(0.0, 0.12), 3.2, 0.8)
+	_sought = blemishes.at[i] if i >= 0 else Vector2(0.0, 0.12)
+	camera.focus(_sought * Vector2(0.85, 0.95) if i >= 0 else _sought, 3.2, 0.8)
 
 
 ## Basılı tutulan sivilceyi sıkar; görünürde iş kalmayınca sıradakine geçer.

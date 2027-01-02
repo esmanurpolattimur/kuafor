@@ -125,9 +125,9 @@ func is_messy() -> bool:
 
 
 ## Halkanın altında dolu gözenek var mı?
-func over_plugs(p: Vector2) -> bool:
+func over_plugs(p: Vector2, reach := RING) -> bool:
 	for i in plug_at.size():
-		if plug_core[i] > 0.0 and plug_at[i].distance_to(p) < RING:
+		if plug_core[i] > 0.0 and plug_at[i].distance_to(p) < reach:
 			return true
 	return false
 
