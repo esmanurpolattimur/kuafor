@@ -5,8 +5,8 @@ extends Node
 
 signal played(name: String)
 
-const LOOPS: PackedStringArray = ["surme", "firca", "yelpaze", "soyma", "sunger", "rulo", "kalem"]
-const SHOTS: PackedStringArray = ["batir", "damla", "emilme", "tut", "kopma", "kopma_jole", "tepsi", "temiz", "tik", "bitis", "cek", "yapis", "ped", "bant", "makas"]
+const LOOPS: PackedStringArray = ["surme", "firca", "yelpaze", "soyma", "sunger", "rulo", "kalem", "hava", "tarama"]
+const SHOTS: PackedStringArray = ["batir", "damla", "emilme", "tut", "kopma", "kopma_jole", "tepsi", "temiz", "tik", "bitis", "cek", "yapis", "ped", "bant", "makas", "lastik"]
 const VOICES := 8                 ## Aynı anda çalabilen tek seferlik ses
 const FULL_SPEED := 1.8           ## Sesin tam açıldığı işaretçi hızı (birim/sn)
 const PEEL_FULL := 0.9            ## Sesin tam açıldığı soyma hızı (maske oranı/sn)
@@ -106,6 +106,8 @@ func _process(delta: float) -> void:
 		amount = pow(clampf(_speed / FULL_SPEED, 0.0, 1.0), 0.7)
 		if active == "soyma":
 			amount = pow(clampf(peel / PEEL_FULL, 0.0, 1.0), 0.5)
+		elif active == "hava":
+			amount = 1.0                      # Şekillendirici dururken de üfler
 	for name_ in LOOPS:
 		var goal := amount if name_ == active else 0.0
 		var g := lerpf(gains[name_], goal, 1.0 - exp(-(RISE if goal > gains[name_] else FALL) * delta))

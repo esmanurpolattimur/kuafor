@@ -14,7 +14,7 @@ const SLOT_STEP := 100.0          ## Yuva eni ve aralığı; panelde dört yuva 
 
 const SLOT_HEIGHT := 292.0
 const PAGE := 4
-const WHOLE: PackedStringArray = ["yelpaze", "sunger", "ped", "makas", "bant"]      ## Simgesi ortada, bütün görünenler
+const WHOLE: PackedStringArray = ["yelpaze", "sunger", "ped", "makas", "bant", "ip", "toka", "sac_firca"]      ## Simgesi ortada, bütün görünenler
 const SHORT_SLOT := 176.0         ## Dik ekranda yuva yüksekliği
 const CLAY := Color("a9b096")
 
@@ -32,40 +32,53 @@ const TOOLS := [
 	[Treatment.Tool.PENCIL, "kalem", "kalem", "beyaz kalem", "Kaşın biçimini sen çiz. Uçlarını birleştirirsen çizginin içine ağda bulaşmaz."],
 	[Treatment.Tool.SCISSORS, "makas", "makas", "kaş makası", "Parlayan teller kesilir. Telleri yukarı tara, sonra istediğin boydan kısalt."],
 	[Treatment.Tool.PLUCK, "cımbız", "cimbiz", "kaş cımbızı", "Cımbızın ucundaki tel parlar. İstediğin teli tut ve çıktığı yöne doğru çek."],
+	[Treatment.Tool.THREAD, "ip", "ip", "kaş ipi", "Bükülü ipi tüylerin üstünde yuvarla; geçtiği sırayı kökünden alır. Beyaz kalemle çevirdiğin yere dokunmaz."],
 	[Treatment.Tool.WAX, "ağda", "agda", "ağda çubuğu", "Çubuğu ılık ağdaya batır, almak istediğin tüylerin üstüne sür. Beyaz kalemle çevirdiğin yere bulaşmaz."],
 	[Treatment.Tool.STRIP, "bant", "bant", "ağda bandı", "Bandı ağdanın üstüne koy ve gezdirerek bastır. Yapışınca tek hamlede hızla çek."],
 	[Treatment.Tool.ROLLER, "rulo", "rulo", "yüz rulosu", "Damlaların üstünde yavaşça gezdir. Taş serumu cilde yedirir, geride nemli bir parlaklık bırakır."],
 	[Treatment.Tool.DOTS, "fondöten", "aplikator", "fondöten", "Tonunu seç ve yüze nokta nokta bırak. Noktalar yedirilene kadar ciltte durur."],
 	[Treatment.Tool.BUFF, "yayma", "yayma", "yayma fırçası", "Noktaların üstünde daireler çiz. Ürünü alır, cilde yedirir; çilleri ve kızarıklığı örter."],
+	[Treatment.Tool.CONTOUR, "kontür", "kontur", "kontür kalemi", "Elmacık kemiğinin altına, çeneye ve burnun iki yanına ince çizgiler çek. Damla süngerle yedirince gölgeye döner."],
 	[Treatment.Tool.BLUSH, "allık", "allik", "sıvı allık", "Elmacık kemiğine üç dört nokta yeter. Sonra damla süngerle yedir."],
 	[Treatment.Tool.PUFF, "damla", "damla", "damla sünger", "Allığı alıp yumuşak bir renge çevirir. Sert kalan kenarları da dağıtır."],
+	[Treatment.Tool.HIGHLIGHT, "aydınlık", "aydinlatici", "aydınlatıcı", "Elmacık kemiğinin üstüne, burun sırtına ve kaş altına hafifçe dokundur. Işığı toplar."],
 	[Treatment.Tool.SHADOW, "far", "far", "far fırçası", "Rengi göz kapağına sür. Üst üste geçtikçe koyulaşır; dış köşeye daha koyu bir ton ekleyebilirsin."],
 	[Treatment.Tool.BLEND, "geçiş", "gecis", "geçiş fırçası", "Bir rengi ötekine eritir. Her dokunuştan önce temizlenmiş sayılır, renk taşımaz."],
+	[Treatment.Tool.LINER, "eyeliner", "eyeliner", "simli eyeliner", "Kirpik dibini boydan boya çiz. Yukarı çıktıkça çizgi kalınlaşır; dış köşeden kuyruk uzatabilirsin."],
 	[Treatment.Tool.MASCARA, "maskara", "maskara", "maskara", "Kirpiklerin üstünden uca doğru geç. Her kat biraz daha koyulaştırır ve uzatır."],
 	[Treatment.Tool.LIPSTICK, "ruj", "ruj", "ruj", "Rengini seç ve dudağı doldur. Kenardan taşarsa pamuklu çubukla düzeltirsin."],
 	[Treatment.Tool.GLOSS, "parlatıcı", "parlatici", "dudak parlatıcısı", "Dudağa ıslak bir parlaklık verir. Rujun üstüne de tek başına da sürülür."],
+	[Treatment.Tool.LENGTH, "boy", "makas", "saç makası", "Boyu seç: kısa saç çenede, orta boy omuzda, uzun saç göğüste biter."],
+	[Treatment.Tool.DYE, "boya", "boya", "boya fırçası", "Rengi seç, tutamların üstüne sür. Yalnız uçları ya da birkaç tutamı da boyayabilirsin."],
+	[Treatment.Tool.HAIRBRUSH, "fırça", "sac_firca", "saç fırçası", "Kabaran telleri yatırır, buklelerin arasını açıp yumuşak dalgaya çevirir."],
+	[Treatment.Tool.STRAIGHTEN, "düz", "sekil_duz", "düzleştirme başlığı", "Kökten uca yavaşça indir. Sıcak hava teli gerer, saç düz ve parlak dökülür."],
+	[Treatment.Tool.WAVE, "dalga", "sekil_dalga", "dalga başlığı", "Kalın silindiri tutamların üstünde gezdir. Hava saçı kendine sarar, geniş dalgalar bırakır."],
+	[Treatment.Tool.CURL, "bukle", "sekil_bukle", "bukle başlığı", "İnce silindir sıkı bukle yapar. Aynı yerde biraz bekletirsen bukle tam oturur."],
+	[Treatment.Tool.BUN, "topuz", "toka", "topuz lastiği", "Saçı iki yandan yukarı, tepeye doğru topla. Hepsi toplanınca lastik takılır; aşağı çekersen çözülür."],
 	[Treatment.Tool.SWAB, "çubuk", "cubuk", "pamuklu çubuk", "Taşan rujun üstünden geç, dudak çizgisi temizlenir."],
 ]
 
-const SECTIONS := ["cilt", "kaş", "kirpik", "ten", "yanak", "göz", "dudak"]
+const SECTIONS := ["cilt", "kaş", "kirpik", "ten", "yanak", "göz", "dudak", "saç"]
 const ON_SHELF := [
 	[Treatment.Tool.CHARCOAL, Treatment.Tool.JELLY, Treatment.Tool.CLAY, Treatment.Tool.FAN, Treatment.Tool.PEEL,
 		Treatment.Tool.SPONGE, Treatment.Tool.SERUM, Treatment.Tool.ROLLER],
-	[Treatment.Tool.BRUSH, Treatment.Tool.PENCIL, Treatment.Tool.SCISSORS, Treatment.Tool.PLUCK, Treatment.Tool.WAX, Treatment.Tool.STRIP],
+	[Treatment.Tool.BRUSH, Treatment.Tool.PENCIL, Treatment.Tool.SCISSORS, Treatment.Tool.PLUCK, Treatment.Tool.THREAD, Treatment.Tool.WAX, Treatment.Tool.STRIP],
 	[Treatment.Tool.PAD, Treatment.Tool.LASH, Treatment.Tool.FAN, Treatment.Tool.BRUSH],
 	[Treatment.Tool.DOTS, Treatment.Tool.BUFF],
-	[Treatment.Tool.BLUSH, Treatment.Tool.PUFF],
-	[Treatment.Tool.SHADOW, Treatment.Tool.BLEND, Treatment.Tool.MASCARA, Treatment.Tool.SWAB],
+	[Treatment.Tool.CONTOUR, Treatment.Tool.BLUSH, Treatment.Tool.PUFF, Treatment.Tool.HIGHLIGHT],
+	[Treatment.Tool.SHADOW, Treatment.Tool.BLEND, Treatment.Tool.LINER, Treatment.Tool.MASCARA, Treatment.Tool.SWAB],
 	[Treatment.Tool.LIPSTICK, Treatment.Tool.GLOSS, Treatment.Tool.BLEND, Treatment.Tool.SWAB],
+	[Treatment.Tool.LENGTH, Treatment.Tool.DYE, Treatment.Tool.HAIRBRUSH, Treatment.Tool.STRAIGHTEN, Treatment.Tool.WAVE, Treatment.Tool.CURL, Treatment.Tool.BUN],
 ]
 const WELCOME := [
 	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.",
-	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla ya da ağdayla al.",
+	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla, iple ya da ağdayla al.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.",
 	"Fondöteni nokta nokta bırak, yayma fırçasıyla yedir. Çok örtmesini istemiyorsan hafif seç.",
-	"Yanağa birkaç nokta allık bırak, damla süngerle dağıt.",
-	"Kapağa farı sür, renkleri geçiş fırçasıyla erit, maskarayla bitir.",
+	"Kontürle gölge ver, allığı nokta nokta bırak, damla süngerle dağıt. En son aydınlatıcı.",
+	"Kapağa farı sür, renkleri geçiş fırçasıyla erit. Simli eyeliner çek, maskarayla bitir.",
 	"Ruj ya da parlatıcı sür, fırçayla dağıt, kenarını pamuklu çubukla temizle.",
+	"Tokalar açıldı. Önce fırçala, sonra düzleştir, dalgalandır ya da bukle yap. Boşluğu sürükleyince model döner.",
 ]
 ## Kirpik sekmesinde farklı iş gören ortak aletlerin açıklaması
 const LASH_TEXT := {
@@ -73,7 +86,7 @@ const LASH_TEXT := {
 	Treatment.Tool.BRUSH: "Kuruyan ipek kirpikleri tara; çapraz duran demetler hizaya gelir.",
 }
 const LIP_BRUSH := "Ruju dudağa eşit dağıtır, boş kalan yerleri doldurur."
-const EYE_SWAB := "Göz çevresine dökülen farı alır."
+const EYE_SWAB := "Göz çevresine dökülen farı ve yanlış çekilen eyeliner'ı alır."
 
 @export var treatment: Treatment
 @export var camera: CameraRig
@@ -101,9 +114,14 @@ var _erase: Button
 var _lengths: Array[Button] = []
 var _tabs: Array[Button] = []
 var _shade_box: VBoxContainer
-var _shade_row: HBoxContainer
+var _shade_row: GridContainer
 var _shade_name: Label
 var _grade_box: BoxContainer
+var _hair_box: VBoxContainer
+var _hair_lengths: Array[Button] = []
+var _dye_all: Button
+var _single: PanelContainer
+var _turns: PanelContainer
 var _grades: Array[Button] = []
 var _finishes: Array[Button] = []
 var _client: PanelContainer
@@ -225,6 +243,9 @@ func _on_section(section: Treatment.Section) -> void:
 	for i in _tabs.size():
 		_tabs[i].set_pressed_no_signal(i == section)
 	_shelf.scroll_horizontal = 0
+	mirror.wide = treatment.hair.is_open
+	_single.visible = treatment.section != Treatment.Section.HAIR
+	_turns.visible = not _single.visible
 	_update_arrows.call_deferred()
 	_on_tool(treatment.tool)
 
@@ -250,6 +271,8 @@ func _on_tool(tool: Treatment.Tool) -> void:
 		_body.text = EYE_SWAB
 	_shade_box.visible = Makeup.PALETTES.has(tool)
 	_grade_box.visible = tool == Treatment.Tool.BUFF
+	_hair_box.visible = tool == Treatment.Tool.LENGTH
+	_dye_all.visible = tool == Treatment.Tool.DYE
 	if _shade_box.visible:
 		_fill_shades(tool)
 	if tool != Treatment.Tool.NONE:
@@ -273,6 +296,8 @@ func _on_options() -> void:
 	for i in _sizes.size():
 		_sizes[i].set_pressed_no_signal(i == treatment.brush_size)
 	_erase.disabled = treatment.line.is_empty()
+	for i in _hair_lengths.size():
+		_hair_lengths[i].set_pressed_no_signal(i == treatment.hair.length)
 	for i in _lengths.size():
 		_lengths[i].set_pressed_no_signal(i == treatment.lash_size)
 	for i in 3:
@@ -443,11 +468,31 @@ func _build_options(parent: Control) -> void:
 	_shade_box = VBoxContainer.new()
 	_shade_box.add_theme_constant_override("separation", 8)
 	parent.add_child(_shade_box)
-	_shade_row = HBoxContainer.new()
-	_shade_row.add_theme_constant_override("separation", 8)
+	_shade_row = GridContainer.new()
 	_shade_box.add_child(_shade_row)
 	_shade_name = _label("", 18, INK)
 	_shade_box.add_child(_shade_name)
+	_dye_all = _choice(Vector2(190, 42), PANEL, 16)
+	_dye_all.toggle_mode = false
+	_dye_all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_dye_all.text = "bütün saçı boya"
+	_dye_all.pressed.connect(treatment.dye_all)
+	_shade_box.add_child(_dye_all)
+
+	_hair_box = VBoxContainer.new()
+	_hair_box.add_theme_constant_override("separation", 10)
+	parent.add_child(_hair_box)
+	_hair_box.add_child(_gap(8))
+	_hair_box.add_child(_label("saç boyu", 18, INK_SOFT.darkened(0.2)))
+	var cuts := HBoxContainer.new()
+	cuts.add_theme_constant_override("separation", 8)
+	_hair_box.add_child(cuts)
+	for i in Hair.LENGTHS.size():
+		var b := _choice(Vector2(98, 44), PANEL, 16)
+		b.text = Hair.LENGTHS[i]
+		b.pressed.connect(treatment.set_hair_length.bind(i))
+		cuts.add_child(b)
+		_hair_lengths.append(b)
 
 	_grade_box = VBoxContainer.new()
 	_grade_box.add_theme_constant_override("separation", 6)
@@ -492,8 +537,16 @@ func _fill_shades(tool: int) -> void:
 		_shade_row.remove_child(old)
 		old.queue_free()
 	var shades: Array = Makeup.PALETTES[tool]
+	# Büyük palet yatay ekranda iki, dik ekranda üç sıra durur
+	var many := shades.size() > 8
+	var side := 42.0 if not many else 40.0 if Layout.portrait else 31.0
+	_shade_row.columns = shades.size() if not many else 7 if Layout.portrait else 10
+	for axis in ["h_separation", "v_separation"]:
+		_shade_row.add_theme_constant_override(axis, 4 if many or shades.size() > 6 else 8)
+	if shades.size() in [7, 8]:
+		side = 38.0
 	for i in shades.size():
-		var b := _choice(Vector2(42, 42), shades[i][1], 21)
+		var b := _choice(Vector2(side, side), shades[i][1], int(side * 0.5))
 		b.tooltip_text = shades[i][0]
 		b.pressed.connect(func() -> void:
 			treatment.set_shade(i)
@@ -554,7 +607,7 @@ static func _tab(text: String) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 38)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_font_size_override("font_size", 17)
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		var on: bool = state.contains("pressed")
 		var s := _box(Color.TRANSPARENT, 0, INK, 0, 0, 0)
@@ -667,12 +720,25 @@ func _build_toolbar(root: Control) -> void:
 	group.add_child(icons)
 	_undo_button = _icon(icons, "undo", "geri al (Ctrl+Z)", treatment.undo)
 	_redo_button = _icon(icons, "redo", "yinele (Ctrl+Y)", treatment.redo)
-	_icon(icons, "face", "genel plana dön", camera.reset_view)
+	_icon(icons, "face", "genel plana dön", func() -> void:
+		camera.reset_view()
+		treatment.turn.home())
 	var single := PanelContainer.new()
 	single.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
 	bar.add_child(single)
 	_eye_button = _icon(single, "eye_closed", "gözleri aç / kapat",
 			treatment.toggle_eyes)
+	_single = single
+	_turns = PanelContainer.new()
+	_turns.add_theme_stylebox_override("panel", single.get_theme_stylebox("panel"))
+	_turns.visible = false
+	bar.add_child(_turns)
+	var pair := HBoxContainer.new()
+	_turns.add_child(pair)
+	for side: float in [-1.0, 1.0]:
+		var b := _icon(pair, "turn_left" if side < 0.0 else "turn_right", "modeli çevir (sol / sağ ok)", Callable())
+		b.button_down.connect(func() -> void: treatment.turn.push = side)
+		b.button_up.connect(func() -> void: treatment.turn.push = 0.0)
 	var last := PanelContainer.new()
 	last.add_theme_stylebox_override("panel", _box(Color(0.93, 0.87, 0.81, 0.78), 22, Color(1, 1, 1, 0.75), 2, 6, 8))
 	bar.add_child(last)
@@ -690,7 +756,8 @@ func _icon(parent: Control, icon_name: String, tip: String, action: Callable) ->
 	var b := IconButton.new()
 	b.icon_name = icon_name
 	b.tooltip_text = tip
-	b.pressed.connect(action)
+	if action.is_valid():
+		b.pressed.connect(action)
 	parent.add_child(b)
 	return b
 

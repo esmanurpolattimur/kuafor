@@ -19,8 +19,10 @@ var _closing := false
 
 @onready var sound: Sound = $Sound
 @onready var menus: Menus = $Menus
-@onready var _before: SubViewport = _photo_booth()
-@onready var _after: SubViewport = _photo_booth()
+@onready var _before: SubViewport = _photo_booth(Compare.VIEW_HEIGHT, Compare.VIEW_CENTER)
+@onready var _after: SubViewport = _photo_booth(Compare.VIEW_HEIGHT, Compare.VIEW_CENTER)
+@onready var _before_wide: SubViewport = _photo_booth(Compare.WIDE_HEIGHT, Compare.WIDE_CENTER)
+@onready var _after_wide: SubViewport = _photo_booth(Compare.WIDE_HEIGHT, Compare.WIDE_CENTER)
 
 
 func _ready() -> void:
@@ -103,7 +105,7 @@ func home() -> void:
 func start() -> void:
 	if _moving:
 		return
-	await _photo(_before)
+	await _photo([_before, _before_wide])
 	get_tree().paused = false
 	seconds = 0.0
 	hud.visible = true
@@ -135,6 +137,7 @@ func resume() -> void:
 	get_tree().paused = false
 	hud.visible = true
 	state = State.CARE
+	treatment.hair.set_open(treatment.section == Treatment.Section.HAIR or treatment.hair.tied)
 	menus.show_screen(Menus.Screen.NONE)
 
 
@@ -147,12 +150,16 @@ func finish() -> void:
 	treatment.lashes.wrap_up()
 	treatment.wax.clear()
 	treatment.line.clear()
+	var wide := treatment.hair.styled
+	treatment.turn.home(true)
+	treatment.hair.set_open(wide, true)       # Yapılan saç karede açık durur
 	treatment.advance(1.0)                    # Pedler ve kapanan çizgiler yerine otursun
 	state = State.RESULT
 	hud.visible = false
-	await _photo(_after)
+	await _photo([_after_wide if wide else _after])
 	sound.play("bitis")
-	menus.show_result(_before.get_texture(), _after.get_texture(), treatment, seconds)
+	menus.compare.wide = wide
+	menus.show_result((_before_wide if wide else _before).get_texture(), (_after_wide if wide else _after).get_texture(), treatment, seconds)
 
 
 func _fresh_studio() -> void:
@@ -172,29 +179,30 @@ func _fresh_studio() -> void:
 
 
 ## Karşılaştırma kareleri için sahneyi paylaşan ikinci bir kamera.
-func _photo_booth() -> SubViewport:
+func _photo_booth(height: float, middle: Vector2) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = Compare.SHOT
 	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = Compare.VIEW_HEIGHT
-	camera.position = Vector3(Compare.VIEW_CENTER.x, Compare.VIEW_CENTER.y, 10.0)
+	camera.size = height
+	camera.position = Vector3(middle.x, middle.y, 10.0)
 	view.add_child(camera)
 	add_child(view)
 	return view
 
 
 ## Yüzü gözler açık ve sabit dururken çeker; ağaç duraklamış kalır.
-func _photo(view: SubViewport) -> void:
+func _photo(views: Array[SubViewport]) -> void:
 	_moving = true
 	get_tree().paused = true
 	var who: Character = studio.get_node("Character")
 	var lids := who.lids
 	who.lids = 0.0
 	who.face.position.y = 0.0
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	for view in views:
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for i in 3:
 		await get_tree().process_frame
 	who.lids = lids

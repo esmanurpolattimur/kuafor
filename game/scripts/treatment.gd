@@ -12,8 +12,9 @@ signal sounded(name: String)      ## Tek seferlik ses istendi
 signal peeled(piece: PeeledPiece)
 
 enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY, CLAY, SPONGE, BRUSH, PLUCK, PAD, LASH, WAX, STRIP, PENCIL, SCISSORS,
-		DOTS, BUFF, BLUSH, PUFF, SHADOW, BLEND, MASCARA, LIPSTICK, GLOSS, SWAB }
-enum Section { SKIN, BROWS, LASHES, BASE, CHEEKS, EYES, LIPS }
+		DOTS, BUFF, BLUSH, PUFF, SHADOW, BLEND, MASCARA, LIPSTICK, GLOSS, SWAB,
+		THREAD, CONTOUR, HIGHLIGHT, LINER, HAIRBRUSH, STRAIGHTEN, WAVE, CURL, BUN, DYE, LENGTH }
+enum Section { SKIN, BROWS, LASHES, BASE, CHEEKS, EYES, LIPS, HAIR }
 
 ## Hangi alet hangi ürünü sürer
 const PRODUCTS: Dictionary[int, MaskLayer.Kind] = {
@@ -48,11 +49,12 @@ const STONE_RADIUS := 0.085
 const SERUM_REACH := 16.0         ## Emilen 1 birim yarıçap kaç birim yolu nemlendirir
 
 const SETTLE := 0.20              ## Parmak bu kadar durunca cımbız ve makas işe başlar (sn)
-const OPEN_EYED: PackedInt32Array = [Section.BASE, Section.CHEEKS, Section.LIPS]     ## Gözler açık çalışılan bölümler
+const OPEN_EYED: PackedInt32Array = [Section.BASE, Section.CHEEKS, Section.LIPS, Section.HAIR]     ## Gözler açık çalışılan bölümler
 const SECOND_FINGER := 0.45       ## İkinci parmak bu süre içinde gelirse başlayan iş geri alınır (sn)
 ## Parmakla kullanırken ucu parmağın biraz üstünde duran aletler
 const FINE: PackedInt32Array = [Tool.CHARCOAL, Tool.JELLY, Tool.CLAY, Tool.BRUSH, Tool.PLUCK, Tool.LASH, Tool.WAX, Tool.PENCIL, Tool.SCISSORS, Tool.SERUM,
-	Tool.DOTS, Tool.BLUSH, Tool.SHADOW, Tool.BLEND, Tool.MASCARA, Tool.LIPSTICK, Tool.GLOSS, Tool.SWAB]
+	Tool.DOTS, Tool.BLUSH, Tool.SHADOW, Tool.BLEND, Tool.MASCARA, Tool.LIPSTICK, Tool.GLOSS, Tool.SWAB,
+	Tool.THREAD, Tool.CONTOUR, Tool.LINER]
 
 @export var camera: CameraRig
 @export var character: Character
@@ -76,7 +78,10 @@ const FINE: PackedInt32Array = [Tool.CHARCOAL, Tool.JELLY, Tool.CLAY, Tool.BRUSH
 @export var dropper: Node3D
 @export var roller: Node3D
 @export var makeup: Makeup
+@export var hair: Hair
 
+var thread := BrowThread.new()
+var turn := HeadTurn.new()
 var mask := MaskLayer.new()
 var pores := Pores.new()
 var drops := SerumDrops.new()
@@ -98,6 +103,8 @@ var _pointer := Vector2.ZERO
 var _last := Vector2.ZERO
 var _pressed := false
 var touch_offset := Vector2.ZERO  ## Parmak ile aletin ucu arasındaki uzaklık (arayüz birimi)
+var _turn_x := 0.0
+var _turning := false              ## Boşluktan ya da yüzden tutup başı çeviriyor
 var _fingers: Dictionary[int, bool] = {}
 var _aiming := false              ## Parmak nişan alıyor, alet henüz işlemiyor
 var _still := 0.0                 ## Parmağın kıpırdamadan durduğu süre
@@ -165,6 +172,11 @@ func _ready() -> void:
 	character.face_material.set_shader_parameter("roller", Vector4.ZERO)
 	character.face_material.set_shader_parameter("drop_count", 0)
 	makeup.attach(character.face_material)
+	hair.attach(character.face_material)
+	hair.turn = turn
+	add_child(turn)
+	turn.attach([character.face, brows, lashes, makeup._strands, makeup.liner], character.face_material)
+	add_child(thread)
 	_reset_fold()
 	select(Tool.NONE)
 
@@ -182,6 +194,17 @@ func _input(event: InputEvent) -> void:
 				_stop_touch()
 		else:
 			_fingers.erase(event.index)
+	if _turning:
+		if event is InputEventMouseMotion:
+			var x := camera.screen_to_plane(event.position).x
+			turn.drag(x - _turn_x, get_process_delta_time())
+			_turn_x = x
+			get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			_turning = false
+			turn.let_go()
+			get_viewport().set_input_as_handled()
+		return
 	if not _pressed and not _aiming:
 		return
 	if event is InputEventMouseMotion:
@@ -203,6 +226,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _fingers.size() > 1:
 				return
 			var at := _under(event)
+			if wants_turn(at):
+				_turning = true
+				_turn_x = at.x
+				turn.grab()
+				return
 			if event.device == InputEvent.DEVICE_ID_EMULATION and tool in [Tool.PLUCK, Tool.SCISSORS] and not busy:
 				_aiming = true
 				_still = 0.0
@@ -212,6 +240,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				press(at)
 		else:
 			release()
+	elif event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT] and section == Section.HAIR and not event.echo:
+		turn.push = 0.0 if not event.pressed else -1.0 if event.keycode == KEY_LEFT else 1.0
 	elif event.is_action_pressed("undo"):
 		undo()
 	elif event.is_action_pressed("redo"):
@@ -228,8 +258,16 @@ func _under(event: InputEventMouse) -> Vector2:
 	return camera.screen_to_plane(at)
 
 
+## Saç bölümünde saçın dışından tutulunca baş döner. Saça az kala başlayan hareket yine aletindir.
+func wants_turn(at: Vector2) -> bool:
+	return section == Section.HAIR and not busy and (tool in [Tool.NONE, Tool.LENGTH] or not hair.touches(at, 0.30))
+
+
 ## İkinci parmak görüntüyü yakınlaştırmak içindir; yeni başlamış darbe silinir.
 func _stop_touch() -> void:
+	if _turning:
+		_turning = false
+		turn.let_go()
 	_aiming = false
 	if not _pressed:
 		return
@@ -290,6 +328,10 @@ func select(next: Tool) -> void:
 	dropper.visible = tool == Tool.SERUM
 	roller.visible = tool == Tool.ROLLER
 	makeup.hold(tool)
+	hair.hold(tool)
+	if tool == Tool.DYE:
+		hair.show_dye(makeup.picked[tool])
+	thread.visible = tool == Tool.THREAD
 	if tool != Tool.NONE and section not in OPEN_EYED:
 		character.set_eyes_closed(true)
 	_set_load(0.0)
@@ -307,7 +349,15 @@ func open_section(next: Section) -> void:
 		hint.emit("önce ağdayı bantla al" if not wax.laid else "önce bandı çek")
 		return
 	section = next
+	camera.step_back(section == Section.HAIR)
+	turn.free = section == Section.HAIR
+	turn.push = 0.0
+	turn.home()
+	turn.refresh()
+	hair.set_open(section == Section.HAIR or hair.tied)
 	match section:
+		Section.HAIR:
+			camera.reset_view()
 		Section.SKIN:
 			camera.reset_view()
 		Section.BROWS:
@@ -428,6 +478,18 @@ func motion_sound() -> String:
 			return "surme" if makeup.near_lips(_pointer) else ""
 		Tool.SWAB:
 			return "sunger"
+		Tool.THREAD, Tool.LINER:
+			return "kalem"
+		Tool.CONTOUR:
+			return "surme" if makeup.on_face(_pointer) else ""
+		Tool.HIGHLIGHT:
+			return "firca" if makeup.on_face(_pointer) else ""
+		Tool.STRAIGHTEN, Tool.WAVE, Tool.CURL:
+			return "hava"
+		Tool.DYE:
+			return "surme" if hair.touches(_pointer) else ""
+		Tool.HAIRBRUSH, Tool.BUN:
+			return "tarama" if hair.touches(_pointer) else ""
 	return ""
 
 
@@ -542,6 +604,25 @@ func press(p: Vector2) -> void:
 				return
 			_before = _state()
 			_snip()
+		Tool.THREAD:
+			if _wax_in_way(p):
+				return
+			if line.closed == 0:
+				hint.emit("kaşı beyaz kalemle çevirirsen içi korunur")
+			_before = _state()
+		Tool.HAIRBRUSH, Tool.BUN, Tool.DYE:
+			if not hair.touches(p, 0.35):
+				hint.emit("saçın üstünde gezdir")
+				return
+			_before = _state()
+		Tool.STRAIGHTEN, Tool.WAVE, Tool.CURL:
+			if hair.bun_share() > 0.5:
+				hint.emit("önce topuzu çöz: topuz aletiyle aşağı çek")
+				return
+			if not hair.touches(p, 0.35):
+				hint.emit("saçın üstünde gezdir")
+				return
+			_before = _state()
 		Tool.PAD:
 			_put_pad(p)
 			return
@@ -603,6 +684,21 @@ func move(p: Vector2) -> void:
 			for k in range(1, steps + 1):
 				_lash(_last.lerp(p, float(k) / steps))
 			_last = p
+		Tool.THREAD:
+			_roll_thread(_last, p)
+			_last = p
+		Tool.HAIRBRUSH:
+			if hair.comb(_last, p):
+				_remember_once()
+			_last = p
+		Tool.DYE:
+			if hair.dye(_last, p, makeup.picked[Tool.DYE]):
+				_remember_once()
+			_last = p
+		Tool.BUN:
+			if p.distance_to(_last) > 0.01:
+				_gather(_last, p)
+				_last = p
 		_ when Makeup.owns(tool):
 			if p.distance_to(_last) > 0.003:
 				_paint_face(_last, p, false)
@@ -615,6 +711,23 @@ func _paint(a: Vector2, b: Vector2) -> void:
 	else:
 		mask.stroke(a, b, BRUSH_SIZES[brush_size])
 	drops.wipe_under(mask)
+
+
+## Bükülü ip, geçtiği sıradaki tüyleri alır.
+func _roll_thread(a: Vector2, b: Vector2) -> void:
+	var caught := thread.under(a, b, brows, wax)
+	if caught.is_empty():
+		return
+	for i in caught:
+		brows.thread_off(i, b - a)
+	_remember_once()
+	sounded.emit("cek")
+	_praise()
+
+
+func _gather(a: Vector2, b: Vector2) -> void:
+	if hair.gather(a, b):
+		_remember_once()
 
 
 ## Fondöten ve allık temiz, kuru cilde sürülür; yanlış yerde ne yapılacağını söyler.
@@ -631,11 +744,19 @@ func _may_paint(p: Vector2) -> bool:
 				hint.emit("noktaları cilde bırak")
 				return false
 		Tool.BUFF, Tool.PUFF:
-			if not makeup.has_dots() and not makeup.is_loaded():
+			if not makeup.has_dots() and not makeup.is_loaded() and makeup.used.is_empty():
 				hint.emit("önce nokta nokta fondöten bırak" if section == Section.BASE else "önce yanağa birkaç nokta allık bırak")
 		Tool.SHADOW:
 			if not makeup.on_lid(p):
 				hint.emit("farı göz kapağına sür")
+				return false
+		Tool.LINER:
+			if not Eyeliner.near(p):
+				hint.emit("çizgiyi kirpik dibinden başlat")
+				return false
+		Tool.CONTOUR, Tool.HIGHLIGHT:
+			if not makeup.on_face(p):
+				hint.emit("cildin üstünde gezdir")
 				return false
 		Tool.LIPSTICK, Tool.GLOSS:
 			if not makeup.near_lips(p):
@@ -665,6 +786,12 @@ func _paint_face(a: Vector2, b: Vector2, first: bool) -> void:
 			changed = makeup.paint_lips(a, b)
 		Tool.GLOSS:
 			changed = makeup.gloss_lips(a, b)
+		Tool.CONTOUR:
+			changed = makeup.contour(a, b)
+		Tool.HIGHLIGHT:
+			changed = makeup.highlight(a, b)
+		Tool.LINER:
+			changed = makeup.line_lid(a, b)
 		Tool.SWAB:
 			changed = makeup.clean(a, b, section == Section.LIPS)
 	if changed:
@@ -674,7 +801,31 @@ func _paint_face(a: Vector2, b: Vector2, first: bool) -> void:
 ## Panelden seçilen ürün rengi, örtme ve bitiş.
 func set_shade(index: int) -> void:
 	makeup.pick(tool, index)
+	if tool == Tool.DYE:
+		hair.show_dye(index)
 	options_changed.emit()
+
+
+func set_hair_length(index: int) -> void:
+	var before := _state()
+	var shorter := index < hair.length
+	if hair.set_length(index):
+		_before = before
+		_recorded = false
+		_remember_once()
+		_before = {}
+		sounded.emit("makas" if shorter else "tik")
+	options_changed.emit()
+
+
+func dye_all() -> void:
+	var before := _state()
+	if hair.dye_all(makeup.picked[Tool.DYE]):
+		_before = before
+		_recorded = false
+		_remember_once()
+		_before = {}
+		sounded.emit("damla")
 
 
 func set_coverage(index: int) -> void:
@@ -876,8 +1027,17 @@ func release() -> void:
 			if line.closed > had + 20:
 				hint.emit("çizgi kapandı, içi ağdadan korunur")
 			options_changed.emit()
-	elif tool in [Tool.LASH, Tool.BRUSH, Tool.WAX, Tool.SCISSORS]:
+	elif tool in [Tool.LASH, Tool.BRUSH, Tool.WAX, Tool.SCISSORS, Tool.THREAD, Tool.HAIRBRUSH, Tool.STRAIGHTEN, Tool.WAVE, Tool.CURL]:
 		_before = {}
+	elif tool == Tool.DYE:
+		_before = {}
+	elif tool == Tool.BUN:
+		_before = {}
+		if hair.tie():
+			sounded.emit("lastik")
+			hint.emit("topuz hazır")
+		elif hair.bun_share() > 0.02 and not hair.tied:
+			hint.emit("kalan saçı da tepeye topla")
 	elif tool == Tool.SPONGE:
 		_before = {}
 		if mask.is_empty():
@@ -911,7 +1071,13 @@ func advance(delta: float) -> void:
 	_tug = move_toward(_tug, 0.0, delta * 0.5)
 	mask.upload()
 	_move_tool(delta)
-	makeup.advance(character.lids, character.face.position.y)
+	makeup.advance(character.lids, character.face.position.y, _shown)
+	if _pressed and tool in [Tool.STRAIGHTEN, Tool.WAVE, Tool.CURL]:
+		if hair.shape(_last, _pointer, tool - Tool.STRAIGHTEN, delta):
+			_remember_once()
+		_last = _pointer
+	turn.advance(delta, character.face.position.y, hair.is_bare())
+	hair.advance(delta, character.face.position.y)
 	var breath := character.face.position.y
 	_snip_wait -= delta
 	if tool == Tool.SCISSORS and _pressed and _snip_wait <= 0.0:
@@ -1144,6 +1310,8 @@ func _move_tool(delta: float) -> void:
 			node.position = at
 			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)
 	makeup.place(at, _tilt, tool)
+	hair.place(at, _tilt, tool, _pressed, delta)
+	thread.advance(delta, _shown, _shown.distance_to(before), _pressed)
 	if tool == Tool.PAD:
 		eye_pad.rotation = Vector3.ZERO
 	if scissors.visible:
@@ -1215,7 +1383,7 @@ func _remember(state := {}) -> void:
 
 func _state() -> Dictionary:
 	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot(), "done": done.duplicate(),
-			"brows": brows.snapshot(), "lashes": lashes.snapshot(), "wax": wax.snapshot(), "line": line.snapshot(), "makeup": makeup.snapshot()}
+			"brows": brows.snapshot(), "lashes": lashes.snapshot(), "wax": wax.snapshot(), "line": line.snapshot(), "makeup": makeup.snapshot(), "hair": hair.snapshot()}
 
 
 func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
@@ -1231,6 +1399,9 @@ func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
 	lashes.restore(state.lashes)
 	wax.restore(state.wax)
 	makeup.restore(state.makeup)
+	hair.restore(state.hair)
+	turn.refresh()
+	hair.set_open(section == Section.HAIR or hair.tied)
 	if state.line != line.snapshot():
 		line.restore(state.line)
 		wax.protect(line.free_area())

@@ -81,8 +81,8 @@ const ENGLISH := {
 	"bir alet seç": "choose a tool",
 	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.":
 		"Spread the mask, dry it and peel it. Then add serum drops and roll them in.",
-	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla ya da ağdayla al.":
-		"Draw the shape with the white pencil. Trim long hairs with the scissors, then tweeze or wax what is outside.",
+	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla, iple ya da ağdayla al.":
+		"Draw the shape with the white pencil. Trim long hairs with the scissors, then tweeze, thread or wax what is outside.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.":
 		"Place the pads, apply the silk lashes, dry them with the fan and brush. Then open the eyes.",
 	# Seçenekler ve düğmeler
@@ -247,15 +247,15 @@ const ENGLISH := {
 	"Taşan rujun üstünden geç, dudak çizgisi temizlenir.": "Run it over any smudges to clean up the lip line.",
 	"Fondöteni nokta nokta bırak, yayma fırçasıyla yedir. Çok örtmesini istemiyorsan hafif seç.":
 		"Dot on foundation and blend it with the buffing brush. Choose sheer for a lighter veil.",
-	"Yanağa birkaç nokta allık bırak, damla süngerle dağıt.":
-		"Place a few dots of blush on the cheek and blend with the teardrop sponge.",
-	"Kapağa farı sür, renkleri geçiş fırçasıyla erit, maskarayla bitir.":
-		"Sweep shadow over the lid, melt the shades with the blending brush and finish with mascara.",
+	"Kontürle gölge ver, allığı nokta nokta bırak, damla süngerle dağıt. En son aydınlatıcı.":
+		"Shape with contour, dot on blush and blend with the teardrop sponge. Finish with highlighter.",
+	"Kapağa farı sür, renkleri geçiş fırçasıyla erit. Simli eyeliner çek, maskarayla bitir.":
+		"Sweep shadow over the lid and melt the shades together. Add glitter liner and finish with mascara.",
 	"Ruj ya da parlatıcı sür, fırçayla dağıt, kenarını pamuklu çubukla temizle.":
 		"Apply lipstick or gloss, spread it with the brush and clean the edge with the swab.",
 	"dudak fırçası": "lip brush",
 	"Ruju dudağa eşit dağıtır, boş kalan yerleri doldurur.": "Spreads lipstick evenly and fills the gaps.",
-	"Göz çevresine dökülen farı alır.": "Lifts stray shadow from around the eye.",
+	"Göz çevresine dökülen farı ve yanlış çekilen eyeliner'ı alır.": "Lifts stray shadow and liner mistakes from around the eye.",
 	"örtücülük": "coverage",
 	"bitiş": "finish",
 	"hafif": "sheer",
@@ -321,6 +321,121 @@ const ENGLISH := {
 	"önce yanağa birkaç nokta allık bırak": "place a few dots of blush on the cheek first",
 	"farı göz kapağına sür": "apply shadow to the eyelid",
 	"dudağın üstünde gezdir": "glide it over the lips",
+	# İp, kontür, eyeliner ve saç
+	"ip": "thread",
+	"kaş ipi": "brow thread",
+	"Bükülü ipi tüylerin üstünde yuvarla; geçtiği sırayı kökünden alır. Beyaz kalemle çevirdiğin yere dokunmaz.":
+		"Roll the twisted thread over the hairs; it lifts a whole row at the root. It will not touch what you outlined in white.",
+	"kontür": "contour",
+	"kontür kalemi": "contour stick",
+	"Elmacık kemiğinin altına, çeneye ve burnun iki yanına ince çizgiler çek. Damla süngerle yedirince gölgeye döner.":
+		"Draw thin lines under the cheekbones, along the jaw and down the nose. Blend with the teardrop sponge to turn them into shadow.",
+	"aydınlık": "glow",
+	"aydınlatıcı": "highlighter",
+	"Elmacık kemiğinin üstüne, burun sırtına ve kaş altına hafifçe dokundur. Işığı toplar.":
+		"Dust it on top of the cheekbones, down the nose and under the brows. It catches the light.",
+	"eyeliner": "liner",
+	"simli eyeliner": "glitter eyeliner",
+	"Kirpik dibini boydan boya çiz. Yukarı çıktıkça çizgi kalınlaşır; dış köşeden kuyruk uzatabilirsin.":
+		"Trace the lash line from end to end. Move up for a thicker line, or pull a wing from the outer corner.",
+	"saç": "hair",
+	"saç fırçası": "hair brush",
+	"Kabaran telleri yatırır, buklelerin arasını açıp yumuşak dalgaya çevirir.":
+		"Smooths flyaways and opens curls out into soft waves.",
+	"düz": "straight",
+	"düzleştirme başlığı": "straightening head",
+	"Kökten uca yavaşça indir. Sıcak hava teli gerer, saç düz ve parlak dökülür.":
+		"Glide it slowly from root to tip. Warm air pulls each strand straight, leaving it sleek and shiny.",
+	"dalga": "waves",
+	"dalga başlığı": "wave barrel",
+	"Kalın silindiri tutamların üstünde gezdir. Hava saçı kendine sarar, geniş dalgalar bırakır.":
+		"Pass the wide barrel over the locks. The air wraps the hair around it and leaves loose waves.",
+	"bukle": "curls",
+	"bukle başlığı": "curl barrel",
+	"İnce silindir sıkı bukle yapar. Aynı yerde biraz bekletirsen bukle tam oturur.":
+		"The narrow barrel makes tight curls. Hold it in place for a moment to set them fully.",
+	"topuz": "bun",
+	"topuz lastiği": "bun scrunchie",
+	"Saçı iki yandan yukarı, tepeye doğru topla. Hepsi toplanınca lastik takılır; aşağı çekersen çözülür.":
+		"Sweep the hair up from both sides to the crown. The scrunchie goes on once it is all gathered; pull down to let it loose.",
+	"Tokalar açıldı. Önce fırçala, sonra düzleştir, dalgalandır ya da bukle yap. Boşluğu sürükleyince model döner.":
+		"The clips are out. Brush first, then straighten, wave or curl. Drag the empty space to turn the model.",
+	"boya": "dye",
+	"boya fırçası": "dye brush",
+	"Rengi seç, tutamların üstüne sür. Yalnız uçları ya da birkaç tutamı da boyayabilirsin.":
+		"Pick a colour and brush it over the locks. You can dye just the tips or a few strands.",
+	"bütün saçı boya": "dye all the hair",
+	"boy": "length",
+	"saç makası": "hair scissors",
+	"Boyu seç: kısa saç çenede, orta boy omuzda, uzun saç göğüste biter.":
+		"Choose a length: short ends at the chin, medium at the shoulders, long at the chest.",
+	"saç boyu": "hair length",
+	"kısa": "short",
+	"uzun": "long",
+	"modeli çevir (sol / sağ ok)": "turn the model (left / right arrow)",
+	"kestane": "chestnut",
+	"siyah": "black",
+	"bal köpüğü": "honey",
+	"sarı": "blonde",
+	"platin": "platinum",
+	"bordo": "burgundy",
+	"lila": "lilac",
+	"mavi": "blue",
+	"yeşil": "green",
+	"saç kısaltıldı": "hair cut short",
+	"saç uzatıldı": "hair lengthened",
+	"saç boyandı": "hair dyed",
+	"Değişiklik istiyorum: saçım kısacık ve kızıl olsun.": "I want a change: short hair, in fiery red.",
+	"Uzun, pembe ve dalgalı saçlar hayal ediyorum.": "I dream of long, pink, wavy hair.",
+	"saçın üstünde gezdir": "glide it over the hair",
+	"önce topuzu çöz: topuz aletiyle aşağı çek": "let the bun down first: pull down with the bun tool",
+	"topuz hazır": "the bun is ready",
+	"kalan saçı da tepeye topla": "gather the rest up to the crown too",
+	"çizgiyi kirpik dibinden başlat": "start the line at the lashes",
+	"cildin üstünde gezdir": "glide it over the skin",
+	"inci": "pearl",
+	"şampanya": "champagne",
+	"pudra pembesi": "powder pink",
+	"fuşya": "fuchsia",
+	"kızıl": "brick red",
+	"turuncu": "orange",
+	"hardal": "mustard",
+	"zeytin": "olive",
+	"zümrüt": "emerald",
+	"turkuaz": "turquoise",
+	"gece mavisi": "midnight blue",
+	"lavanta": "lavender",
+	"mor": "purple",
+	"gümüş": "silver",
+	"soğuk kahve": "cool brown",
+	"nötr kahve": "neutral brown",
+	"karamel": "caramel",
+	"kakao": "cocoa",
+	"pembe altın": "rose gold",
+	"yıldızlı siyah": "starry black",
+	"altın sim": "gold glitter",
+	"gümüş sim": "silver glitter",
+	"pembe altın sim": "rose gold glitter",
+	"bakır sim": "copper glitter",
+	"mor sim": "purple glitter",
+	"zümrüt sim": "emerald glitter",
+	"gece mavisi sim": "midnight glitter",
+	"kontür yapıldı": "contour blended",
+	"aydınlatıcı sürüldü": "highlighter applied",
+	"simli eyeliner çekildi": "glitter liner drawn",
+	"saç düzleştirildi": "hair straightened",
+	"saça dalga verildi": "hair waved",
+	"saça bukle yapıldı": "hair curled",
+	"topuz yapıldı": "bun tied",
+	"saç tarandı": "hair brushed",
+	"Saçlarım omzuma dalga dalga insin, göz kapağım da zümrüt yeşili olsun.":
+		"I'd love waves falling to my shoulders, and emerald green on my lids.",
+	"Düğüne gidiyorum. Tepeden bir topuz ve simli bir eyeliner isterim.":
+		"I'm off to a wedding. A high bun and glitter liner, please.",
+	"Saçım düz ve parlak olsun. Yüzüme kontür ve aydınlatıcı da yap.":
+		"Sleek, straight hair for me, with contour and highlighter on my face.",
+	"Kıvır kıvır bukleler, turuncu bir far. Bu kadar neşe bana yeter.":
+		"Bouncy curls and orange shadow. That's all the joy I need.",
 }
 
 static var _english: Translation

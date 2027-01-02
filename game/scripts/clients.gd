@@ -15,6 +15,18 @@ const LIST := [
 	["Derin", "Göz kapağıma koyu kahve, dudağıma yalnızca bal parlatıcı.",
 		{Treatment.Tool.SHADOW: [1], Treatment.Tool.GLOSS: [1]}],
 	["Ada", "Bugün canın ne isterse onu yap, sana bırakıyorum.", {}],
+	["Nil", "Saçlarım omzuma dalga dalga insin, göz kapağım da zümrüt yeşili olsun.",
+		{Treatment.Tool.WAVE: [], Treatment.Tool.SHADOW: [14]}],
+	["Ece", "Düğüne gidiyorum. Tepeden bir topuz ve simli bir eyeliner isterim.",
+		{Treatment.Tool.BUN: [], Treatment.Tool.LINER: []}],
+	["Lara", "Saçım düz ve parlak olsun. Yüzüme kontür ve aydınlatıcı da yap.",
+		{Treatment.Tool.STRAIGHTEN: [], Treatment.Tool.CONTOUR: [], Treatment.Tool.HIGHLIGHT: []}],
+	["Yaz", "Kıvır kıvır bukleler, turuncu bir far. Bu kadar neşe bana yeter.",
+		{Treatment.Tool.CURL: [], Treatment.Tool.SHADOW: [11]}],
+	["Alev", "Değişiklik istiyorum: saçım kısacık ve kızıl olsun.",
+		{Treatment.Tool.LENGTH: [0], Treatment.Tool.DYE: [8]}],
+	["Su", "Uzun, pembe ve dalgalı saçlar hayal ediyorum.",
+		{Treatment.Tool.LENGTH: [2], Treatment.Tool.DYE: [10], Treatment.Tool.WAVE: []}],
 ]
 const ALL_DONE := "Tam istediğim gibi olmuş. Bir dahaki sefere yine sana gelirim."
 const SOME_DONE := "Çok güzel olmuş, bir iki isteğim eksik kalsa da."
@@ -39,6 +51,14 @@ static func score(care: Treatment) -> Vector2i:
 			met += int(care.brows.strays_gone() > 0)
 		elif tool == Treatment.Tool.PEEL:
 			met += int(care.done.peel + care.done.clay > 0)
+		elif tool == Treatment.Tool.LENGTH:
+			met += int(care.hair.length in wishes[tool])
+		elif tool == Treatment.Tool.DYE:
+			met += int(care.hair.color_index() in wishes[tool])
+		elif tool == Treatment.Tool.BUN:
+			met += int(care.hair.tied)
+		elif tool in [Treatment.Tool.STRAIGHTEN, Treatment.Tool.WAVE, Treatment.Tool.CURL]:
+			met += int(care.hair.styled and care.hair.look() == tool - Treatment.Tool.STRAIGHTEN)
 		elif worn.has(tool) and (wishes[tool].is_empty() or worn[tool] in wishes[tool]):
 			met += 1
 	return Vector2i(met, wishes.size())
@@ -47,6 +67,6 @@ static func score(care: Treatment) -> Vector2i:
 static func comment(care: Treatment) -> String:
 	var marks := score(care)
 	if marks.y == 0:
-		var any: bool = not care.makeup.worn().is_empty() or care.done.values().max() > 0 or care.brows.strays_gone() > 0 or care.lashes.count() > 0
+		var any: bool = not care.makeup.worn().is_empty() or care.done.values().max() > 0 or care.brows.strays_gone() > 0 or care.lashes.count() > 0 or care.hair.styled
 		return FREE if any else UNTOUCHED
 	return ALL_DONE if marks.x == marks.y else SOME_DONE if marks.x > 0 else NONE_DONE

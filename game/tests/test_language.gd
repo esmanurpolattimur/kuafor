@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 	# --- kaynak tarama: Türkçe harfli ya da ipucu olan her metnin İngilizcesi var
 	var sources := {}
-	for file in ["treatment", "brows", "lashes", "hud", "menus", "inspection", "compare", "jelly", "makeup", "clients"]:
+	for file in ["treatment", "brows", "lashes", "hud", "menus", "inspection", "compare", "jelly", "makeup", "clients", "hair", "brow_thread", "eyeliner", "head_turn"]:
 		sources[file] = _code("res://scripts/%s.gd" % file)
 	var missing := []
 	var quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")

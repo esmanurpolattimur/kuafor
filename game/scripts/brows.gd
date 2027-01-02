@@ -151,6 +151,20 @@ func wax_off(i: int) -> void:
 	_push(i)
 
 
+## İp tüyü kökünden aldı; tüy ipin gittiği yöne savrulur.
+func thread_off(i: int, way: Vector2) -> void:
+	var c := curve(i)
+	var shape := PackedVector2Array()
+	for q in c:
+		shape.append(q - c[6])
+	_falling.append({"shape": shape, "at": c[6] + way.normalized() * 0.006, "speed": way.normalized() * 0.25 + Vector2(randf_range(-0.1, 0.1), 0.25),
+			"life": 1.0, "falling": true, "width": _width[i]})
+	_gone[i] = 1
+	_mark(roots[i])
+	_push(i)
+	_dirty = true
+
+
 ## Fırçanın bir darbesi: teller darbenin yönüne yatar. Bir tel oynadıysa true.
 func comb(a: Vector2, b: Vector2) -> bool:
 	var way := b - a

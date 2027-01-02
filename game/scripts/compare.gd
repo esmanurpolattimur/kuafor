@@ -6,6 +6,8 @@ extends Control
 const SHOT := Vector2i(760, 860)
 const VIEW_HEIGHT := 2.3          ## Karede görünen yükseklik (birim)
 const VIEW_CENTER := Vector2(0.0, 0.17)
+const WIDE_HEIGHT := 3.15         ## Saç yapıldıysa kare onu da alır
+const WIDE_CENTER := Vector2(0.0, 0.42)
 const DOT := Color(0.20, 0.11, 0.09, 0.72)
 
 var split := 0.5:
@@ -13,6 +15,7 @@ var split := 0.5:
 		split = clampf(value, 0.0, 1.0)
 		queue_redraw()
 
+var wide := false
 var _before: Texture2D
 var _after: Texture2D
 var _points := PackedVector2Array()
@@ -47,7 +50,8 @@ func total() -> int:
 
 ## Gözeneğin çizim alanındaki yeri; alan karenin oranını korur.
 func to_pixel(p: Vector2) -> Vector2:
-	return size.x / SHOT.x * (Vector2(SHOT) * 0.5 + Vector2(p.x - VIEW_CENTER.x, VIEW_CENTER.y - p.y) * (SHOT.y / VIEW_HEIGHT))
+	var middle := WIDE_CENTER if wide else VIEW_CENTER
+	return size.x / SHOT.x * (Vector2(SHOT) * 0.5 + Vector2(p.x - middle.x, middle.y - p.y) * (SHOT.y / (WIDE_HEIGHT if wide else VIEW_HEIGHT)))
 
 
 func _gui_input(event: InputEvent) -> void:

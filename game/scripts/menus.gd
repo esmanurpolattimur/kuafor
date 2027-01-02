@@ -15,8 +15,9 @@ enum Screen { NONE, MAIN, PAUSE, SETTINGS, CONFIRM, RESULT }
 
 const FADE := 0.22
 
-const MAKEUP_STEPS := [[Treatment.Tool.DOTS, "fondöten yedirildi"], [Treatment.Tool.BLUSH, "allık sürüldü"],
-	[Treatment.Tool.SHADOW, "far sürüldü"], [Treatment.Tool.MASCARA, "maskara sürüldü"],
+const MAKEUP_STEPS := [[Treatment.Tool.DOTS, "fondöten yedirildi"], [Treatment.Tool.CONTOUR, "kontür yapıldı"],
+	[Treatment.Tool.BLUSH, "allık sürüldü"], [Treatment.Tool.HIGHLIGHT, "aydınlatıcı sürüldü"],
+	[Treatment.Tool.SHADOW, "far sürüldü"], [Treatment.Tool.LINER, "simli eyeliner çekildi"], [Treatment.Tool.MASCARA, "maskara sürüldü"],
 	[Treatment.Tool.LIPSTICK, "ruj sürüldü"], [Treatment.Tool.GLOSS, "parlatıcı sürüldü"]]
 
 var photo_folder := ""            ## Boşsa kullanıcının Resimler klasörü
@@ -204,6 +205,18 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 	for entry: Array in MAKEUP_STEPS:
 		if worn.has(entry[0]):            # Makyaj istenirse yapılır; yapılmayan eksik gibi durmasın
 			_step(entry[1], 1, "")
+	if care.hair.styled:
+		var look := care.hair.look()
+		if look >= 0:
+			_step(["saç düzleştirildi", "saça dalga verildi", "saça bukle yapıldı"][look], 1, "")
+		if care.hair.length != 1:
+			_step("saç kısaltıldı" if care.hair.length == 0 else "saç uzatıldı", 1, "")
+		if care.hair.color_index() > 0:
+			_step("saç boyandı", 1, "")
+		if care.hair.tied:
+			_step("topuz yapıldı", 1, "")
+		elif look < 0 and care.hair.length == 1 and care.hair.color_index() == 0:
+			_step("saç tarandı", 1, "")
 	_client_name.text = Clients.current()[0]
 	_comment.text = Clients.comment(care)
 	var shades := PackedStringArray()

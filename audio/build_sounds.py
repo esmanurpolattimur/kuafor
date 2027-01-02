@@ -168,3 +168,12 @@ rng = np.random.default_rng(91)
 save("kalem", band(N, 1800, 6200, -0.4) * sway(N, 18, 46, 0.45) + 0.30 * band(N, 400, 1100), rms=-34)
 slide = np.diff(rng.standard_normal(int(0.07 * SR) + 1)) * np.linspace(0.15, 1, int(0.07 * SR)) ** 2
 save("makas", mix(0.20, (0, 0.16, slide), (0.062, 1.0, bell(3150, 0.10, 0.016)), (0.062, 0.6, bell(4700, 0.08, 0.010)), (0.064, 0.7, chirp(900, 420, 0.04, 0.008))), peak=-17)
+
+# Şekillendirici: motorun ince vınlaması ve sıcak havanın hışırtısı; üç saniyede tam tur
+clock = np.arange(N) / SR
+motor = sum(a * np.sin(2 * np.pi * round(f * 3) / 3 * clock + p_) for f, a, p_ in ((236, 0.10, 0), (472, 0.06, 1), (1180, 0.022, 2), (3540, 0.008, 3)))
+save("hava", band(N, 260, 3800, -0.75) * sway(N, 3, 9, 0.10) + motor * 0.55, rms=-30)
+# Saç fırçası: teller arasından geçen dişler
+save("tarama", band(N, 900, 4200, -0.5) * sway(N, 14, 40, 0.55) + 0.5 * crackle * sway(N, 4, 10, 0.5), rms=-31)
+# Topuz lastiği
+save("lastik", mix(0.26, (0, 0.5, chirp(300, 620, 0.12, 0.05)), (0.11, 1.0, chirp(520, 190, 0.07, 0.016)), (0.11, 0.25, puff(0.05, 900, 4200, 0.008))), peak=-16)

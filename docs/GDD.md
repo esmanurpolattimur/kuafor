@@ -178,7 +178,7 @@ Referansta yüz hep karşıdan görünüyor ve ışığı değişmiyor. Bu yüzd
 2. Işıklı görünüm, açık ve kapalı göz halleriyle Cycles'ta dokulara işlenir.
 3. Oyuna bu dokuları taşıyan hafif bir GLB yüz kabartması gider. Normal ve bölge haritaları maske, damla ve rulonun ışığa doğru tepki vermesini sağlar.
 
-Böylece tümleşik grafikte gerçek zamanlı saç ve cilt hesaplamadan referans kalitesine yaklaşılır. Bedeli: kamera yüzün çevresinde dönemez; referansta da dönmüyor.
+Böylece tümleşik grafikte gerçek zamanlı saç ve cilt hesaplamadan referans kalitesine yaklaşılır. Bedeli: kamera yüzün çevresinde dönemez; referansta da dönmüyor. Yalnız saç bölümünde baş döner; orada on iki açıdan işlenmiş kareler 3B başa giydirilir ([Saç](#saç-t)).
 
 ### Sistemler
 | Sistem | Yöntem |
@@ -233,6 +233,7 @@ Videoda bu iki sekmenin yalnızca adı var; oynanışları bu projenin kendi tas
 - **Fırça:** Teller sürülen yöne yatar; yukarı taranınca uzun olanlar belli olur.
 - **Beyaz kalem:** Hazır çizgi yoktur, biçimi oyuncu çizer. Uçlar birleşince içi ağdadan korunur. Çizgi tek düğmeyle silinir, bakım bitince kaybolur.
 - **Kaş makası:** Ağza gelen teller parlar ve oradan kesilir; basılı tutulunca kesmeyi sürdürür. Kesilen uç düşer, dipte en az %12 kalır.
+- **İp:** Bükülü pamuk ip iki uçtan gerilidir; kaşın eğimine kendisi uyar. Üstünden geçtiği 1,5 cm genişlikteki sırayı kökünden alır. Beyaz kalemle çevrilen yere dokunmaz.
 - **Cımbız:** Ucundaki tel parlar. Tutulan tel gerilir, çıkma yönünde daha kısa çekişte kopar, yerinde 9 saniyede sönen bir pembelik kalır.
 
 **Kirpik:** Göz pedi → boy seçimi (8, 10, 12, 14 mm) → tutkal (bir batırma 8 demet) → her gözde 15 yer → yelpazeyle kurutma → tarama → pedleri çıkarma → gözleri açma. Tutkal yaşken ya da ped takılıyken gözler açılmaz. Kirpikler göz kapağını izler: kapalıyken aşağı, açıkken yukarı kıvrılır.
@@ -252,14 +253,36 @@ Bant çıkınca ciltte 11 saniyede sönen hafif bir pembelik kalır. Tüylerin �
 | Sekme | Videoda görülen **[V]** | Bizdeki karşılığı |
 |---|---|---|
 | ten | Ton seçimi, sheer / medium / full örtme, bitiş; yüze sarımsı noktalar, yumuşak fırçayla yedirme, çillerin kapanması | 6 ton, 3 örtme, 3 bitiş. Nokta yalnız fırça üstünden geçince yedirilir; bir nokta sınırlı bir alanı örter **[T]** |
-| yanak | Kırmızı sıvı allık noktaları, beyaz damla sünger | 6 renk, aynı sistem |
-| göz | Kapağa far, dış köşeye koyu ton, geçiş fırçası, maskara | 6 renk, üst üste koyulaşır; geçiş fırçası komşu renkleri karıştırır; maskara her gözde 26 kirpiği ayrı ayrı uzatır |
+| yanak | Kırmızı sıvı allık noktaları, beyaz damla sünger | 6 renk, aynı sistem. Bizim ekimiz **[T]**: 4 kontür (krem çizgi, damla süngerle gölgeye döner) ve 4 aydınlatıcı (ışığın vurduğu yerde parlar) |
+| göz | Kapağa far, dış köşeye koyu ton, geçiş fırçası, maskara | 20 renk; 7'si sedefli. Üst üste koyulaşır; 8 renk simli eyeliner kirpik dibini izler, yukarı çıktıkça kalınlaşır, dış köşeden kuyruk uzar **[T]**; geçiş fırçası komşu renkleri karıştırır; maskara her gözde 26 kirpiği ayrı ayrı uzatır |
 | dudak | Ruj, renkli parlatıcılar, dağıtma fırçası, kenarı temizleyen çubuk | 6 ruj, 6 parlatıcı. Ruj kenardan taşabilir; çubuk yalnız dudağın dışını siler |
 
 - Makyaj cildin ışığını ve dokusunu değiştirmez, rengini değiştirir. Göz açılınca kapağın boyası kapakla birlikte toplanır.
 - Maske ve serum makyajlı cilde sürülmez; nemli sünger makyajı siler. Islak serumun ya da maskenin üstüne makyaj yapılmaz. **[T]**
-- **Müşteri:** Videonun başında adı ve isteği, sonunda yorumu, kullanılan renkler ve "photograph / next client" düğmeleri var **[V]**. Bizde altı müşteri kendi metinleriyle gelir; istek zorunlu değildir, yalnız yorumu değiştirir. Fotoğraf Resimler/Atelier klasörüne kaydedilir (Android'de henüz denenmedi), tarayıcıda indirilir.
-- Videodaki dudak ve göz kalemi, kirpik tarağı ve taçlı (ödüllü) renkler alınmadı. **[T]**
+- **Müşteri:** Videonun başında adı ve isteği, sonunda yorumu, kullanılan renkler ve "photograph / next client" düğmeleri var **[V]**. Bizde on iki müşteri kendi metinleriyle gelir; istek zorunlu değildir, yalnız yorumu değiştirir. Fotoğraf Resimler/Atelier klasörüne kaydedilir (Android'de henüz denenmedi), tarayıcıda indirilir.
+- Videodaki dudak kalemi, kirpik tarağı ve taçlı (ödüllü) renkler alınmadı. **[T]**
+
+### Saç [T]
+
+Videolarda yok; oyuncu isteğiyle eklendi. Cilt ve makyaj sırasında saç iki tokayla arkada durur. Saç sekmesi açılınca tokalar çıkar, saç dökülür; kamera uçlar ve topuz sığsın diye biraz uzaklaşır.
+
+| Alet | Ne yapar |
+|---|---|
+| Saç makası | Kısa (çene), orta (omuz), uzun (göğüs) |
+| Boya fırçası | 14 renk; tutam tutam, yalnız uçlara ya da tek düğmeyle bütün saça |
+| Saç fırçası | Kabaran telleri yatırır, bukleyi yumuşak dalgaya açar |
+| Düzleştirme başlığı | Sıcak havayla teli gerer; düz ve parlak |
+| Dalga başlığı | Kalın silindir, geniş dalga |
+| Bukle başlığı | İnce silindir, sıkı lüle |
+| Topuz lastiği | Yukarı sürükleyince saç tepede toplanır, %90'ı toplanınca lastik takılır; aşağı sürükleyince çözülür |
+
+- Üç başlık tek bir şekillendiricinindir. Aletin biçimi bu projeye özgüdür; gerçek bir markanın tasarımı ya da adı kullanılmaz.
+- Saç 560 tutamdır, her tutamın sekiz parçası ayrı ayrı şekillenir: yalnız uçlar kıvrılabilir, bir yan düz bir yan dalgalı kalabilir. Bilgisayarda 15.120, telefonda ve tarayıcıda 6.720 tel çizilir.
+- **Doğal görünüm:** Üst kat kökten kalkık durur ve daha kısa kesilmiştir; hacim ve katlar buradan gelir. Hiçbir tel komşusuna tam koşut uzanmaz, aralarda uçuşan ince teller vardır, her tutamın tonu biraz başkadır. Dağınık ışık parıltıya ağır basar: tek parça parlak şerit saçı yağlı gösteriyordu.
+- **360 derece dönüş:** Boşluğu ya da yüzü sürükleyince, düğmelerle ya da sol / sağ okla model döner; bırakınca yavaşlar. Önden bakışta onaylı portre durur. Dönünce yerini, 30 derecede bir işlenmiş on iki karenin giydirildiği 3B baş alır; yüzdeki makyaj, kaş ve kirpik ona da taşınır. Arkadaki saça dönerek ulaşılır.
+- Boyanan saç, cilt ve makyaj bölümlerindeki tokalı hâlinde de aynı renkte görünür.
+- Topuz bağlıyken şekillendirici çalışmaz. Topuz öbür sekmelerde de durur; açık saç, bakım aletlerine yer açmak için yeniden tokalanır.
+- Saç yapıldıysa sonuç karesi genişler, bütün saçı gösterir.
 
 ### Ayna
 

@@ -77,6 +77,31 @@ func _initialize() -> void:
 	check(m.dot_at(Vector2(0.32, 0.03)) + m.dot_at(Vector2(0.48, 0.14)) < 0.1, "allık noktası kalmadı")
 	check(m.worn().get(Treatment.Tool.BLUSH, -1) == 0, "gül allık sayıldı (%.2f)" % m.blush_share())
 
+	# --- kontür ve aydınlatıcı
+	t.select(Treatment.Tool.CONTOUR)
+	var cheek := Vector2(-0.44, -0.06)
+	stroke([Vector2(-0.52, 0.0), Vector2(-0.34, -0.12)])
+	stroke([Vector2(0.52, 0.0), Vector2(0.34, -0.12)])
+	stroke([Vector2(-0.3, 0.85), Vector2(0.3, 0.85)])
+	var line := m.color_at(cheek)
+	check(line > 0.25 and line <= 0.51, "kontür saydam bir gölge bırakıyor (%.2f)" % line)
+	check(m.worn().has(Treatment.Tool.CONTOUR), "kontür sayıldı (%.2f)" % m.contour_share())
+	var blushed := m.blush_share()
+	t.undo()
+	t.redo()
+	check(is_equal_approx(m.blush_share(), blushed) and is_equal_approx(m.color_at(cheek), line), "kontür geri alınıp yineleniyor")
+	t.select(Treatment.Tool.PUFF)
+	scrub(cheek, 3)
+	check(m.color_at(cheek) < line and m.color_at(cheek) > 0.02, "damla sünger kontürü yumuşatıyor (%.2f)" % m.color_at(cheek))
+	t.select(Treatment.Tool.HIGHLIGHT)
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			stroke([Vector2(0.34 * side, 0.20), Vector2(0.52 * side, 0.24)])
+	check(m.glow_at(Vector2(0.42, 0.22)) > 0.25, "aydınlatıcı ışıltı bırakıyor (%.2f)" % m.glow_at(Vector2(0.42, 0.22)))
+	check(m.worn().has(Treatment.Tool.HIGHLIGHT), "aydınlatıcı sayıldı (%.2f)" % m.glow_share())
+	stroke([Vector2(0.0, -0.33)])
+	check(heard == "cildin üstünde gezdir" and m.glow_at(Vector2(0, -0.33)) == 0.0, "aydınlatıcı dudağa sürülmüyor")
+
 	# --- bakım ürünleri makyajın üstüne sürülmez, sünger siler
 	t.open_section(Treatment.Section.SKIN)
 	t.select(Treatment.Tool.CLAY)
@@ -88,6 +113,13 @@ func _initialize() -> void:
 	t.open_section(Treatment.Section.EYES)
 	t.select(Treatment.Tool.SHADOW)
 	check(t.character.eyes_closed, "far için gözler kapanıyor")
+	await wait(0.1)
+	check(Makeup.SHADOWS.size() == 20 and game.hud._shade_row.get_child_count() == 20, "yirmi far rengi panelde")
+	var tones := {}
+	for shade: Array in Makeup.SHADOWS:
+		tones[(shade[1] as Color).to_html()] = true
+	check(tones.size() == 20, "yirmi rengin hepsi farklı")
+	check(game.hud._shade_row.get_combined_minimum_size().x <= 420.0, "palet panele sığıyor (%.0f)" % game.hud._shade_row.get_combined_minimum_size().x)
 	stroke([Vector2(0.0, -0.1)])
 	check(heard == "farı göz kapağına sür", "far kapağın dışında uyarıyor")
 	for i in 5:
@@ -103,6 +135,41 @@ func _initialize() -> void:
 	t.select(Treatment.Tool.SWAB)
 	scrub(Vector2(0.48, 0.40), 3)
 	check(m.color_at(Vector2(0.48, 0.40)) < 0.05, "çubuk farı alıyor")
+	t.set_shade(0)
+	t.select(Treatment.Tool.SHADOW)
+	t.set_shade(6)                          # inci: metalik
+	stroke([Vector2(-0.44, 0.40), Vector2(-0.22, 0.40)])
+	check(m.glow_at(Vector2(-0.33, 0.40)) > 0.1, "sedefli far parlıyor (%.2f)" % m.glow_at(Vector2(-0.33, 0.40)))
+	t.set_shade(0)
+	for i in 6:
+		stroke([Vector2(-0.46, 0.40), Vector2(-0.20, 0.40)])
+	check(m.glow_at(Vector2(-0.33, 0.40)) < 0.1, "mat far sedefi örtüyor (%.2f)" % m.glow_at(Vector2(-0.33, 0.40)))
+
+	# --- simli eyeliner
+	t.select(Treatment.Tool.LINER)
+	t.set_shade(1)
+	stroke([Vector2(0.33, 0.60)])
+	check(heard == "çizgiyi kirpik dibinden başlat" and m.liner.share() == 0.0, "eyeliner kirpik dibinden uzakta çizmiyor")
+	for eye in 2:
+		var lash := []
+		for i in range(0, Eyeliner.STEPS, 3):
+			lash.append(Eyeliner.base(eye * Eyeliner.STEPS + i, 1.0) + Vector2(0, 0.006))
+		stroke(lash)
+	check(m.liner.share() > 0.95, "iki göze boydan boya çizildi (%.2f)" % m.liner.share())
+	check(m.worn().get(Treatment.Tool.LINER, -1) == 1, "altın sim sayıldı")
+	check(m.liner.height[Eyeliner.STEPS - 2] > 0.0, "dış köşede kuyruk var")
+	m.liner.advance(1.0, 0.0, Vector2.ZERO)
+	check((m.liner.mesh as ArrayMesh).get_surface_count() == 1, "çizginin modeli kuruldu")
+	var thin: float = m.liner.height[Eyeliner.STEPS + 20]
+	var mid := Eyeliner.base(Eyeliner.STEPS + 20, 1.0)
+	stroke([mid, mid + Vector2(0, 0.03)])
+	check(m.liner.height[Eyeliner.STEPS + 20] > thin + 0.01, "yukarı çıkınca kalınlaşıyor")
+	t.undo()
+	check(is_equal_approx(m.liner.height[Eyeliner.STEPS + 20], thin), "eyeliner geri alınıyor")
+	t.select(Treatment.Tool.SWAB)
+	var drawn := m.liner.share()
+	scrub(Eyeliner.base(10, 1.0), 1)
+	check(m.liner.share() < drawn, "çubuk eyeliner'ı siliyor")
 	t.select(Treatment.Tool.MASCARA)
 	for i in 14:
 		stroke([Vector2(0.20 + i * 0.022, 0.335), Vector2(0.20 + i * 0.022, 0.27)])
@@ -137,7 +204,7 @@ func _initialize() -> void:
 	check(worn.get(Treatment.Tool.LIPSTICK, -1) == 0, "kiraz ruj sayıldı")
 
 	# --- bütün aletler boş yerde, her bölümde basınca hata vermiyor
-	for section in 7:
+	for section in Treatment.Section.size():
 		t.open_section(section)
 		for tool: int in Hud.ON_SHELF[section]:
 			t.select(tool)
@@ -184,7 +251,7 @@ func _initialize() -> void:
 	for i in 40:
 		m._load = Vector2(50, 50)
 		m.work_in(Vector2(-0.3, 0.3), Vector2(-0.27, 0.3), Makeup.BUFF_RADIUS)
-		m.advance(0.0, 0.0)
+		m.advance(0.0, 0.0, Vector2.ZERO)
 	var ms := (Time.get_ticks_usec() - start) / 40000.0
 	check(ms < 12.0, "yedirme karesi %.1f ms" % ms)
 	DirAccess.remove_absolute(Settings.path)

@@ -3,8 +3,13 @@ render_mode unshaded, shadows_disabled, blend_mix, depth_draw_opaque;
 // Işığı Blender'da işlenmiş portre + üstüne sürülen maske.
 #include "mask_common.gdshaderinc"
 #include "color.gdshaderinc"
+#include "sparkle.gdshaderinc"
+#include "dye.gdshaderinc"
 
 uniform sampler2D portrait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D bald : source_color, filter_linear_mipmap_anisotropic, repeat_disable, hint_default_transparent;   // saç açıkken: aynı yüz, saçsız baş
+uniform float hair_open = 0.0;
+uniform sampler2D hair_mask : filter_linear_mipmap, repeat_disable, hint_default_black;   // R tokalı saç, G saç dipleri
 uniform sampler2D eyes_closed : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D face_normal : filter_linear_mipmap, repeat_disable;
 // Göz karesinin portre içindeki yeri: sol üst köşe ve boyut (UV).
@@ -37,6 +42,8 @@ uniform sampler2D base_map : source_color, filter_linear, repeat_disable, hint_d
 uniform sampler2D dots_map : source_color, filter_linear, repeat_disable, hint_default_transparent;    // yedirilmemiş noktalar
 uniform sampler2D color_map : source_color, filter_linear, repeat_disable, hint_default_transparent;   // allık, far, ruj
 uniform sampler2D gloss_map : filter_linear, repeat_disable, hint_default_black;     // R parlatıcı, G ruj
+uniform sampler2D glow_map : source_color, filter_linear, repeat_disable, hint_default_transparent;    // ışıltı: aydınlatıcı ve sedefli far
+uniform vec2 sway = vec2(0.0);
 uniform sampler2D lip_map : filter_linear, repeat_disable, hint_default_black;       // R dudak, G kabarıklık
 uniform float finish = 0.35;                         // 0 mat, 1 ışıltılı
 
@@ -144,8 +151,16 @@ float crumbs(vec2 p) {
 	return smoothstep(r + 0.018, r - 0.018, edge);
 }
 
+// Bir ekran pikselinin portredeki boyu. Koşullu dallarda doku bununla okunur: orada kendi türevini
+// alan ekran kartları üçgen kenarlarında yanlış ayrıntı düzeyi seçip ızgara izi bırakıyor.
+varying flat float texel;
+
+void vertex() {
+	texel = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * FRAME);
+}
+
 vec3 eye_frame(vec2 uv, bool srgb) {
-	return from_image(texture(eyes_closed, clamp((uv - eye_rect.xy) / eye_rect.zw, 0.0, 1.0)).rgb, srgb);
+	return from_image(textureGrad(eyes_closed, clamp((uv - eye_rect.xy) / eye_rect.zw, 0.0, 1.0), vec2(texel / eye_rect.z, 0.0), vec2(0.0, texel / eye_rect.w)).rgb, srgb);
 }
 
 vec3 with_eyelids(vec3 base, vec2 uv, vec2 p, bool srgb) {
@@ -253,6 +268,21 @@ vec3 with_makeup(vec3 col, vec2 uv, vec2 p, bool srgb) {
 		float a = mix(tint.a, smoothstep(0.10, 0.75, tint.a) * 0.95, stain);
 		col = mix(col, mix(powder, cream, max(stain, lip.x)), a);
 	}
+	vec4 glow = bicubic(glow_map, muv);
+	float amount = glow.a * lid.z;
+	if (amount > 0.004) {
+		glow.rgb = from_image(glow.rgb, srgb);
+		vec3 n = normalize(textureGrad(face_normal, uv, vec2(texel, 0.0), vec2(0.0, texel)).rgb * 2.0 - 1.0);
+		float catch_light = 0.45 + 0.9 * pow(max(dot(n, normalize(vec3(sign(p.x) * 0.22, 0.34, 0.91))), 0.0), 9.0);
+		float lum = smoothstep(0.03, 0.40, dot(col, GRAY));
+		vec2 e = vec2(abs(p.x) - EYE.x, p.y - EYE.y - 0.03) / vec2(0.25, 0.13);
+		float metal = 1.0 - smoothstep(0.85, 1.15, length(e));
+		// Kapaktaki pul iri ve belirgin, yanaktaki toz gibi ince
+		vec2 flake = sparkle(lid.xy, mix(430.0, 300.0, metal), sway);
+		col = mix(col, glow.rgb * (0.30 + 0.75 * lum), amount * mix(0.10, 0.34, metal));
+		col += glow.rgb * amount * catch_light * lum * mix(0.17, 0.15, metal);
+		col += (glow.rgb + 0.15) * amount * (flake.y * mix(0.35, 0.95, metal) + flake.x * mix(0.02, 0.07, metal)) * lum;
+	}
 	float wet = smoothstep(0.08, 0.8, shine.x) * lip.x;
 	if (wet > 0.0) {
 		vec2 e = vec2(2.2) / vec2(512.0, 256.0);
@@ -294,7 +324,16 @@ vec3 with_dots(vec3 col, vec2 p, bool srgb) {
 
 void fragment() {
 	vec4 c = texture(portrait, UV);
+	if (hair_open > 0.0) {
+		vec4 b = textureGrad(bald, UV, vec2(texel, 0.0), vec2(0.0, texel));
+		float a = mix(c.a, b.a, hair_open);
+		c = vec4(mix(c.rgb * c.a, b.rgb * b.a, hair_open) / max(a, 0.001), a);
+	}
 	c.rgb = from_image(c.rgb, OUTPUT_IS_SRGB);
+	if (hair_dye.w > 0.0 || root_dye.w > 0.0) {
+		vec2 strands = textureGrad(hair_mask, UV, vec2(texel, 0.0), vec2(0.0, texel)).rg;
+		c.rgb = recolored(c.rgb, mix(hair_dye, root_dye, hair_open), mix(strands.x, strands.y, hair_open), mix(0.050, 0.040, hair_open));
+	}
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * FRAME;
 	float pixel = fwidth(p.y);
 
@@ -403,7 +442,7 @@ void fragment() {
 		vec3 n = vec3(0.0);
 		for (int i = 0; i < 6; i++) {
 			float ang = float(i) * 1.0472;
-			n += texture(face_normal, uv + 0.0045 * vec2(cos(ang), sin(ang))).rgb * 2.0 - 1.0;
+			n += textureGrad(face_normal, uv + 0.0045 * vec2(cos(ang), sin(ang)), vec2(texel, 0.0), vec2(0.0, texel)).rgb * 2.0 - 1.0;
 		}
 		n = normalize(n);
 		float gloss = pow(max(dot(n, normalize(vec3(0.0, 0.34, 0.94))), 0.0), 60.0)
@@ -449,7 +488,7 @@ void fragment() {
 		float crumb = crumbs(p) * residue;
 		float keep = max(1.0 - lifted, crumb);
 
-		float w = max(fwidth(t), 0.012);
+		float w = clamp(fwidth(t), 0.012, 0.40);       // dalın kenarında türev bozuk çıkabilir
 		float cover = smoothstep(0.5 - w, 0.5 + w, t) * keep;
 		float shade = smoothstep(0.16, 0.5, t) * (1.0 - cover) * (1.0 - lifted);
 		if (jelly) {
@@ -470,7 +509,7 @@ void fragment() {
 			float hy = smoothstep(0.4, 0.95, bicubic(mask_map, muv - vec2(0.0, e)).r)
 					- smoothstep(0.4, 0.95, bicubic(mask_map, muv + vec2(0.0, e)).r);
 			float dry = smoothstep(0.15, 0.95, m.g + (vnoise(p * 22.0) - 0.5) * 0.25);
-			vec3 n = texture(face_normal, UV).rgb * 2.0 - 1.0;
+			vec3 n = textureGrad(face_normal, UV, vec2(texel, 0.0), vec2(0.0, texel)).rgb * 2.0 - 1.0;
 			// ıslakken spatula dalgası, kuruyunca ince fırça izi
 			vec2 q = p - vec2(0.0, 0.12);
 			float swirl = length(q * vec2(1.0, 0.8)) * 95.0 + vnoise(p * 9.0) * 5.0;

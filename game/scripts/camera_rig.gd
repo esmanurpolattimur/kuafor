@@ -4,6 +4,8 @@ extends Camera3D
 ## Tekerlek / iki parmak: imlece doğru yakınlaşma. Orta veya sağ tuş: kaydırma.
 
 const MIN_ZOOM := 1.0
+const FAR_ZOOM := 0.87            ## Topuz ve saç uçları kareye sığsın
+const TALL_ZOOM := 0.76           ## Dik ekranda dönen saç yanlardan taşmasın
 const MAX_ZOOM := 4.0
 const WHEEL_STEP := 1.15
 const SMOOTHING := 12.0
@@ -24,6 +26,7 @@ var free_hand := true
 ## Kameranın görebileceği alan. Alt sınır, portrenin omuzdan kesildiği yeri gizler.
 @export var bounds := Rect2(-2.6, -1.16, 5.9, 2.9)
 
+var nearest_out := MIN_ZOOM        ## En uzak görünüş
 var zoom := 1.0
 var center := Vector2.ZERO
 
@@ -97,7 +100,7 @@ func screen_to_plane(pos: Vector2) -> Vector2:
 
 func zoom_at(pos: Vector2, factor: float) -> void:
 	var before := _to_plane(pos, zoom, center)
-	zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	zoom = clampf(zoom * factor, nearest_out, MAX_ZOOM)
 	center += before - _to_plane(pos, zoom, center)
 	_clamp_center()
 
@@ -113,14 +116,19 @@ func focus(where: Vector2, factor: float, wide := BROWS) -> void:
 	if Layout.portrait:
 		var view := _viewport_size()
 		factor = minf(factor, base_height * view.x / view.y / wide)
-	zoom = clampf(factor, MIN_ZOOM, MAX_ZOOM)
+	zoom = clampf(factor, nearest_out, MAX_ZOOM)
 	center = where + lean / zoom
 	_clamp_center()
 
 
+## Saç bölümünde kamera biraz uzaklaşabilir.
+func step_back(on: bool) -> void:
+	nearest_out = (FAR_ZOOM if lean.y == 0.0 else TALL_ZOOM) if on else MIN_ZOOM
+
+
 func reset_view(instant := false) -> void:
-	zoom = MIN_ZOOM
-	center = home
+	zoom = nearest_out
+	center = FACE + lean / zoom
 	_clamp_center()
 	if instant:
 		_shown_zoom = zoom

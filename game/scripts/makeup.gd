@@ -1,6 +1,6 @@
 class_name Makeup
 extends Node3D
-## Makyaj: fondöten, allık, far, maskara, ruj ve parlatıcı.
+## Makyaj: fondöten, kontür, allık, aydınlatıcı, far, eyeliner, maskara, ruj ve parlatıcı.
 ## Sıvı ürün önce nokta nokta durur; fırça ya da sünger onu alıp cilde yedirir.
 ## Renkler MaskLayer ile aynı ızgarada tutulur, face.gdshader yüze işler.
 
@@ -15,6 +15,8 @@ const BLEND_RADIUS := 0.055
 const LIP_RADIUS := 0.030
 const GLOSS_RADIUS := 0.034
 const SWAB_RADIUS := 0.026
+const CONTOUR_RADIUS := 0.042
+const GLOW_RADIUS := 0.070
 const BASE_REACH := 24.0          ## Alınan 1 birim fondötenin örttüğü alan
 const BLUSH_REACH := 7.0
 const COVERAGE: PackedFloat32Array = [0.40, 0.64, 0.88]
@@ -30,7 +32,17 @@ const BASES := [["açık soğuk", Color("e8c6b4")], ["açık sıcak", Color("ebc
 const BLUSHES := [["gül", Color("d9566b")], ["şeftali", Color("ee7d5e")], ["mercan", Color("e5503f")],
 	["erik", Color("a2405f")], ["pembe", Color("ee7f9c")], ["tarçın", Color("b65a3d")]]
 const SHADOWS := [["ela", Color("9a6138")], ["koyu kahve", Color("4a2c1f")], ["bakır", Color("b05c33")],
-	["gül kurusu", Color("a8646a")], ["altın", Color("c99a4e")], ["füme", Color("4a4549")]]
+	["gül kurusu", Color("a8646a")], ["altın", Color("c99a4e"), 0.9], ["füme", Color("4a4549")],
+	["inci", Color("ead9cb"), 1.0], ["şampanya", Color("d9b48f"), 0.9], ["pudra pembesi", Color("dd9aa6")], ["fuşya", Color("c02a78")],
+	["kızıl", Color("9e2f26")], ["turuncu", Color("dc6a2c")], ["hardal", Color("c8922a")],
+	["zeytin", Color("6d6a35")], ["zümrüt", Color("1f7a5a"), 0.7], ["turkuaz", Color("2c9aa6"), 0.6], ["gece mavisi", Color("25386f")],
+	["lavanta", Color("9a84c4")], ["mor", Color("5d2f86"), 0.5], ["gümüş", Color("b4b6bd"), 1.0]]
+const CONTOURS := [["soğuk kahve", Color("7d5a4b")], ["nötr kahve", Color("7c5339")], ["karamel", Color("94613a")], ["kakao", Color("573726")]]
+const GLOWS := [["şampanya", Color("f6dcb4")], ["inci", Color("f5ecea")], ["pembe altın", Color("f4bfae")], ["bal", Color("eebb73")]]
+## ad, renk, simin yoğunluğu
+const LINERS := [["yıldızlı siyah", Color("15121a"), 0.9], ["altın sim", Color("c08a2e"), 1.0], ["gümüş sim", Color("9a9ca6"), 1.0],
+	["pembe altın sim", Color("c27a6a"), 1.0], ["bakır sim", Color("964a24"), 1.0], ["mor sim", Color("552a8c"), 1.0],
+	["zümrüt sim", Color("0f6a4c"), 1.0], ["gece mavisi sim", Color("1a2f74"), 1.0]]
 const LIPSTICKS := [["kiraz", Color("b3162b")], ["gül kurusu", Color("b2545c")], ["mercan", Color("de5240")],
 	["böğürtlen", Color("6d1f3c")], ["ten rengi", Color("b9745f")], ["pembe", Color("d9487c")]]
 const GLOSSES := [["saydam", Color("f3e4df")], ["bal", Color("d88a3f")], ["şeftali", Color("ee8d72")],
@@ -40,22 +52,27 @@ const MODELS := {
 	Treatment.Tool.DOTS: "Aplikator", Treatment.Tool.BLUSH: "Aplikator", Treatment.Tool.GLOSS: "Aplikator",
 	Treatment.Tool.BUFF: "Yayma", Treatment.Tool.PUFF: "Damla", Treatment.Tool.SHADOW: "Far",
 	Treatment.Tool.BLEND: "Gecis", Treatment.Tool.MASCARA: "Maskara", Treatment.Tool.LIPSTICK: "Ruj",
-	Treatment.Tool.SWAB: "Cubuk",
+	Treatment.Tool.SWAB: "Cubuk", Treatment.Tool.CONTOUR: "Kontur", Treatment.Tool.HIGHLIGHT: "Aydinlatici", Treatment.Tool.LINER: "Eyeliner",
 }
 const PALETTES := {
 	Treatment.Tool.DOTS: BASES, Treatment.Tool.BLUSH: BLUSHES, Treatment.Tool.SHADOW: SHADOWS,
 	Treatment.Tool.LIPSTICK: LIPSTICKS, Treatment.Tool.GLOSS: GLOSSES,
+	Treatment.Tool.CONTOUR: CONTOURS, Treatment.Tool.HIGHLIGHT: GLOWS, Treatment.Tool.LINER: LINERS,
+	Treatment.Tool.DYE: Hair.DYES,
 }
 
 var coverage := 1
 var finish := 1
 var picked: Dictionary[int, int] = {Treatment.Tool.DOTS: 3, Treatment.Tool.BLUSH: 0, Treatment.Tool.SHADOW: 0,
-	Treatment.Tool.LIPSTICK: 0, Treatment.Tool.GLOSS: 0}
+	Treatment.Tool.LIPSTICK: 0, Treatment.Tool.GLOSS: 0, Treatment.Tool.CONTOUR: 1, Treatment.Tool.HIGHLIGHT: 0, Treatment.Tool.LINER: 0, Treatment.Tool.DYE: 8}
 var used: Dictionary[int, int] = {}          ## Alet -> yüzde son kullanılan renk
 
 var _base := PackedFloat32Array()            ## Yedirilmiş fondöten: renk, örtme
 var _dots := PackedFloat32Array()            ## Yedirilmemiş sıvı: renk, kalınlık
 var _tint := PackedFloat32Array()            ## Allık, far ve ruj: renk, yoğunluk
+var _glow := PackedFloat32Array()            ## Işıltı: renk, yoğunluk (aydınlatıcı ve simli farlar)
+var _shade := PackedFloat32Array()           ## Kontürün sürüldüğü yer
+var liner := Eyeliner.new()
 var _lips := PackedFloat32Array()            ## Dudakta parlatıcı ve ruj dokusu
 var _rouge := PackedByteArray()              ## Nokta allık mı
 var _coats := PackedFloat32Array()           ## Her kirpikteki maskara, 0..1
@@ -64,7 +81,7 @@ var _lid := PackedFloat32Array()
 var _lip := PackedFloat32Array()             ## 1 dudak, 0 dışarısı
 var _spill := PackedFloat32Array()           ## Rujun taşabildiği yer
 var _maps: Array[ImageTexture] = []
-var _stale: Array[bool] = [true, true, true, true]
+var _stale: Array[bool] = [true, true, true, true, true]
 var _lash_stale := true
 var _saved := {}
 var _load := Vector2.ZERO                    ## Fırçadaki ürün: fondöten, allık
@@ -78,8 +95,9 @@ var _material: ShaderMaterial
 
 
 func _ready() -> void:
-	for layer: PackedFloat32Array in [_base, _dots, _tint]:
+	for layer: PackedFloat32Array in [_base, _dots, _tint, _glow]:
 		layer.resize(N * N * 4)
+	_shade.resize(N * N)
 	_lips.resize(N * N * 2)
 	_rouge.resize(N * N)
 	_coats.resize(LASHES_PER_EYE * 2)
@@ -87,8 +105,12 @@ func _ready() -> void:
 	for i in 3:
 		_maps.append(ImageTexture.create_from_image(Image.create_empty(N, N, false, Image.FORMAT_RGBA8)))
 	_maps.append(ImageTexture.create_from_image(Image.create_empty(N, N, false, Image.FORMAT_RG8)))
+	_maps.append(ImageTexture.create_from_image(Image.create_empty(N, N, false, Image.FORMAT_RGBA8)))
 	add_child(_strands)
 	_strands.position.z = Lashes.Z - 0.02
+	_strands.material.render_priority = 3
+	add_child(liner)
+	liner.position.z = Lashes.Z - 0.04
 	for node: Node3D in _tools():
 		node.visible = false
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
@@ -103,8 +125,8 @@ func _ready() -> void:
 
 func attach(material: ShaderMaterial) -> void:
 	_material = material
-	for i in 4:
-		material.set_shader_parameter(["base_map", "dots_map", "color_map", "gloss_map"][i], _maps[i])
+	for i in 5:
+		material.set_shader_parameter(["base_map", "dots_map", "color_map", "gloss_map", "glow_map"][i], _maps[i])
 	material.set_shader_parameter("painted", false)
 
 
@@ -113,7 +135,7 @@ static func owns(tool: Treatment.Tool) -> bool:
 
 
 func _tools() -> Array:
-	return get_children().filter(func(c: Node) -> bool: return not c is Strands)
+	return get_children().filter(func(c: Node) -> bool: return not c is Strands and not c is Eyeliner)
 
 
 func color_of(tool: int) -> Color:
@@ -150,9 +172,9 @@ func _paint_head(tool: int) -> void:
 	var name_: String = MODELS[tool]
 	var color := _clean[name_]
 	match tool:
-		Treatment.Tool.DOTS, Treatment.Tool.BLUSH, Treatment.Tool.LIPSTICK, Treatment.Tool.GLOSS:
+		Treatment.Tool.DOTS, Treatment.Tool.BLUSH, Treatment.Tool.LIPSTICK, Treatment.Tool.GLOSS, Treatment.Tool.CONTOUR, Treatment.Tool.LINER:
 			color = color_of(tool)
-		Treatment.Tool.SHADOW:
+		Treatment.Tool.SHADOW, Treatment.Tool.HIGHLIGHT:
 			color = color.lerp(color_of(tool), 0.75)
 		Treatment.Tool.BUFF, Treatment.Tool.PUFF:
 			color = color.lerp(_load_color[0], clampf(_load.x / 90.0, 0.0, 0.6)).lerp(_load_color[1], clampf(_load.y / 60.0, 0.0, 0.6))
@@ -222,6 +244,9 @@ func work_in(a: Vector2, b: Vector2, radius: float) -> bool:
 		elif _soften(_tint, p, radius, 0.35, _face):
 			_touch(2)
 			changed = true
+		if _soften(_glow, p, radius, 0.20, _face):
+			_touch(4)
+			changed = true
 		if _soften(_base, p, radius, 0.30, _face):
 			_touch(0)
 			changed = true
@@ -257,8 +282,52 @@ func shade_lid(a: Vector2, b: Vector2) -> bool:
 	var spent := 0.0
 	var steps := maxi(1, ceili(a.distance_to(b) / (SHADOW_RADIUS * 0.4)))
 	for k in range(1, steps + 1):
-		spent += _lay(_tint, a.lerp(b, float(k) / steps), SHADOW_RADIUS, color_of(Treatment.Tool.SHADOW), 0.16, 0.86, _lid)
+		var p := a.lerp(b, float(k) / steps)
+		spent += _lay(_tint, p, SHADOW_RADIUS, color_of(Treatment.Tool.SHADOW), 0.16, 0.86, _lid)
+		# Mat renk, altındaki sedefi örter
+		_lay(_glow, p, SHADOW_RADIUS, color_of(Treatment.Tool.SHADOW).lerp(Color.WHITE, 0.35), 0.16, 0.95, _lid, shimmer())
+	_touch(4)
 	return _done_with(Treatment.Tool.SHADOW, spent)
+
+
+## Seçili farın sedefi: 0 mat, 1 metalik.
+func shimmer() -> float:
+	var shade: Array = SHADOWS[picked[Treatment.Tool.SHADOW]]
+	return shade[2] if shade.size() > 2 else 0.0
+
+
+## Kontür: keskin kenarlı krem çizgi; damla süngerle gölgeye dönüşür.
+func contour(a: Vector2, b: Vector2) -> bool:
+	var spent := 0.0
+	var steps := maxi(1, ceili(a.distance_to(b) / (CONTOUR_RADIUS * 0.4)))
+	for k in range(1, steps + 1):
+		var p := a.lerp(b, float(k) / steps)
+		spent += _lay(_tint, p, CONTOUR_RADIUS, color_of(Treatment.Tool.CONTOUR), 0.30, 0.50, _face)
+		var box := _cells(p, CONTOUR_RADIUS)
+		for y in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				if MaskLayer.cell_to_plane(x, y).distance_to(p) < CONTOUR_RADIUS * 0.8:
+					_shade[y * N + x] = _face[y * N + x]
+	return _done_with(Treatment.Tool.CONTOUR, spent)
+
+
+## Aydınlatıcı: ışığın vurduğu yerlere ince bir parıltı.
+func highlight(a: Vector2, b: Vector2) -> bool:
+	var spent := 0.0
+	var steps := maxi(1, ceili(a.distance_to(b) / (GLOW_RADIUS * 0.4)))
+	for k in range(1, steps + 1):
+		spent += _lay(_glow, a.lerp(b, float(k) / steps), GLOW_RADIUS, color_of(Treatment.Tool.HIGHLIGHT), 0.10, 0.85, _face)
+	if spent > 0.0:
+		_touch(4)
+	return _done_with(Treatment.Tool.HIGHLIGHT, spent)
+
+
+func line_lid(a: Vector2, b: Vector2) -> bool:
+	if not liner.draw_along(a, b, picked[Treatment.Tool.LINER]):
+		return false
+	_saved = {}
+	used[Treatment.Tool.LINER] = picked[Treatment.Tool.LINER]
+	return true
 
 
 func paint_lips(a: Vector2, b: Vector2) -> bool:
@@ -296,6 +365,8 @@ func melt(a: Vector2, b: Vector2, lips: bool) -> bool:
 	var steps := maxi(1, ceili(a.distance_to(b) / (BLEND_RADIUS * 0.4)))
 	for k in range(1, steps + 1):
 		changed = _soften(_tint, a.lerp(b, float(k) / steps), BLEND_RADIUS, 0.5 if lips else 0.28, _lip if lips else _lid, lips) or changed
+		if not lips and _soften(_glow, a.lerp(b, float(k) / steps), BLEND_RADIUS, 0.28, _lid):
+			_touch(4)
 	if changed:
 		_touch(2)
 		_touch(3)
@@ -308,6 +379,9 @@ func clean(a: Vector2, b: Vector2, lips: bool) -> bool:
 	var steps := maxi(1, ceili(a.distance_to(b) / (SWAB_RADIUS * 0.5)))
 	for k in range(1, steps + 1):
 		var p := a.lerp(b, float(k) / steps)
+		if not lips and liner.erase(p, SWAB_RADIUS):
+			_soil = Color(LINERS[used.get(Treatment.Tool.LINER, 0)][1])
+			changed = true
 		var box := _cells(p, SWAB_RADIUS + CELL)
 		for y in range(box.position.y, box.end.y):
 			for x in range(box.position.x, box.end.x):
@@ -315,16 +389,16 @@ func clean(a: Vector2, b: Vector2, lips: bool) -> bool:
 				var near := smoothstep(SWAB_RADIUS + CELL, SWAB_RADIUS * 0.5, MaskLayer.cell_to_plane(x, y).distance_to(p))
 				if lips:
 					near *= 1.0 - smoothstep(0.15, 0.6, _lip[i])
-				if near <= 0.0 or _tint[i * 4 + 3] + _dots[i * 4 + 3] <= 0.0:
+				if near <= 0.0 or _tint[i * 4 + 3] + _dots[i * 4 + 3] + _glow[i * 4 + 3] <= 0.0:
 					continue
 				_soil = Color(_tint[i * 4], _tint[i * 4 + 1], _tint[i * 4 + 2])
-				for layer: PackedFloat32Array in [_tint, _dots]:
+				for layer: PackedFloat32Array in [_tint, _dots, _glow]:
 					layer[i * 4 + 3] = _less(layer[i * 4 + 3], near)
 				_lips[i * 2] = _less(_lips[i * 2], near)
 				_lips[i * 2 + 1] = _less(_lips[i * 2 + 1], near)
 				changed = true
 	if changed:
-		for i in [1, 2, 3]:
+		for i in [1, 2, 3, 4]:
 			_touch(i)
 		_paint_head(Treatment.Tool.SWAB)
 	return changed
@@ -338,13 +412,14 @@ func wipe(p: Vector2, radius: float, amount: float) -> bool:
 		for x in range(box.position.x, box.end.x):
 			var i := y * N + x
 			var near := amount * smoothstep(1.0, 0.55, MaskLayer.cell_to_plane(x, y).distance_to(p) / radius)
-			if near <= 0.0 or _base[i * 4 + 3] + _tint[i * 4 + 3] + _dots[i * 4 + 3] <= 0.0:
+			if near <= 0.0 or _base[i * 4 + 3] + _tint[i * 4 + 3] + _dots[i * 4 + 3] + _glow[i * 4 + 3] <= 0.0:
 				continue
-			for layer: PackedFloat32Array in [_base, _dots, _tint]:
+			for layer: PackedFloat32Array in [_base, _dots, _tint, _glow]:
 				layer[i * 4 + 3] = _less(layer[i * 4 + 3], near)
+			_shade[i] = _less(_shade[i], near)
 			changed = true
 	if changed:
-		for i in 3:
+		for i: int in [0, 1, 2, 4]:
 			_touch(i)
 	return changed
 
@@ -397,6 +472,10 @@ func color_at(p: Vector2) -> float:
 	return _value(_tint, p)
 
 
+func glow_at(p: Vector2) -> float:
+	return _value(_glow, p)
+
+
 func dot_at(p: Vector2) -> float:
 	return _value(_dots, p)
 
@@ -428,7 +507,7 @@ func covers_face() -> bool:
 	for i in N * N:
 		if _base[i * 4 + 3] > 0.05 or _dots[i * 4 + 3] > 0.05:
 			return true
-		if _tint[i * 4 + 3] > 0.05 and _lid[i] < 0.1 and _spill[i] < 0.1:
+		if _tint[i * 4 + 3] + _glow[i * 4 + 3] > 0.05 and _lid[i] < 0.1 and _spill[i] < 0.1:
 			return true
 	return false
 
@@ -449,8 +528,22 @@ func lid_share() -> float:
 func blush_share() -> float:
 	var n := 0
 	for i in N * N:
-		if _tint[i * 4 + 3] > 0.10 and _lid[i] < 0.1 and _spill[i] < 0.1:
+		if _tint[i * 4 + 3] > 0.10 and _lid[i] < 0.1 and _spill[i] < 0.1 and _shade[i] < 0.5:
 			n += 1
+	return float(n) / 1400.0
+
+
+func contour_share() -> float:
+	var n := 0
+	for i in N * N:
+		n += int(_shade[i] > 0.5 and _tint[i * 4 + 3] > 0.06)
+	return float(n) / 1400.0
+
+
+func glow_share() -> float:
+	var n := 0
+	for i in N * N:
+		n += int(_glow[i * 4 + 3] > 0.08 and _lid[i] < 0.1)
 	return float(n) / 1400.0
 
 
@@ -481,6 +574,7 @@ func coated() -> int:
 func worn() -> Dictionary[int, int]:
 	var shares := {Treatment.Tool.DOTS: base_share() > 0.10, Treatment.Tool.BLUSH: blush_share() > 0.10,
 		Treatment.Tool.SHADOW: lid_share() > 0.10, Treatment.Tool.MASCARA: coated() > 6,
+		Treatment.Tool.CONTOUR: contour_share() > 0.10, Treatment.Tool.HIGHLIGHT: glow_share() > 0.08, Treatment.Tool.LINER: liner.share() > 0.15,
 		Treatment.Tool.LIPSTICK: _cream_share() > 0.25, Treatment.Tool.GLOSS: gloss_share() > 0.20}
 	var found: Dictionary[int, int] = {}
 	for tool: int in shares:
@@ -513,6 +607,7 @@ func _share(layer: PackedFloat32Array, zone: PackedFloat32Array, least: float) -
 func snapshot() -> Dictionary:
 	if _saved.is_empty():
 		_saved = {"base": _base.duplicate(), "dots": _dots.duplicate(), "tint": _tint.duplicate(), "lips": _lips.duplicate(),
+			"glow": _glow.duplicate(), "shade": _shade.duplicate(), "liner": liner.snapshot(),
 			"rouge": _rouge.duplicate(), "coats": _coats.duplicate(), "used": used.duplicate()}
 	return _saved
 
@@ -524,6 +619,9 @@ func restore(state: Dictionary) -> void:
 	_dots = state.dots.duplicate()
 	_tint = state.tint.duplicate()
 	_lips = state.lips.duplicate()
+	_glow = state.glow.duplicate()
+	_shade = state.shade.duplicate()
+	liner.restore(state.liner)
 	_rouge = state.rouge.duplicate()
 	_coats = state.coats.duplicate()
 	used = state.used.duplicate()
@@ -533,15 +631,17 @@ func restore(state: Dictionary) -> void:
 	_saved = state
 
 
-func advance(lids: float, breath: float) -> void:
+func advance(lids: float, breath: float, at: Vector2) -> void:
 	_strands.position.y = breath
+	liner.advance(lids, breath, at)
+	_material.set_shader_parameter("sway", at * 2.2)
 	_strands.material.set_shader_parameter("lids", lids)
 	if _lash_stale:
 		_lash_stale = false
 		_draw_lashes()
 	_material.set_shader_parameter("finish", FINISH[finish])
 	var sent := false
-	for i in 4:
+	for i in 5:
 		if _stale[i]:
 			_stale[i] = false
 			sent = sent or not used.is_empty()
@@ -551,9 +651,9 @@ func advance(lids: float, breath: float) -> void:
 
 
 func _image(which: int) -> Image:
-	var layer: PackedFloat32Array = [_base, _dots, _tint, _lips][which]
-	var image := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF if which < 3 else Image.FORMAT_RGF, layer.to_byte_array())
-	image.convert(Image.FORMAT_RGBA8 if which < 3 else Image.FORMAT_RG8)
+	var layer: PackedFloat32Array = [_base, _dots, _tint, _lips, _glow][which]
+	var image := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF if which != 3 else Image.FORMAT_RGF, layer.to_byte_array())
+	image.convert(Image.FORMAT_RGBA8 if which != 3 else Image.FORMAT_RG8)
 	return image
 
 
@@ -565,7 +665,7 @@ func _touch(which: int) -> void:
 # ------------------------------------------------------------ ızgara
 
 ## Rengi alana yedirir; örtme sınıra yaklaşır, aşmaz. Eklenen miktarı döndürür.
-func _lay(layer: PackedFloat32Array, p: Vector2, radius: float, color: Color, rate: float, cap: float, zone: PackedFloat32Array) -> float:
+func _lay(layer: PackedFloat32Array, p: Vector2, radius: float, color: Color, rate: float, cap: float, zone: PackedFloat32Array, share := 1.0) -> float:
 	var spent := 0.0
 	var box := _cells(p, radius + CELL * 3.0)
 	for y in range(box.position.y, box.end.y):
@@ -583,7 +683,9 @@ func _lay(layer: PackedFloat32Array, p: Vector2, radius: float, color: Color, ra
 			var k := rate * limit * smoothstep(1.0, 0.25, MaskLayer.cell_to_plane(x, y).distance_to(p) / radius)
 			if k <= 0.0:
 				continue
-			var more := maxf(cap * minf(limit * 1.4, 1.0) - a, 0.0) * k
+			var more := maxf(cap * minf(limit * 1.4, 1.0) * share - a, 0.0) * k
+			if share < 1.0 and a > cap * share:
+				more = -minf(a - cap * share, a) * k
 			var blend := k * 0.8 if cap > 0.5 else more / maxf(a + more, 0.001)
 			if a >= 0.02:
 				layer[at] = lerpf(layer[at], color.r, blend)

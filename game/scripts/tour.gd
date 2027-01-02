@@ -68,6 +68,7 @@ func run() -> void:
 	await _brows()
 	await _lashes()
 	await _makeup()
+	await _hair()
 	await _screens()
 	print("TUR ekran belleği %.0f MB, pencere öndeyken geçen kare %%%.0f" % [
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 100.0 - 100.0 * _unfocused / maxi(_frames, 1)])
@@ -117,6 +118,11 @@ func _makeup() -> void:
 	_report("fondöten")
 	_start()
 	await _tab(4)
+	await _pick(Treatment.Tool.CONTOUR)
+	for side: float in [-1.0, 1.0]:
+		await _sweep([Vector2(0.55 * side, 0.01), Vector2(0.34 * side, -0.12)], 0.2)
+		await _sweep([Vector2(0.50 * side, -0.42), Vector2(0.32 * side, -0.64)], 0.2)
+	await _shot("8_kontur")
 	await _pick(Treatment.Tool.BLUSH)
 	for side: float in [-1.0, 1.0]:
 		await _sweep([Vector2(0.32 * side, 0.03), Vector2(0.48 * side, 0.14)], 0.15)
@@ -124,6 +130,12 @@ func _makeup() -> void:
 	for side: float in [-1.0, 1.0]:
 		for i in 4:
 			await _sweep([Vector2(0.30 * side, 0.02), Vector2(0.50 * side, 0.15), Vector2(0.40 * side, 0.02)], 0.12)
+		await _sweep([Vector2(0.54 * side, -0.02), Vector2(0.36 * side, -0.13), Vector2(0.52 * side, 0.0)], 0.12)
+		await _sweep([Vector2(0.50 * side, -0.44), Vector2(0.34 * side, -0.62), Vector2(0.48 * side, -0.46)], 0.12)
+	await _pick(Treatment.Tool.HIGHLIGHT)
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			await _sweep([Vector2(0.36 * side, 0.19), Vector2(0.54 * side, 0.26)], 0.12)
 	await _tab(5)
 	await _pick(Treatment.Tool.SHADOW)
 	for side: float in [-1.0, 1.0]:
@@ -132,12 +144,19 @@ func _makeup() -> void:
 	await _pick(Treatment.Tool.BLEND)
 	for side: float in [-1.0, 1.0]:
 		await _sweep([Vector2(0.20 * side, 0.45), Vector2(0.48 * side, 0.45), Vector2(0.20 * side, 0.45)], 0.15)
+	await _pick(Treatment.Tool.LINER)
+	for eye in 2:
+		var line := []
+		for i in range(0, Eyeliner.STEPS, 5):
+			line.append(Eyeliner.base(eye * Eyeliner.STEPS + i, 1.0) + Vector2(0, 0.010))
+		await _sweep(line, 0.05)
+	_check(m.liner.share() > 0.7, "simli eyeliner kirpik dibinin %%%.0f'inde" % (m.liner.share() * 100.0))
 	await _pick(Treatment.Tool.MASCARA)
 	for side: float in [-1.0, 1.0]:
 		for i in 12:
 			await _sweep([Vector2((0.20 + i * 0.026) * side, 0.34), Vector2((0.20 + i * 0.026) * side, 0.27)], 0.07)
 	await _shot("8_goz")
-	_report("allık, far ve maskara")
+	_report("kontür, allık, aydınlatıcı, far, eyeliner ve maskara")
 	_start()
 	await _tab(6)
 	await _pick(Treatment.Tool.LIPSTICK)
@@ -150,7 +169,72 @@ func _makeup() -> void:
 	await _sweep([Vector2(-0.16, -0.36), Vector2(0.16, -0.36), Vector2(0.10, -0.27), Vector2(-0.10, -0.27)], 0.25)
 	await _shot("8_dudak")
 	_report("ruj ve parlatıcı")
-	_check(m.worn().size() == 6, "altı makyaj ürünü de yüzde: %s" % [m.worn()])
+	_check(m.worn().size() == 9, "dokuz makyaj ürünü de yüzde: %s" % [m.worn()])
+
+
+## Saç: fırça, düzleştirme, dalga, bukle ve topuz; her biri bütün saça uygulanır.
+func _hair() -> void:
+	var h := _t.hair
+	await _tab(7)
+	_start()
+	await _wait(1.4)
+	_check(h.is_open and h._loose >= 1.0, "saç açıldı")
+	_report("saçın açılması")
+	_start()
+	await _press(Vector2(0.0, 0.1))
+	for i in 8:
+		await _glide(Vector2(-0.3 + 0.075 * i, 0.1), Vector2(-0.225 + 0.075 * i, 0.1), 0.05)
+	await _release(Vector2(0.3, 0.1))
+	_check(absf(_t.turn.yaw) > 0.3, "yüzden sürükleyince model döndü")
+	_t.turn.push = 1.0
+	await _wait(3.2)
+	_t.turn.push = 0.0
+	_report("360 derece dönüş")
+	await _shot("9_sac_donus")
+	_t.turn.home()
+	await _wait(1.0)
+	await _pick(Treatment.Tool.LENGTH)
+	for i: int in [2, 0, 1]:
+		await _click(_hud._hair_lengths[i].get_global_rect().get_center())
+		await _wait(1.1)
+		_check(h.length == i, "saç boyu: " + Hair.LENGTHS[i])
+	await _pick(Treatment.Tool.DYE)
+	_start()
+	await _click((_hud._shade_row.get_child(7) as Control).get_global_rect().get_center())
+	for side: float in [-1.0, 1.0]:
+		await _sweep([Vector2(0.8 * side, -0.1), Vector2(0.9 * side, -0.75)], 0.5)
+	_report("saç boyama")
+	_check(h._average.w > 0.0, "uçlar boyandı")
+	await _click(_hud._dye_all.get_global_rect().get_center())
+	_check(h.color_index() == 7, "bütün saç boyandı")
+	for step: Array in [[Treatment.Tool.HAIRBRUSH, "fırça", -1, 1], [Treatment.Tool.STRAIGHTEN, "düzleştirme", 0, 2],
+			[Treatment.Tool.WAVE, "dalga", 1, 2], [Treatment.Tool.CURL, "bukle", 2, 2]]:
+		await _pick(step[0])
+		_start()
+		for turn: int in step[3]:
+			_t.turn.yaw = PI * turn           # İkinci geçiş arkadan
+			await _wait(0.2)
+			for x: float in [0.15, 0.45, 0.72, 0.95]:
+				for side: float in [-1.0, 1.0]:
+					var top := Vector2(x * side, 1.30 - 0.75 * x * x)
+					if _t.wants_turn(top):
+						_check(false, "saça basılamadı: %s" % top)
+					await _sweep([top, Vector2(x * side, 0.95 if x < 0.5 and turn == 0 else -0.98)], 0.14 if x < 0.5 and turn == 0 else 0.5)
+		_report("saç: " + step[1])
+		_t.turn.yaw = 0.0
+		await _wait(0.2)
+		if step[2] >= 0:
+			_check(h.look() == step[2], "saç biçimi: " + step[1])
+		await _shot("9_sac_%d" % (step[2] + 1))
+	await _pick(Treatment.Tool.BUN)
+	_start()
+	for x: float in [-0.95, 0.95, -0.6, 0.6, -0.3, 0.3, 0.0]:
+		if not h.tied:
+			await _sweep([Vector2(x, -0.95), Vector2(x * 0.9, 0.5), Vector2(x * 0.3, 1.35)], 0.3)
+	_check(h.tied, "topuz bağlandı")
+	await _wait(0.8)
+	_report("topuz")
+	await _shot("9_sac_4")
 
 
 func _sweep(points: Array, seconds: float) -> void:
@@ -200,6 +284,14 @@ func _brows() -> void:
 	_report("kaş makası")
 	_check(b.trimmed() >= 20, "makas %d teli kısalttı" % b.trimmed())
 	await _wax()
+	await _pick(Treatment.Tool.THREAD)
+	_start()
+	var before := b.plucked()
+	for x: float in [-0.04, 0.04]:
+		await _sweep([Vector2(x, 0.48), Vector2(x, 0.72)], 0.5)
+		await _shot("7_ip")
+	_report("iple alma")
+	_check(b.plucked() > before, "ip kaşların arasından %d tüy aldı" % (b.plucked() - before))
 	await _pick(Treatment.Tool.PLUCK)
 	_start()
 	var left := 0

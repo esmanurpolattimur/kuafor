@@ -27,7 +27,7 @@ func _initialize() -> void:
 	check(t.section == Treatment.Section.BROWS and shelf() == Hud.ON_SHELF[1] and cam.zoom == Treatment.CLOSE_UP, "kaş sekmesi: aletler ve yakınlaşma")
 	for i in 5:
 		await process_frame
-	check(not hud._next.disabled and hud._previous.disabled, "altı aletli sekmede sağ ok açık")
+	check(not hud._next.disabled and hud._previous.disabled, "yedi aletli sekmede sağ ok açık")
 	check(hud._tabs[1].button_pressed and not hud._tabs[0].button_pressed, "seçili sekme işaretli")
 	await click(hud._tabs[1])
 	check(hud._tabs[1].button_pressed, "aynı sekmeye basmak seçimi bozmuyor")

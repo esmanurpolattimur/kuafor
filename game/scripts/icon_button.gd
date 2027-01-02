@@ -32,6 +32,17 @@ func _draw() -> void:
 		"left", "right":
 			var side := -1.0 if icon_name == "left" else 1.0
 			draw_polyline(PackedVector2Array([c + Vector2(-4 * side, -9), c + Vector2(5 * side, 0), c + Vector2(-4 * side, 9)]), ink, LINE, true)
+		"turn_left", "turn_right":
+			# Başın çevresinde dönen ok
+			var side := -1.0 if icon_name == "turn_left" else 1.0
+			draw_arc(c + Vector2(0, -4), 5.5, 0.0, TAU, 24, ink, LINE, true)
+			var arc := PackedVector2Array()
+			for i in 17:
+				var a := lerpf(PI * 1.12, 0.12, i / 16.0)
+				arc.append(c + Vector2(cos(a) * 13.0 * side, sin(a) * 7.0 + 3.0))
+			draw_polyline(arc, ink, LINE, true)
+			var tip := arc[16]
+			draw_polyline(PackedVector2Array([tip + Vector2(-6.0 * side, -0.5), tip, tip + Vector2(1.5 * side, 6.0)]), ink, LINE, true)
 		"dots":
 			for x in [-9.0, 0.0, 9.0]:
 				draw_circle(c + Vector2(x, 0), 2.6, ink, true, -1.0, true)

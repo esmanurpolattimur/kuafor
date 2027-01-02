@@ -9,14 +9,19 @@ const GLASS := 0.857              ## Camın çerçeve görüntüsündeki payı
 const INTERVAL := 1.0 / 30.0      ## Yansıma saniyede en çok 30 kez çizilir
 const VIEW_HEIGHT := 2.36
 const VIEW_CENTER := Vector2(0.0, 0.24)
+const WIDE_HEIGHT := 3.1
+const WIDE_CENTER := Vector2(0.0, 0.41)
 
 var spot: Control                 ## Paneldeki yeri
 var large := false
 var small := SMALL
+var wide := false                 ## Saç açıkken bütün saç görünür
 var hangs := false                ## Üst köşede asılı: aşağı doğru büyür
 
 var _shown := 0.0                 ## 0 küçük, 1 büyük
 var _wait := 0.0
+var _far := 0.0
+var _camera: Camera3D
 var _view: SubViewport
 var _glass: TextureRect
 var _frame: TextureRect
@@ -32,6 +37,7 @@ func _ready() -> void:
 	camera.size = VIEW_HEIGHT
 	camera.position = Vector3(VIEW_CENTER.x, VIEW_CENTER.y, 10.0)
 	_view.add_child(camera)
+	_camera = camera
 	add_child(_view)
 	_glass = _layer(_view.get_texture())
 	_glass.material = ShaderMaterial.new()
@@ -48,6 +54,11 @@ func _process(delta: float) -> void:
 	var goal := 1.0 if large else 0.0
 	_shown = move_toward(_shown, goal, delta * 5.0)
 	_place()
+	_far = move_toward(_far, 1.0 if wide else 0.0, delta * 2.5)
+	var k := smoothstep(0.0, 1.0, _far)
+	_camera.size = lerpf(VIEW_HEIGHT, WIDE_HEIGHT, k)
+	var middle := VIEW_CENTER.lerp(WIDE_CENTER, k)
+	_camera.position = Vector3(middle.x, middle.y, 10.0)
 	_wait -= delta
 	if _wait <= 0.0 and is_visible_in_tree():
 		_wait = INTERVAL
