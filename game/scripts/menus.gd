@@ -103,7 +103,17 @@ func _arrange() -> void:
 	_main.offset_top = -46.0 if up else 0.0
 	_main.offset_bottom = -46.0 if up else 0.0
 	_main_title.add_theme_font_size_override("font_size", 72 if up else 104)
-	_main_sheet.visible = up
+	# Kareye yakın yatay ekranda (tablet) yazı saçın üstüne gelir; arkasına panel konur
+	var tight := not up and view.x < view.y * 1.55
+	_main_sheet.visible = up or tight
+	_main_sheet.set_anchors_preset(Control.PRESET_RIGHT_WIDE if tight else Control.PRESET_BOTTOM_WIDE)
+	_main_sheet.offset_left = -510.0 if tight else 0.0
+	_main_sheet.offset_top = 0.0 if tight else -Layout.SHEET
+	_main_sheet.offset_right = 0.0
+	_main_sheet.offset_bottom = 0.0
+	if tight:
+		_main.offset_left = -465.0
+		_main.offset_right = -45.0
 	for card in _cards:
 		card.custom_minimum_size.x = minf(card.get_meta("width"), view.x - 32.0)
 	_result.vertical = up
