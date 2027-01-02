@@ -25,13 +25,15 @@ func _initialize() -> void:
 	var shelf := hud._shelf.get_global_rect()
 	var slot: Button = hud._slots[Treatment.Tool.ROLLER]
 	check(slot.get_global_rect().position.x > shelf.end.x - 5 and hud._previous.disabled and not hud._next.disabled, "rulo okun arkasında")
-	await click(hud._next.get_global_rect().get_center())
-	await create_timer(0.35).timeout
+	for i in 2:
+		await click(hud._next.get_global_rect().get_center())
+		await create_timer(0.35).timeout
 	check(shelf.grow(1).encloses(slot.get_global_rect()) and hud._next.disabled and not hud._previous.disabled, "ok aletleri kaydırıyor")
 	await click(slot.get_global_rect().get_center())
 	check(t.tool == Treatment.Tool.ROLLER and t.roller.visible, "rulo panelden seçiliyor")
-	await click(hud._previous.get_global_rect().get_center())
-	await create_timer(0.35).timeout
+	for i in 2:
+		await click(hud._previous.get_global_rect().get_center())
+		await create_timer(0.35).timeout
 	check(hud._previous.disabled, "geri ok başa dönüyor")
 
 	# --- boş cilt

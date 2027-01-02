@@ -124,7 +124,7 @@ func _initialize() -> void:
 	await click(hud._finish_button)
 	await wait(1.5)
 	check(game.state == Game.State.RESULT and shown(menus._score_note) == "pores cleared  ·  out of %d" % menus.compare.total(), "sonuç ekranı İngilizce")
-	var row: Array = menus._steps.get_child(0).get_children().slice(1).map(shown)
+	var row: Array = menus._steps.get_child(2).get_children().slice(1).map(shown)
 	check(row == ["mask peeled", "3 times"] and menus._time.text.begins_with("time  0 min"), "adımlar ve süre İngilizce %s" % [row])
 	check(Rect2(0, 0, 1920, 1080).encloses(menus._pages[Menus.Screen.RESULT].get_child(0).get_global_rect()), "sonuç kartı ekrana sığıyor")
 

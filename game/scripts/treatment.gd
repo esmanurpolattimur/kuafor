@@ -13,7 +13,7 @@ signal peeled(piece: PeeledPiece)
 
 enum Tool { NONE, CHARCOAL, FAN, PEEL, SERUM, ROLLER, JELLY, CLAY, SPONGE, BRUSH, PLUCK, PAD, LASH, WAX, STRIP, PENCIL, SCISSORS,
 		DOTS, BUFF, BLUSH, PUFF, SHADOW, BLEND, MASCARA, LIPSTICK, GLOSS, SWAB,
-		THREAD, CONTOUR, HIGHLIGHT, LINER, HAIRBRUSH, STRAIGHTEN, WAVE, CURL, BUN, DYE, LENGTH }
+		THREAD, CONTOUR, HIGHLIGHT, LINER, HAIRBRUSH, STRAIGHTEN, WAVE, CURL, BUN, DYE, LENGTH, EXTRACT }
 enum Section { SKIN, BROWS, LASHES, BASE, CHEEKS, EYES, LIPS, HAIR }
 
 ## Hangi alet hangi ürünü sürer
@@ -54,7 +54,7 @@ const SECOND_FINGER := 0.45       ## İkinci parmak bu süre içinde gelirse ba�
 ## Parmakla kullanırken ucu parmağın biraz üstünde duran aletler
 const FINE: PackedInt32Array = [Tool.CHARCOAL, Tool.JELLY, Tool.CLAY, Tool.BRUSH, Tool.PLUCK, Tool.LASH, Tool.WAX, Tool.PENCIL, Tool.SCISSORS, Tool.SERUM,
 	Tool.DOTS, Tool.BLUSH, Tool.SHADOW, Tool.BLEND, Tool.MASCARA, Tool.LIPSTICK, Tool.GLOSS, Tool.SWAB,
-	Tool.THREAD, Tool.CONTOUR, Tool.LINER]
+	Tool.THREAD, Tool.CONTOUR, Tool.LINER, Tool.EXTRACT]
 
 @export var camera: CameraRig
 @export var character: Character
@@ -86,6 +86,8 @@ var mask := MaskLayer.new()
 var pores := Pores.new()
 var drops := SerumDrops.new()
 var moisture := Moisture.new()
+var blemishes := Blemishes.new()
+var extractor: Node3D = (load("res://assets/models/sivilce.glb") as PackedScene).instantiate()
 var tool := Tool.NONE
 var section := Section.SKIN
 var lash_size := 1                ## Lashes.LENGTHS sırası
@@ -147,6 +149,8 @@ var _snip_wait := 0.0
 var _aim_at := Vector2.INF
 var _aim_turn := 0.0
 var _tidy := false                ## Çevre temizliği bu bakımda kutlandı
+var _near := false                ## Kamera sivilceye yaklaştı
+var _seek_wait := 0.0             ## Sıradaki sivilceye geçmeden önceki bekleme
 var _pulling := false             ## Bant çekiliyor (bastırılmıyor)
 
 
@@ -162,7 +166,11 @@ func _ready() -> void:
 		material.set_shader_parameter("tint_map", mask.tint_texture)
 	_peel_material.set_shader_parameter("pore_map", pores.texture)
 	character.face_material.set_shader_parameter("moist_map", moisture.texture)
-	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, wax_stick, pencil, scissors, fan, tweezers, dropper, roller]:
+	add_child(extractor)
+	character.face_material.set_shader_parameter("blemish_count", 0)
+	character.face_material.set_shader_parameter("plug_count", 0)
+	character.face_material.set_shader_parameter("squeeze", Vector3.ZERO)
+	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, wax_stick, pencil, scissors, fan, tweezers, dropper, roller, extractor]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			var material: BaseMaterial3D = mesh.get_active_material(0)
 			material.roughness = maxf(material.roughness, MIN_ROUGHNESS)
@@ -327,6 +335,14 @@ func select(next: Tool) -> void:
 	tweezers.visible = tool in [Tool.PEEL, Tool.PLUCK]
 	dropper.visible = tool == Tool.SERUM
 	roller.visible = tool == Tool.ROLLER
+	extractor.visible = tool == Tool.EXTRACT
+	_seek_wait = 0.0
+	if tool == Tool.EXTRACT:
+		if not _near:
+			_seek_blemish(Vector2(0.0, 0.1))
+	elif _near and tool != Tool.SWAB:
+		_near = false
+		camera.reset_view()
 	makeup.hold(tool)
 	hair.hold(tool)
 	if tool == Tool.DYE:
@@ -501,7 +517,7 @@ func press(p: Vector2) -> void:
 	_held_for = 0.0
 	_recorded = false
 	match tool:
-		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY, Tool.SERUM when makeup.covers_face():
+		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY, Tool.SERUM, Tool.EXTRACT when makeup.covers_face():
 			hint.emit("önce makyajı nemli süngerle sil")
 			return
 		Tool.CHARCOAL, Tool.JELLY, Tool.CLAY:
@@ -553,7 +569,7 @@ func press(p: Vector2) -> void:
 			if mask.kind != MaskLayer.Kind.CLAY and mask.thickness_at(p) >= MaskLayer.EDGE and mask.dryness_at(p) > 0.5:
 				hint.emit("kuruyan maskeyi cımbızla soy")
 				return
-			if mask.is_empty() and drops.count() == 0 and not makeup.covers_face():
+			if mask.is_empty() and drops.count() == 0 and not makeup.covers_face() and not blemishes.is_messy():
 				hint.emit("silinecek bir şey yok")
 			_before = _state()
 			_had_mask = not mask.is_empty()
@@ -631,6 +647,19 @@ func press(p: Vector2) -> void:
 				return
 			_before = _state()
 			_lash(p)
+		Tool.EXTRACT:
+			if mask.thickness_at(p) >= MaskLayer.EDGE:
+				hint.emit(_clear_first())
+				return
+			if not blemishes.grab(p):
+				hint.emit("sıkılacak sivilce kalmadı" if blemishes.all_out() else "halkayı beyaz ucun üstüne koy")
+				return
+			_before = _state()
+			_seek_wait = 0.0
+			sounded.emit("tut")
+		Tool.SWAB when section == Section.SKIN:
+			_before = _state()
+			_dab(p, p)
 		_ when Makeup.owns(tool):
 			if not _may_paint(p):
 				return
@@ -683,6 +712,13 @@ func move(p: Vector2) -> void:
 			var steps := maxi(1, ceili(_last.distance_to(p) / 0.01))
 			for k in range(1, steps + 1):
 				_lash(_last.lerp(p, float(k) / steps))
+			_last = p
+		Tool.EXTRACT:
+			if blemishes.held >= 0 and p.distance_to(blemishes.at[blemishes.held]) > Blemishes.SLIP:
+				blemishes.let_go()
+				hint.emit("halka kaydı, yeniden yerleştir")
+		Tool.SWAB when section == Section.SKIN:
+			_dab(_last, p)
 			_last = p
 		Tool.THREAD:
 			_roll_thread(_last, p)
@@ -980,6 +1016,8 @@ func _wipe(a: Vector2, b: Vector2) -> void:
 		var wiped := mask.wipe(at, SPONGE_RADIUS, SPONGE_RATE * way / steps)
 		var taken := drops.absorb(at, Vector2.RIGHT, Vector2(0.0, SPONGE_RADIUS * 0.75))
 		var rinsed := makeup.wipe(at, SPONGE_RADIUS, SPONGE_RATE * way / steps)
+		if blemishes.wipe(at, at, SPONGE_RADIUS * 0.8):
+			_remember_once()
 		if not wiped and not rinsed and taken <= 0.0:
 			continue
 		if not _before.is_empty():
@@ -991,6 +1029,51 @@ func _wipe(a: Vector2, b: Vector2) -> void:
 			_foam.albedo_color = Color.WHITE.lerp(_soil, 0.85)
 			if mask.thickness_at(at) < MaskLayer.EDGE:
 				moisture.spread(at, Vector2.RIGHT, Vector2(0.03, 0.07), 0.35)
+
+
+## Pamuklu çubuk sivilceden çıkanı alır.
+func _dab(a: Vector2, b: Vector2) -> void:
+	if not blemishes.wipe(a, b, Makeup.SWAB_RADIUS):
+		return
+	_remember_once()
+	sounded.emit("damla")
+	if blemishes.all_clear():
+		sounded.emit("temiz")
+		hint.emit("cilt temizlendi, serum kızarıklığı alır")
+
+
+## Kamerayı p'ye en yakın dolu sivilceye götürür.
+func _seek_blemish(p: Vector2) -> void:
+	var i := blemishes.nearest(p)
+	if i < 0 and blemishes.plugs_out() == blemishes.plug_at.size():
+		return
+	_near = true
+	camera.focus(blemishes.at[i] * Vector2(0.85, 0.95) if i >= 0 else Vector2(0.0, 0.12), 3.2, 0.8)
+
+
+## Basılı tutulan sivilceyi sıkar; görünürde iş kalmayınca sıradakine geçer.
+func _squeeze(delta: float) -> void:
+	if _pressed and blemishes.held >= 0:
+		var i := blemishes.held
+		if blemishes.press(delta):
+			_remember_once()
+			sounded.emit("patla")
+			if blemishes.core[i] > 0.0:
+				hint.emit("biraz daha var, bir kez daha sık")
+			else:
+				hint.emit("çıkanı pamuklu çubukla sil")
+				_seek_wait = 1.3
+	elif _pressed and blemishes.on_nose:
+		var out := blemishes.press_nose(_pointer, delta)
+		if out > 0:
+			_remember_once()
+			sounded.emit("pit")
+			if blemishes.plugs_out() == blemishes.plug_at.size():
+				hint.emit("burun boşaldı, çıkanları pamuklu çubukla sil")
+	elif _seek_wait > 0.0 and not _pressed:
+		_seek_wait -= delta
+		if _seek_wait <= 0.0:
+			_seek_blemish(_pointer)
 
 
 ## Yüzdeki ürünün nasıl temizleneceği.
@@ -1008,6 +1091,11 @@ func release() -> void:
 		_drop_piece()
 	if tool == Tool.SERUM:
 		drops.settle()
+	elif tool == Tool.EXTRACT:
+		if (blemishes.held >= 0 and blemishes.force < 1.0) or (blemishes.on_nose and not _before.is_empty()):
+			hint.emit("içi çıkana kadar basılı tut")
+		blemishes.let_go()
+		_before = {}
 	elif tool == Tool.PLUCK:
 		brows.let_go()
 		_before = {}
@@ -1066,6 +1154,9 @@ func advance(delta: float) -> void:
 			_fan_time = 0.0
 	if tool == Tool.SERUM and _pressed:
 		drops.grow(delta)
+	if tool == Tool.EXTRACT:
+		_squeeze(delta)
+	blemishes.advance(delta, character.face_material)
 	drops.advance(delta, character.face_material)
 	moisture.advance(delta)
 	_tug = move_toward(_tug, 0.0, delta * 0.5)
@@ -1299,13 +1390,15 @@ func _move_tool(delta: float) -> void:
 	var goal := _pointer
 	if tool == Tool.PEEL and _pressed:
 		goal = _pull
+	elif tool == Tool.EXTRACT and _pressed and blemishes.held >= 0:
+		goal = blemishes.at[blemishes.held]
 	_shown = _shown.lerp(goal, 1.0 - exp(-38.0 * delta))
 	var v := (_shown - before) / delta
 	_tilt = lerpf(_tilt, clampf(-v.x * 0.07, -0.35, 0.35), 1.0 - exp(-14.0 * delta))
 	var at := Vector3(_shown.x, _shown.y, TOOL_Z)
 	if _tug > 0.0:
 		at += Vector3(sin(_tug * 160.0), 0.0, 0.0) * _tug * 0.06
-	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, wax_stick, pencil, fan, tweezers, dropper]:
+	for node: Node3D in [spatula, jelly_spatula, clay_brush, sponge, comb_brush, picker, eye_pad, wax_stick, pencil, fan, tweezers, dropper, extractor]:
 		if node.visible:
 			node.position = at
 			node.rotation = Vector3(0.0, _tilt * 0.8, PI / 4.0 + _tilt * 0.35)
@@ -1360,6 +1453,7 @@ func _roll(from: Vector2, delta: float) -> void:
 				_serum_left = minf(_serum_left + taken * SERUM_REACH, 3.0)
 			if _serum_left > 0.0:
 				moisture.spread(at, axis, STONE, clampf(_serum_left / 0.4, 0.35, 1.0))
+				blemishes.calm(at, 0.15, way.length() / steps * 1.6)
 				_serum_left = maxf(_serum_left - way.length() / steps, 0.0)
 	_dent = lerpf(_dent, 1.0 if touching else 0.0, 1.0 - exp(-(16.0 if touching else 7.0) * delta))
 	if _dent < 0.003:
@@ -1382,7 +1476,7 @@ func _remember(state := {}) -> void:
 
 
 func _state() -> Dictionary:
-	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot(), "done": done.duplicate(),
+	return {"mask": mask.snapshot(), "drops": drops.snapshot(), "moisture": moisture.snapshot(), "done": done.duplicate(), "blemishes": blemishes.snapshot(),
 			"brows": brows.snapshot(), "lashes": lashes.snapshot(), "wax": wax.snapshot(), "line": line.snapshot(), "makeup": makeup.snapshot(), "hair": hair.snapshot()}
 
 
@@ -1394,6 +1488,7 @@ func _step(from: Array[Dictionary], to: Array[Dictionary]) -> void:
 	mask.restore(state.mask)
 	drops.restore(state.drops)
 	moisture.restore(state.moisture)
+	blemishes.restore(state.blemishes)
 	done = state.done.duplicate()
 	brows.restore(state.brows)
 	lashes.restore(state.lashes)

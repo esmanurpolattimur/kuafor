@@ -2,7 +2,7 @@
 
 Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülasyonu.
 
-**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Panelde sekiz sekme var. Kaş: 1384 telin her biri ayrı ayrı taranıyor, makasla kısaltılıyor, cımbızla alınıyor; biçimi beyaz kalemle oyuncu çiziyor, çizginin dışı iple sıra sıra, ağda ve bantla topluca temizleniyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Bakımın ardından makyaj geliyor: fondöten nokta nokta bırakılıp yayma fırçasıyla yediriliyor, allık damla süngerle dağıtılıyor, yirmi renklik paletten far sürülüp geçiş fırçasıyla eritiliyor; kontür, aydınlatıcı, simli eyeliner, maskara, ruj, parlatıcı ve taşanı alan pamuklu çubuk da var. Saç sekmesinde tokalar açılıyor ve model 360 derece dönüyor: saç kısaltılıp uzatılıyor, 14 renge boyanıyor, fırçalanıyor, sıcak hava üfleyen şekillendiriciyle düzleştiriliyor, dalgalandırılıyor ya da bukle yapılıyor, tepede topuz toplanıyor. Her bakımın bir müşterisi, bir isteği ve sonunda bir yorumu oluyor.
+**Durum:** Oynanabilir ([test raporu](docs/TEST_RAPORU.md)). Panelin altındaki yuvarlak ayna yüzü canlı gösteriyor; tıklayınca büyüyor. Kömür maskesi baştan sona oynanıyor: sürme, yelpazeyle kurutma, cımbızla soyma ve tepside büyüteçle inceleme. Ardından cilde serum damlatılıp yüz rulosuyla yediriliyor. İkinci ürün olarak yedi renkli, esneyerek soyulan jöle maske var. Üçüncü ürün kil: kuruyunca çatlıyor ve nemli süngerle siliniyor. Müşteriler sivilceyle geliyor: çelik halkayla basılı tutunca içi çıkıyor, burundaki 46 küçük gözenek halkayı gezdirince boşalıyor, pamuklu çubukla siliniyor. Panelde sekiz sekme var. Kaş: 1384 telin her biri ayrı ayrı taranıyor, makasla kısaltılıyor, cımbızla alınıyor; biçimi beyaz kalemle oyuncu çiziyor, çizginin dışı iple sıra sıra, ağda ve bantla topluca temizleniyor. Kirpik: göz pedi konuyor, 8–14 mm ipek kirpikler tutkala batırılıp tek tek takılıyor, kurutulup taranıyor. Ana menü, duraklatma, görüntü ayarları ve önce/sonra karşılaştırmalı sonuç ekranı çalışıyor. Aletlerin, düğmelerin ve ortamın sesleri var; hepsi kodla üretildi. Oyun Türkçe açılıyor; ayarlardan İngilizceye geçilebiliyor. Bakımın ardından makyaj geliyor: fondöten nokta nokta bırakılıp yayma fırçasıyla yediriliyor, allık damla süngerle dağıtılıyor, yirmi renklik paletten far sürülüp geçiş fırçasıyla eritiliyor; kontür, aydınlatıcı, simli eyeliner, maskara, ruj, parlatıcı ve taşanı alan pamuklu çubuk da var. Saç sekmesinde tokalar açılıyor ve model 360 derece dönüyor: saç kısaltılıp uzatılıyor, 14 renge boyanıyor, fırçalanıyor, sıcak hava üfleyen şekillendiriciyle düzleştiriliyor, dalgalandırılıyor ya da bukle yapılıyor, tepede topuz toplanıyor. Her bakımın bir müşterisi, bir isteği ve sonunda bir yorumu oluyor.
 
 | Islak | Kuru | Soyma | Tepsi | Serum | Rulo |
 |---|---|---|---|---|---|
@@ -47,6 +47,8 @@ Godot 4.8 ve Blender ile geliştirilen, rahatlatıcı bir cilt bakımı simülas
 | Kontür | Şekillendirme | Topuzlu sonuç |
 |---|---|---|
 | ![Kontür çizgileri](docs/gorseller/44_kontur.png) | ![Bukle başlığıyla şekillendirme](docs/gorseller/45_sekil.png) | ![Topuzlu sonuç ekranı](docs/gorseller/47_topuz_sonuc.png) |
+
+![Sivilce ve burun gözeneklerini sıkma](docs/gorseller/50_sivilce.png)
 
 ![Düz, dalgalı ve kıvırcık saç](docs/gorseller/46_saclar.png)
 
@@ -140,6 +142,7 @@ godot --headless --path game --script res://tests/test_mirror.gd
 godot --headless --path game --script res://tests/test_touch.gd
 godot --headless --path game --script res://tests/test_makeup.gd
 godot --headless --path game --script res://tests/test_hair.gd
+godot --headless --path game --script res://tests/test_blemish.gd
 ```
 
 Dışa aktarılan oyunu gerçek fare olaylarıyla baştan sona oynatıp kare hızını ölçmek için (`<klasör>` ekran görüntülerinin yeridir):

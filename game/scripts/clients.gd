@@ -6,6 +6,8 @@ extends RefCounted
 const LIST := [
 	["Mira", "Kaşlarım derli toplu olsun, göz kapağıma da ela bir gölge isterim.",
 		{Treatment.Tool.PLUCK: [], Treatment.Tool.SHADOW: [0]}],
+	["Melis", "Sınav haftası sivilce bastı. Şunları bir temizler misin?",
+		{Treatment.Tool.EXTRACT: []}],
 	["Lina", "Akşam yemeğe çıkıyorum. Kiraz kırmızısı bir dudak yeter bana.",
 		{Treatment.Tool.LIPSTICK: [0]}],
 	["Defne", "Çillerim biraz yumuşasın, yanaklarımda da gül rengi bir canlılık olsun.",
@@ -41,6 +43,11 @@ static func current() -> Array:
 	return LIST[turn % LIST.size()]
 
 
+## Müşterinin yüzündeki sivilce sayısı: bunun için gelende çok, ötekilerde birkaç tane.
+static func blemishes() -> int:
+	return 9 if current()[2].has(Treatment.Tool.EXTRACT) else 3 + turn % 3
+
+
 ## İsteklerden kaçı yerine geldi: x yapılan, y istenen.
 static func score(care: Treatment) -> Vector2i:
 	var wishes: Dictionary = current()[2]
@@ -51,6 +58,8 @@ static func score(care: Treatment) -> Vector2i:
 			met += int(care.brows.strays_gone() > 0)
 		elif tool == Treatment.Tool.PEEL:
 			met += int(care.done.peel + care.done.clay > 0)
+		elif tool == Treatment.Tool.EXTRACT:
+			met += int(care.blemishes.count() > 0 and care.blemishes.cleaned() == care.blemishes.count())
 		elif tool == Treatment.Tool.LENGTH:
 			met += int(care.hair.length in wishes[tool])
 		elif tool == Treatment.Tool.DYE:
@@ -67,6 +76,6 @@ static func score(care: Treatment) -> Vector2i:
 static func comment(care: Treatment) -> String:
 	var marks := score(care)
 	if marks.y == 0:
-		var any: bool = not care.makeup.worn().is_empty() or care.done.values().max() > 0 or care.brows.strays_gone() > 0 or care.lashes.count() > 0 or care.hair.styled
+		var any: bool = not care.makeup.worn().is_empty() or care.done.values().max() > 0 or care.brows.strays_gone() > 0 or care.lashes.count() > 0 or care.hair.styled or care.blemishes.cleaned() + care.blemishes.plugs_out() > 0
 		return FREE if any else UNTOUCHED
 	return ALL_DONE if marks.x == marks.y else SOME_DONE if marks.x > 0 else NONE_DONE

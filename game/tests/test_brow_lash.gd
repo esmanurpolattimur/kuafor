@@ -337,6 +337,7 @@ func shelf() -> Array:
 	for id: int in hud._slots:
 		if hud._slots[id].visible:
 			ids.append(id)
+	ids.sort_custom(func(a: int, b: int) -> bool: return hud._slots[a].get_index() < hud._slots[b].get_index())     # ekrandaki sıra
 	return ids
 
 

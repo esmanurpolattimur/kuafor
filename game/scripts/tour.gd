@@ -59,6 +59,7 @@ func run() -> void:
 	_start()
 	await _wait(1.5)
 	_report("bekleme")
+	await _pimples()
 	await _care("burun", NOSE, 1)
 	await _care("geniş", WIDE, 2)
 	await _care("jöle", NOSE, 1, Treatment.Tool.JELLY)
@@ -524,6 +525,57 @@ func _care(label: String, path: Array[Vector2], round_no: int, product := Treatm
 	await _click(Vector2(16, 540))
 	await _wait(0.5)
 	_check(not _view.visible and _t.mask.is_empty(), "tepsi kapandı, yüz temiz")
+
+
+## Sivilceler: sık, sil; büyükler iki kez sıkılır.
+func _pimples() -> void:
+	var b := _t.blemishes
+	_check(b.count() > 0, "müşteri sivilceyle geldi")
+	await _pick(Treatment.Tool.EXTRACT)
+	await _wait(0.8)
+	await _shot("0_sivilce")
+	_start()
+	for i in b.count():
+		_cam.focus(b.at[i], 2.6, 1.0)
+		await _wait(0.5)
+		while b.core[i] > 0.0:
+			var had := b.core[i]
+			await _press(b.at[i])
+			await _wait(1.6)
+			if i == 0:
+				await _shot("0_sikildi")
+			await _release(b.at[i])
+			if b.core[i] == had:
+				break
+	_report("sivilce sıkma")
+	_cam.focus(Vector2(0.0, 0.12), 3.2, 0.8)
+	await _wait(0.8)
+	_start()
+	for row in 5:
+		var y := 0.28 - 0.058 * row
+		var side := 1.0 if row % 2 else -1.0
+		await _sweep([Vector2(0.15 * side, y) if y < 0.15 else Vector2(0.03 * side, y), Vector2(-0.15 * side, y)], 4.0)
+		if row == 3:
+			await _shot("0_burun")
+	_report("burun gözenekleri")
+	_check(b.plugs_out() > b.plug_at.size() * 0.8, "burun gözenekleri sıkıldı (%d / %d)" % [b.plugs_out(), b.plug_at.size()])
+	_check(b.popped() == b.count(), "bütün sivilceler sıkıldı")
+	await _pick(Treatment.Tool.SWAB)
+	_start()
+	for i in b.count():
+		_cam.focus(b.at[i], 2.6, 1.0)
+		await _wait(0.5)
+		await _sweep([b.at[i] + Vector2(0.07, 0.02), b.at[i], b.at[i] - Vector2(0.03, 0.0)], 0.2)
+	_cam.focus(Vector2(0.0, 0.12), 3.2, 0.8)
+	await _wait(0.6)
+	for row in 9:
+		await _sweep([Vector2(-0.17, 0.33 - 0.038 * row), Vector2(0.17, 0.33 - 0.038 * row)], 0.3)
+	_report("sivilce silme")
+	_check(b.cleaned() == b.count() and not b.is_messy(), "üstleri silindi")
+	await _shot("0_silindi")
+	_t.select(Treatment.Tool.NONE)
+	_cam.reset_view()
+	await _wait(0.6)
 
 
 func _serum() -> void:

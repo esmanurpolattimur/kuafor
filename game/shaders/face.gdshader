@@ -30,6 +30,16 @@ uniform int drop_count = 0;
 uniform vec4 roller = vec4(0.0);                     // xy: yer, z: taşın açısı, w: basınç
 uniform sampler2D moist_map : filter_linear, repeat_disable, hint_default_black;
 
+const int MAX_BLEMISHES = 12;
+uniform vec4 blemishes[12];                          // xy yer, z yarıçap, w açı
+uniform vec4 blemish_look[12];                       // kabarıklık, içindeki, çıkan, kızarıklık
+uniform int blemish_count = 0;
+const int MAX_PLUGS = 46;
+uniform vec4 plugs[46];                              // burundaki küçük tıkalı gözenekler, aynı düzende
+uniform vec4 plug_look[46];
+uniform int plug_count = 0;
+uniform vec3 squeeze = vec3(0.0);                    // sıkılan yer ve gücü
+
 uniform vec2 pads = vec2(0.0);                        // göz pedleri: sol ve sağ, 0..1
 uniform vec4 spots[24];                              // alınan tüylerin yerindeki pembelik: xy yer, z tazelik
 uniform int spot_count = 0;
@@ -322,6 +332,69 @@ vec3 with_dots(vec3 col, vec2 p, bool srgb) {
 	return mix(col, look, body * 0.96);
 }
 
+// Sivilceler: kızarık hale, kabarık uç, içindeki beyazlık ve sıkınca çıkan ince kıvrım
+vec3 one_blemish(vec3 col, vec2 p, float pixel, vec4 b, vec4 s, float dark) {
+	vec2 v = (p - b.xy) / b.z;
+	float d2 = dot(v, v);
+	if (d2 > 20.0) {
+		return col;
+	}
+	float d = sqrt(d2);
+	float soft = pixel / b.z;
+	float uneven = 0.85 + 0.30 * vnoise(p * 55.0);
+	col = mix(col, col * vec3(1.05, 0.56, 0.52), 0.85 * s.w * exp(-d2 * 0.34 * uneven));
+	// Kubbenin yukarı bakan yamacı ışık alır, aşağı bakanı gölgede kalır
+	vec2 dir = v / max(d, 0.001);
+	float slope = 1.5 * d * exp(-d2 * 0.62) * s.x;
+	col *= 1.0 + 0.40 * slope * (dir.y * 0.92 + dir.x * 0.18);
+	col += vec3(0.13, 0.11, 0.10) * s.x * exp(-dot(v - vec2(0.12, 0.62), v - vec2(0.12, 0.62)) * 5.0);
+	float tip = 0.40 * sqrt(s.y);
+	if (tip > 0.0) {
+		float in_tip = smoothstep(tip + 0.20 + soft, tip - 0.24 - soft, d * (0.84 + 0.32 * vnoise(p * 90.0)));
+		vec3 cream = mix(mix(vec3(0.74, 0.56, 0.34), col * 1.25, 0.30), vec3(0.10, 0.055, 0.035), dark) * (1.0 + 0.10 * v.y / max(tip, 0.01));
+		col = mix(col, cream, 0.90 * in_tip);
+		col += vec3(0.16) * in_tip * exp(-dot(v - vec2(0.05, 0.16), v - vec2(0.05, 0.16)) * 38.0);
+	} else {
+		col *= 1.0 - 0.55 * smoothstep(0.30 + soft, 0.08, d) * smoothstep(0.0, 0.30, s.x);
+	}
+	if (s.z > 0.0) {
+		vec2 ax = vec2(cos(b.w), sin(b.w));
+		vec2 q = vec2(dot(v, ax), dot(v, vec2(-ax.y, ax.x)));
+		float len = 1.9 * s.z;
+		float x = clamp(q.x, 0.0, len);
+		vec2 off = q - vec2(x, 0.24 * sin(x * 2.4));
+		float fat = 0.27 - 0.07 * x / 1.9;
+		float far = length(off);
+		float body = smoothstep(fat + soft, fat - soft, far);
+		col *= 1.0 - 0.38 * smoothstep(fat + 0.28, fat, length(off + vec2(ax.y, ax.x) * 0.10)) * (1.0 - body);
+		vec2 up = (ax * off.x + vec2(-ax.y, ax.x) * off.y) / fat;
+		vec3 paste = vec3(0.84, 0.72, 0.48) * (0.80 + 0.26 * up.y);
+		paste += vec3(0.30) * exp(-dot(up - vec2(0.10, 0.45), up - vec2(0.10, 0.45)) * 9.0);
+		col = mix(col, paste, body);
+	}
+	return col;
+}
+
+vec3 with_blemishes(vec3 col, vec2 p, float pixel) {
+	for (int i = 0; i < blemish_count; i++) {
+		col = one_blemish(col, p, pixel, blemishes[i], blemish_look[i], 0.0);
+	}
+	if (abs(p.x) < 0.20 && abs(p.y - 0.15) < 0.20) {
+		for (int i = 0; i < plug_count; i++) {
+			// Kimi açık, kimi kararmış uçlu
+			col = one_blemish(col, p, pixel, plugs[i], plug_look[i], 0.85 * step(3.6, plugs[i].w));
+		}
+	}
+	// Halkanın bastığı yerde cilt çöker, ortası gerilip ağarır
+	if (squeeze.z > 0.0) {
+		vec2 v = (p - squeeze.xy) * vec2(1.0, 0.84);
+		float ring = (length(v) - 0.050) / 0.020;
+		col *= 1.0 - 0.30 * squeeze.z * exp(-ring * ring);
+		col = mix(col, col * vec3(1.06, 1.03, 1.0), 0.6 * squeeze.z * smoothstep(0.050, 0.030, length(v)));
+	}
+	return col;
+}
+
 void fragment() {
 	vec4 c = texture(portrait, UV);
 	if (hair_open > 0.0) {
@@ -383,6 +456,9 @@ void fragment() {
 		}
 	}
 	vec3 col = with_eyelids(base, uv, p, OUTPUT_IS_SRGB);
+	if (blemish_count > 0) {
+		col = with_blemishes(col, p, pixel);
+	}
 	if (painted) {
 		col = with_makeup(col, uv, p, OUTPUT_IS_SRGB);
 	}
@@ -458,6 +534,9 @@ void fragment() {
 	if (drop > 0.0) {
 		vec2 suv = vec2(seen.x / FRAME + 0.5, 0.5 - seen.y / FRAME);
 		vec3 skin = with_eyelids(from_image(textureLod(portrait, suv, 0.0).rgb, OUTPUT_IS_SRGB), suv, seen, OUTPUT_IS_SRGB);
+		if (blemish_count > 0) {
+			skin = with_blemishes(skin, seen, pixel);
+		}
 		col = mix(col, drop_light(skin, inside, min(drop_d, 1.0)), drop);
 	}
 	if (painted) {

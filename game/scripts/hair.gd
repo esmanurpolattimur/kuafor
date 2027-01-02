@@ -12,7 +12,8 @@ const DYE_REACH := 0.22
 const DYE_RATE := 7.0             ## Bir birimlik yolda
 const GROW_TIME := 0.9            ## Bir boydan öbürüne (sn)
 const GATHER_REACH := 0.34
-const SHAPE_RATE := 2.6           ## Tam ısıda bir parçanın saniyelik değişimi
+const STRIDE := 0.045             ## Uzun yol bu boyda parçalara bölünür: sonuç kare hızına bağlı olmasın
+const SHAPE_RATE := 3.2           ## Tam ısıda bir parçanın saniyelik değişimi
 const GATHER_TIME := 0.55
 const HELD := 0.90                ## Bu kadarı toplanınca lastik takılır
 const OPEN_TIME := 0.85
@@ -230,8 +231,18 @@ func touches(p: Vector2, reach := REACH) -> bool:
 	return false
 
 
+func _pieces(a: Vector2, b: Vector2) -> int:
+	return clampi(ceili(a.distance_to(b) / STRIDE), 1, 16)
+
+
 ## Sıcak hava: geçtiği parçaları istenen biçime yaklaştırır.
 func shape(a: Vector2, b: Vector2, look: Look, seconds: float) -> bool:
+	var pieces := _pieces(a, b)
+	if pieces > 1:
+		var any := false
+		for k in pieces:
+			any = shape(a.lerp(b, float(k) / pieces), a.lerp(b, (k + 1.0) / pieces), look, seconds / pieces) or any
+		return any
 	_at = b
 	_blowing = true
 	_look_again()
@@ -258,6 +269,12 @@ func shape(a: Vector2, b: Vector2, look: Look, seconds: float) -> bool:
 
 ## Fırça: kabaran telleri yatırır, bukleyi yumuşak dalgaya açar.
 func comb(a: Vector2, b: Vector2) -> bool:
+	var pieces := _pieces(a, b)
+	if pieces > 1:
+		var any := false
+		for k in pieces:
+			any = comb(a.lerp(b, float(k) / pieces), a.lerp(b, (k + 1.0) / pieces)) or any
+		return any
 	_look_again()
 	var way := a.distance_to(b)
 	var changed := false
@@ -280,6 +297,12 @@ func comb(a: Vector2, b: Vector2) -> bool:
 
 ## Yukarı sürükleyince saçı tepede toplar, aşağı sürükleyince çözer.
 func dye(a: Vector2, b: Vector2, index: int) -> bool:
+	var pieces := _pieces(a, b)
+	if pieces > 1:
+		var any := false
+		for k in pieces:
+			any = dye(a.lerp(b, float(k) / pieces), a.lerp(b, (k + 1.0) / pieces), index) or any
+		return any
 	_look_again()
 	var goal := _root_of(DYES[index][1])
 	var amount := DYE_RATE * maxf(a.distance_to(b), 0.02)

@@ -60,15 +60,12 @@ func _initialize() -> void:
 	check(inside > 100 and left == inside, "beyaz çizginin içindeki tüyler duruyor (%d / %d)" % [left, inside])
 	check(brows.strays_gone() > strays * 0.65, "dışarıdaki tüyler alındı (%d -> %d)" % [strays, brows.strays_gone()])
 
-	# --- raf sırası listedekiyle aynı
+	# --- raftaki her aletin adı, simgesi ve açıklaması var (ekrandaki sırayı test_brow_lash denetler)
 	var order := []
 	for row: Array in Hud.TOOLS:
 		order.append(row[0])
-	for shelf: Array in Hud.ON_SHELF.slice(0, 1) + [Hud.ON_SHELF[1], Hud.ON_SHELF[4], Hud.ON_SHELF[7]]:
-		var places := shelf.map(func(id: int) -> int: return order.find(id))
-		var sorted := places.duplicate()
-		sorted.sort()
-		check(places == sorted and not -1 in places, "aletler iş sırasıyla dizili")
+	for shelf: Array in Hud.ON_SHELF:
+		check(shelf.all(func(id: int) -> bool: return id in order), "raftaki aletler listede")
 
 	# --- saç açılıyor
 	t.open_section(Treatment.Section.HAIR)
@@ -230,6 +227,17 @@ func _initialize() -> void:
 	var ms := (Time.get_ticks_usec() - start) / 30000.0
 	check(ms < 12.0, "şekillendirme karesi %.1f ms" % ms)
 	DirAccess.remove_absolute(Settings.path)
+	# --- aynı hareket yavaş ve hızlı bilgisayarda aynı sonucu verir
+	var shares := []
+	for fps: int in [30, 150]:
+		var h := Hair.new()
+		root.add_child(h)
+		h.wave.fill(0.0)
+		for k in fps:
+			h.shape(Vector2(0.9, 0.8).lerp(Vector2(0.9, -0.9), float(k) / fps), Vector2(0.9, 0.8).lerp(Vector2(0.9, -0.9), (k + 1.0) / fps), Hair.Look.WAVE, 1.0 / fps)
+		shares.append(Array(h.wave).reduce(func(sum: float, v: float) -> float: return sum + v, 0.0))
+		h.queue_free()
+	check(shares[1] > 10.0 and absf(shares[0] / shares[1] - 1.0) < 0.06, "şekil alma hızı kare hızına bağlı değil (30 / 150 FPS: %.0f / %.0f)" % shares)
 	print("SONUÇ: ", "BAŞARILI" if _failed == 0 else "%d HATA" % _failed)
 	quit(_failed)
 

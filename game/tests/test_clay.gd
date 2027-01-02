@@ -22,6 +22,8 @@ func _initialize() -> void:
 	var face: ShaderMaterial = studio.get_node("Character").face_material
 
 	# --- panel
+	hud._shelf.ensure_control_visible(hud._slots[Treatment.Tool.CLAY])
+	await process_frame
 	await click(hud._slots[Treatment.Tool.CLAY])
 	check(t.tool == Treatment.Tool.CLAY and t.clay_brush.visible and not t.sponge.visible, "kil panelden seçiliyor")
 	check(hud._pot.visible and hud._gel.modulate == Hud.CLAY and hud._size_box.visible and not hud._color_box.visible, "kil kabı ve fırça boyu görünüyor")

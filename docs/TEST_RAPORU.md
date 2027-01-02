@@ -4,7 +4,7 @@
 
 ## Sonuç
 
-- 18 otomatik testteki 580 denetimin hepsi geçti (son çalıştırma 2 Ocak 2027).
+- 19 otomatik testteki 628 denetimin hepsi geçti (son çalıştırma 2 Ocak 2027).
 - `Atelier.exe` menüden sonuç ekranına ve çıkışa kadar, görünür ekranda iki kez hatasız oynandı.
 - 1920×1080 pencerede her aşamada karelerin %99'u 7,1 ms ya da daha kısa sürdü (60 FPS için sınır 16,7 ms).
 - 2880×1920 tam ekranda karelerin %99'u iki aşama dışında 16,7 ms'nin altında kaldı: geniş maske sürme (20,5 ms) ve jöle soyma (18,8 ms).
@@ -105,6 +105,13 @@ Kaş yüz resminden çıkarıldı, 1384 ayrı telle yeniden kuruldu. test_brow_l
 - Turun bulduğu kusur: saçın hemen üstünde başlayan hareket saçı şekillendirmek yerine modeli çeviriyordu. Saçın çevresindeki pay genişletildi.
 - Tarayıcıda saç iki tutama çöküyordu: saç yolları dokudan geri okunurken eksi değerler sıfıra kırpılıyordu. Yollar artık düz dosyadan okunuyor; açık saç, dönüş ve boya paneli telefon boyutunda tarayıcıda görüldü.
 - Tarayıcıda kare hızı ölçülemedi (gizli panelde kareler kısılıyor). Gerçek telefon, Safari ve Android aygıtında saç bölümü denenmedi.
+
+## Sivilce (2 Ocak 2027)
+
+- test_blemish: yerler, halkanın oturması, erken bırakma, kayma, tek ve çift sıkma, burunda gezdirme, silme, iyileşme, geri alma ve sonuç ekranı.
+- `.exe` turu görünmeyen masaüstünde sivilce adımıyla birlikte oynandı. Sivilce bölümünde ortalama 480–554 FPS ölçüldü; görünür ekranda daha düşük çıkar.
+- Turda ortaya çıkan eski bir hata düzeltildi: saç, hızlı bilgisayarda daha yavaş şekil alıyordu (aynı hareketle 30 FPS'de tutamların %57'si, 150 FPS'de %32'si dalgalandı). Artık ikisinde de %55–57.
+- Gerçek telefonda denenmedi.
 
 ## Diğer denetimler
 

@@ -105,6 +105,8 @@ func home() -> void:
 func start() -> void:
 	if _moving:
 		return
+	treatment.blemishes.appear(Clients.blemishes(), Clients.turn)
+	treatment.blemishes.advance(0.0, treatment.character.face_material)
 	await _photo([_before, _before_wide])
 	get_tree().paused = false
 	seconds = 0.0

@@ -177,3 +177,8 @@ save("hava", band(N, 260, 3800, -0.75) * sway(N, 3, 9, 0.10) + motor * 0.55, rms
 save("tarama", band(N, 900, 4200, -0.5) * sway(N, 14, 40, 0.55) + 0.5 * crackle * sway(N, 4, 10, 0.5), rms=-31)
 # Topuz lastiği
 save("lastik", mix(0.26, (0, 0.5, chirp(300, 620, 0.12, 0.05)), (0.11, 1.0, chirp(520, 190, 0.07, 0.016)), (0.11, 0.25, puff(0.05, 900, 4200, 0.008))), peak=-16)
+# Sivilce: önce yumuşak bir gerilme, sonra küçük, ıslak bir "pıt"
+rng = np.random.default_rng(143)
+save("patla", mix(0.20, (0, 0.10, puff(0.05, 500, 2400, 0.020)), (0.030, 1.0, chirp(360, 980, 0.045, 0.011)), (0.034, 0.30, puff(0.05, 1200, 5200, 0.006)), (0.060, 0.35, chirp(620, 300, 0.05, 0.012))), peak=-14)
+# Burundaki küçük gözenek: aynı sesin incesi
+save("pit", mix(0.07, (0, 1.0, chirp(900, 1700, 0.022, 0.005)), (0.002, 0.25, puff(0.02, 2000, 6000, 0.003))), peak=-21)

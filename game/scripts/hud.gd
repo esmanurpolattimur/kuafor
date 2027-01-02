@@ -19,6 +19,7 @@ const SHORT_SLOT := 176.0         ## Dik ekranda yuva yüksekliği
 const CLAY := Color("a9b096")
 
 const TOOLS := [
+	[Treatment.Tool.EXTRACT, "sivilce", "sivilce", "sivilce aleti", "Halkayı beyaz ucun üstüne koy ve içi çıkana kadar basılı tut. Burundaki küçüklerin üstünde bastırarak gezdir."],
 	[Treatment.Tool.CHARCOAL, "kömür", "spatula", "kömür maskesi", "Spatulayı kaba batır, sonra ince ve eşit sür. Göz ve dudak çevresi korunur."],
 	[Treatment.Tool.JELLY, "jöle", "jole", "jöle maske", "Rengini seç, kaba batır ve sür. Yarı saydamdır; kuruyunca esneyerek soyulur."],
 	[Treatment.Tool.CLAY, "kil", "kil", "kil maskesi", "Fırçayı kaba batır ve sür. Kuruyunca rengi açılıp çatlar; soyulmaz, süngerle silinir."],
@@ -60,7 +61,7 @@ const TOOLS := [
 
 const SECTIONS := ["cilt", "kaş", "kirpik", "ten", "yanak", "göz", "dudak", "saç"]
 const ON_SHELF := [
-	[Treatment.Tool.CHARCOAL, Treatment.Tool.JELLY, Treatment.Tool.CLAY, Treatment.Tool.FAN, Treatment.Tool.PEEL,
+	[Treatment.Tool.EXTRACT, Treatment.Tool.SWAB, Treatment.Tool.CHARCOAL, Treatment.Tool.JELLY, Treatment.Tool.CLAY, Treatment.Tool.FAN, Treatment.Tool.PEEL,
 		Treatment.Tool.SPONGE, Treatment.Tool.SERUM, Treatment.Tool.ROLLER],
 	[Treatment.Tool.BRUSH, Treatment.Tool.PENCIL, Treatment.Tool.SCISSORS, Treatment.Tool.PLUCK, Treatment.Tool.THREAD, Treatment.Tool.WAX, Treatment.Tool.STRIP],
 	[Treatment.Tool.PAD, Treatment.Tool.LASH, Treatment.Tool.FAN, Treatment.Tool.BRUSH],
@@ -71,7 +72,7 @@ const ON_SHELF := [
 	[Treatment.Tool.LENGTH, Treatment.Tool.DYE, Treatment.Tool.HAIRBRUSH, Treatment.Tool.STRAIGHTEN, Treatment.Tool.WAVE, Treatment.Tool.CURL, Treatment.Tool.BUN],
 ]
 const WELCOME := [
-	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.",
+	"Sivilceleri sık ve sil. Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.",
 	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla, iple ya da ağdayla al.",
 	"Pedleri yerleştir, ipek kirpikleri tak, yelpazeyle kurut ve tara. Sonra gözleri aç.",
 	"Fondöteni nokta nokta bırak, yayma fırçasıyla yedir. Çok örtmesini istemiyorsan hafif seç.",
@@ -86,6 +87,7 @@ const LASH_TEXT := {
 	Treatment.Tool.BRUSH: "Kuruyan ipek kirpikleri tara; çapraz duran demetler hizaya gelir.",
 }
 const LIP_BRUSH := "Ruju dudağa eşit dağıtır, boş kalan yerleri doldurur."
+const SKIN_SWAB := "Sivilceden çıkanı siler. Kızarıklık kendiliğinden söner, yedirilen serum hemen alır."
 const EYE_SWAB := "Göz çevresine dökülen farı ve yanlış çekilen eyeliner'ı alır."
 
 @export var treatment: Treatment
@@ -240,6 +242,9 @@ func _fade(alpha: float) -> void:
 func _on_section(section: Treatment.Section) -> void:
 	for id: int in _slots:
 		_slots[id].visible = id in ON_SHELF[section]
+	for i in ON_SHELF[section].size():
+		var slot := _slots[ON_SHELF[section][i]]
+		slot.get_parent().move_child(slot, i)
 	for i in _tabs.size():
 		_tabs[i].set_pressed_no_signal(i == section)
 	_shelf.scroll_horizontal = 0
@@ -267,6 +272,8 @@ func _on_tool(tool: Treatment.Tool) -> void:
 	if treatment.section == Treatment.Section.LIPS and tool == Treatment.Tool.BLEND:
 		_title.text = "dudak fırçası"
 		_body.text = LIP_BRUSH
+	elif treatment.section == Treatment.Section.SKIN and tool == Treatment.Tool.SWAB:
+		_body.text = SKIN_SWAB
 	elif treatment.section == Treatment.Section.EYES and tool == Treatment.Tool.SWAB:
 		_body.text = EYE_SWAB
 	_shade_box.visible = Makeup.PALETTES.has(tool)

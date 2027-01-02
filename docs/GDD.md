@@ -262,6 +262,15 @@ Bant çıkınca ciltte 11 saniyede sönen hafif bir pembelik kalır. Tüylerin �
 - **Müşteri:** Videonun başında adı ve isteği, sonunda yorumu, kullanılan renkler ve "photograph / next client" düğmeleri var **[V]**. Bizde on iki müşteri kendi metinleriyle gelir; istek zorunlu değildir, yalnız yorumu değiştirir. Fotoğraf Resimler/Atelier klasörüne kaydedilir (Android'de henüz denenmedi), tarayıcıda indirilir.
 - Videodaki dudak kalemi, kirpik tarağı ve taçlı (ödüllü) renkler alınmadı. **[T]**
 
+### Sivilce [T]
+
+Videolarda yok; oyuncu isteğiyle eklendi. Sivilceler bakım başlayınca müşteriyle gelir; menüdeki onaylı yüz değişmez. Her müşteride 3-5, bunun için gelen Melis'te 9 sivilce, hepsinin burnunda 46 küçük tıkalı gözenek vardır.
+
+- **Sivilce aleti:** Çelik halka sivilcenin üstüne oturur. Basılı tutunca içi yavaşça çıkar (0,75-1,35 sn); erken bırakılırsa geri çekilir, halka uzağa kayarsa iş durur. Büyükler iki kez sıkılır. Alet seçilince kamera yaklaşır, iş bitince sıradakine geçer.
+- **Burun:** Halka bastırılarak gezdirilir; altındaki gözenekler birer birer boşalır.
+- **Pamuklu çubuk** ya da nemli sünger çıkanı siler. Kızarıklık silindikten sonra yavaşça söner; yedirilen serum hemen alır.
+- Maskenin ya da makyajın altındaki sivilce sıkılmaz. Fondöten sivilceyi örtme düzeyi kadar kapatır.
+
 ### Saç [T]
 
 Videolarda yok; oyuncu isteğiyle eklendi. Cilt ve makyaj sırasında saç iki tokayla arkada durur. Saç sekmesi açılınca tokalar çıkar, saç dökülür; kamera uçlar ve topuz sığsın diye biraz uzaklaşır.

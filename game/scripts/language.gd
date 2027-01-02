@@ -79,7 +79,7 @@ const ENGLISH := {
 	"Tutkal parlaklığını kaybedene kadar gözlerin üstünde salla.": "Wave it over the eyes until the glue loses its shine.",
 	"Kuruyan ipek kirpikleri tara; çapraz duran demetler hizaya gelir.": "Brush the dry silk lashes to bring crooked clusters into line.",
 	"bir alet seç": "choose a tool",
-	"Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.":
+	"Sivilceleri sık ve sil. Maskeyi sür, kurut ve soy; ardından serum damlatıp ruloyla yedir.":
 		"Spread the mask, dry it and peel it. Then add serum drops and roll them in.",
 	"Biçimi beyaz kalemle çiz. Uzun telleri makasla kısalt, çizginin dışındakileri cımbızla, iple ya da ağdayla al.":
 		"Draw the shape with the white pencil. Trim long hairs with the scissors, then tweeze, thread or wax what is outside.",
@@ -436,6 +436,25 @@ const ENGLISH := {
 		"Sleek, straight hair for me, with contour and highlighter on my face.",
 	"Kıvır kıvır bukleler, turuncu bir far. Bu kadar neşe bana yeter.":
 		"Bouncy curls and orange shadow. That's all the joy I need.",
+	# Sivilce
+	"sivilce": "pimple",
+	"sivilce aleti": "pimple extractor",
+	"Halkayı beyaz ucun üstüne koy ve içi çıkana kadar basılı tut. Burundaki küçüklerin üstünde bastırarak gezdir.":
+		"Place the loop over the white tip and hold until it empties. For the tiny ones on the nose, press and glide.",
+	"Sivilceden çıkanı siler. Kızarıklık kendiliğinden söner, yedirilen serum hemen alır.":
+		"Wipes away what comes out. The redness fades by itself; rolled-in serum clears it at once.",
+	"sıkılacak sivilce kalmadı": "no pimples left to squeeze",
+	"halkayı beyaz ucun üstüne koy": "place the loop over a white tip",
+	"halka kaydı, yeniden yerleştir": "the loop slipped, place it again",
+	"cilt temizlendi, serum kızarıklığı alır": "skin is clear, serum will calm the redness",
+	"biraz daha var, bir kez daha sık": "there is more inside, squeeze again",
+	"çıkanı pamuklu çubukla sil": "wipe it off with the cotton swab",
+	"içi çıkana kadar basılı tut": "hold until it empties",
+	"burun boşaldı, çıkanları pamuklu çubukla sil": "the nose is clear, wipe it with the cotton swab",
+	"burun gözenekleri sıkıldı": "nose pores squeezed",
+	"sivilceler temizlendi": "pimples cleared",
+	"Sınav haftası sivilce bastı. Şunları bir temizler misin?":
+		"Exam week gave me pimples. Could you clear these up?",
 }
 
 static var _english: Translation

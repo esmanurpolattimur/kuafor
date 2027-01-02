@@ -18,7 +18,7 @@ func _initialize() -> void:
 	await wait(0.4)
 	root.size = Vector2i(1920, 1080)      # Penceresiz çalışırken açılışta sıfırlanıyor
 	await wait(0.1)
-	Clients.turn = 2                       # Defne: çilleri yumuşasın, yanağı gül rengi olsun
+	Clients.turn = 3                       # Defne: çilleri yumuşasın, yanağı gül rengi olsun
 	await game.start()
 	await wait(0.3)
 	t = game.treatment
@@ -28,7 +28,7 @@ func _initialize() -> void:
 	check(game.hud._client.visible and game.hud._client_name.text == "Defne", "müşteri kartı açılışta görünüyor")
 	game.hud.next_client()
 	check(game.hud._client_name.text == "Selin", "başka müşteri seçiliyor")
-	Clients.turn = 2
+	Clients.turn = 3
 	await wait(0.1)
 	check(game.hud._client.size.y < 340.0, "kart yazısı kadar yer kaplıyor (%.0f)" % game.hud._client.size.y)
 

@@ -768,6 +768,15 @@ lathe("Renk", [(0.0006, 0.010), (0.018, 0.006), (0.0235, -0.006), (0.0245, -0.02
 lathe("Bilezik", [(0.0250, -0.080), (0.0285, -0.085), (0.0285, -0.130), (0.0300, -0.135)], STEEL, contour, seg=44)
 lathe("Govde", [(0.0300, -0.134), (0.0320, -0.140), (0.0320, -0.98), (0.0300, -1.000), (0.0010, -1.002)], WHITE, contour, seg=44)
 
+# sivilce aleti: ince çelik halka orijindedir, sivilce içinde kalır
+extractor = tool("sivilce")
+bm = bmesh.new()
+sweep(bm, [(0.046 * math.sin(a_), 0.056 * math.cos(a_)) for a_ in np.linspace(0, 2 * math.pi, 49)[:-1]], [0.0068] * 48, closed=True, flat=0.9)
+add("Halka", bm, STEEL, extractor)
+lathe("Boyun", [(0.0060, -0.054), (0.0085, -0.085), (0.0105, -0.150), (0.0130, -0.230), (0.0150, -0.270)], STEEL, extractor, seg=32)
+lathe("Govde", [(0.0155, -0.265), (0.0215, -0.290), (0.0235, -0.340)] + [(0.0235 - 0.0022 * (k % 2), -0.345 - 0.013 * k) for k in range(13)]
+      + [(0.0235, -0.520), (0.0200, -0.800), (0.0170, -0.960), (0.0100, -0.985), (0.0010, -0.988)], STEEL, extractor, seg=40)
+
 # aydınlatıcı fırçası: alev biçimli, seyrek kıl
 glow_brush = tool("aydinlatici")
 tuft("Renk", glow_brush, 520, 0.018, 0.052, -0.120, 0.060, 0.55, 15, 0.0016)
@@ -892,7 +901,7 @@ add("Lastik", bm, mat("Saten", (0.62, 0.30, 0.30), rough=0.36, coat=0.2), band_)
 # ---------------------------------------------------------------- çıktılar
 tools = {"spatula": spatula, "yelpaze": fan, "cimbiz": tweezers, "kap": pot, "tepsi": tray, "buyutec": lens, "damlalik": dropper, "rulo": roller, "jole": jelly, "kap_jole": gel_pot, "kil": clay, "sunger": sponge, "tarak": comb, "kirpik": picker, "ped": pad, "tutkal": glue, "ayna": mirror, "agda": stick, "bant": strip, "agda_kabi": wax_pot, "kalem": pencil, "makas": shears,
          "aplikator": wand, "yayma": buffer, "far": shade_brush, "gecis": blend_brush, "damla": puff, "maskara": lash_wand, "ruj": lipstick, "cubuk": swab,
-         "kontur": contour, "aydinlatici": glow_brush, "eyeliner": liner, "ip": spool,
+         "kontur": contour, "sivilce": extractor, "aydinlatici": glow_brush, "eyeliner": liner, "ip": spool,
          "sekil_duz": flat_tool, "sekil_dalga": wave_tool, "sekil_bukle": curl_tool, "sac_firca": paddle, "toka": band_, "boya": dye_brush}
 
 
@@ -956,11 +965,11 @@ for name, root in tools.items():
         r.resolution_x, r.resolution_y = 200, 480
         top = {"spatula": 0.16, "yelpaze": 0.36, "cimbiz": 0.03, "damlalik": 0.04, "rulo": 0.13, "jole": 0.16, "kil": 0.14, "sunger": 0.45, "tarak": 0.14, "kirpik": 0.03, "ped": 0.45, "agda": 0.10, "kalem": 0.06, "makas": 0.10,
                "aplikator": 0.06, "yayma": 0.10, "far": 0.06, "gecis": 0.06, "damla": 0.16, "maskara": 0.07, "ruj": 0.10, "cubuk": 0.06,
-               "kontur": 0.05, "aydinlatici": 0.11, "eyeliner": 0.04, "sekil_duz": 0.27, "sekil_dalga": 0.28, "sekil_bukle": 0.30, "sac_firca": 0.24, "toka": 0.25, "boya": 0.10}[name]
+               "kontur": 0.05, "sivilce": 0.09, "aydinlatici": 0.11, "eyeliner": 0.04, "sekil_duz": 0.27, "sekil_dalga": 0.28, "sekil_bukle": 0.30, "sac_firca": 0.24, "toka": 0.25, "boya": 0.10}[name]
         bottom = {"spatula": -1.50, "yelpaze": -1.15, "cimbiz": -1.34, "damlalik": -1.32, "rulo": -1.27, "jole": -1.50, "kil": -1.50, "sunger": -0.45, "tarak": -1.25, "kirpik": -1.27, "ped": -0.45, "agda": -1.36, "kalem": -1.20, "makas": -0.92,
                   "aplikator": -1.36, "yayma": -1.38, "far": -1.22, "gecis": -1.26, "damla": -0.27, "maskara": -1.24, "ruj": -0.62, "cubuk": -0.86,
-                  "kontur": -1.02, "aydinlatici": -1.30, "eyeliner": -0.96, "sekil_duz": -1.04, "sekil_dalga": -1.06, "sekil_bukle": -1.06, "sac_firca": -0.84, "toka": -0.25, "boya": -0.90}[name]
-        cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, {"damla": 0.30, "ruj": 0.34, "cubuk": 0.40, "aplikator": 0.56, "yayma": 0.62, "far": 0.50, "gecis": 0.52, "maskara": 0.54, "kontur": 0.44, "aydinlatici": 0.56, "eyeliner": 0.30, "toka": 0.40, "boya": 0.56}.get(name, 0.70) * 480 / 200)
+                  "kontur": -1.02, "sivilce": -1.01, "aydinlatici": -1.30, "eyeliner": -0.96, "sekil_duz": -1.04, "sekil_dalga": -1.06, "sekil_bukle": -1.06, "sac_firca": -0.84, "toka": -0.25, "boya": -0.90}[name]
+        cam.location, cam.data.ortho_scale = (0, -5, (top + bottom) / 2), max((top - bottom) * 1.04, {"damla": 0.30, "ruj": 0.34, "cubuk": 0.40, "aplikator": 0.56, "yayma": 0.62, "far": 0.50, "gecis": 0.52, "maskara": 0.54, "kontur": 0.44, "sivilce": 0.44, "aydinlatici": 0.56, "eyeliner": 0.30, "toka": 0.40, "boya": 0.56}.get(name, 0.70) * 480 / 200)
     # Ürün taşıyan uçlar simgede kendi renginde durur; oyunda renk seçime göre değişir
     for icon, tone_ in TINTS.get(name, {name: None}).items():
         if tone_:
@@ -973,7 +982,7 @@ for o in scene.objects:
 if len(args) > 1:
     name_order = list(tools)
     for i, root in enumerate(tools.values()):
-        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi", "kalem", "makas", "aplikator", "yayma", "far", "gecis", "damla", "maskara", "ruj", "cubuk", "kontur", "aydinlatici", "eyeliner", "ip", "sekil_duz", "sekil_dalga", "sekil_bukle", "sac_firca", "toka", "boya") else 0.0)
+        root.location.x = i * 0.9 + (0.5 if name_order[i] == "tepsi" else 0.0) + (0.7 if name_order[i] in ("buyutec", "damlalik", "rulo", "jole", "kap_jole", "kil", "sunger", "tarak", "kirpik", "ped", "tutkal", "ayna", "agda", "bant", "agda_kabi", "kalem", "makas", "aplikator", "yayma", "far", "gecis", "damla", "maskara", "ruj", "cubuk", "kontur", "sivilce", "aydinlatici", "eyeliner", "ip", "sekil_duz", "sekil_dalga", "sekil_bukle", "sac_firca", "toka", "boya") else 0.0)
     bpy.context.preferences.filepaths.save_version = 0
     r.filepath = "//simge.png"
     scrub_paths()

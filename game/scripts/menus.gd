@@ -202,6 +202,11 @@ func show_result(before: Texture2D, after: Texture2D, care: Treatment, seconds: 
 		_steps.remove_child(row)
 		row.queue_free()
 	var done := care.done
+	if care.blemishes.count() > 0:
+		var clear := care.blemishes.cleaned()
+		_step("sivilceler temizlendi", clear, "%d / %d" % [clear, care.blemishes.count()])
+		var out := care.blemishes.plugs_out()
+		_step("burun gözenekleri sıkıldı", out, "%d / %d" % [out, care.blemishes.plug_at.size()])
 	_step("maske soyuldu", done.peel, tr("%d kez") % done.peel)
 	_step("kil maskesi sürülüp silindi", done.clay, tr("%d kez") % done.clay)
 	_step("serum ciltte yedirildi", done.serum, "")
